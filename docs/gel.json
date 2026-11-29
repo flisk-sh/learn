@@ -19,6 +19,8 @@
     "dependabot-config": "report",
     "product-brief": "report"
   },
+  "status": "active",
+  "owner": "@odykyi",
   "north_star": {
     "metric": "share of signed-in learners who finish one lab on their own computer",
     "baseline": "first measured week after sign-in ships",
