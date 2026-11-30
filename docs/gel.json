@@ -17,7 +17,10 @@
     "repo-health": "report",
     "status-declared": "report",
     "dependabot-config": "report",
-    "product-brief": "report"
+    "product-brief": "report",
+    "model-deprecation": "report",
+    "llm-surface": "report",
+    "grasp": "report"
   },
   "status": "active",
   "owner": "@odykyi",
