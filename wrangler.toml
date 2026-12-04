@@ -28,3 +28,12 @@ service = "flisk-inference"
 
 # Sign-in through login.flisk.si (flisk-sh/login): LOGIN_PUBLIC_KEY (login.flisk.si/key) replaces the GitHub app and its
 # two secrets above; only SESSION_SECRET is still needed. LOGIN_ORIGIN defaults to https://login.flisk.si.
+
+[observability]
+enabled = true
+# Sample 10% of invocations to limit log volume.
+head_sampling_rate = 0.1
+
+[observability.logs]
+# Keep application logs without automatically recording request URLs.
+invocation_logs = false

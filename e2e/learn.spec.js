@@ -46,8 +46,11 @@ test.describe('practice', () => {
   });
 });
 
-test('/auth/login sends the learner to the Flisk sign-in', async ({ request }) => {
+test('/auth/login sends the learner to the Flisk sign-in', async ({ request, baseURL }) => {
   const res = await request.get('/auth/login', { maxRedirects: 0 });
   expect(res.status()).toBe(302);
-  expect(res.headers().location).toMatch(/^https:\/\/login\.flisk\.si\/start\?return=https%3A%2F%2Flearn\.flisk\.si%2Fauth%2Fdone/);
+  const location = new URL(res.headers().location);
+  expect(location.origin + location.pathname).toBe('https://login.flisk.si/start');
+  const callback = new URL(location.searchParams.get('return'));
+  expect(callback.origin + callback.pathname).toBe(new URL('/auth/done', baseURL).href);
 });
