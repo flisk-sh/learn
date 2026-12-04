@@ -541,15 +541,15 @@ ${canonical ? `<meta property="og:type" content="website"><meta property="og:tit
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-<style>${CSS}</style>
+<style>${CSS}.skip-to-content{position:fixed;top:1rem;left:1rem;z-index:9999;transform:translateY(-200%);padding:.75rem 1rem;background:#fff;color:#111}.skip-to-content:focus{transform:none;outline:2px solid #111;outline-offset:2px}</style>
 <script>try{var t=JSON.parse(localStorage.getItem('learn:look'));if(t==='ivory')document.documentElement.dataset.theme=t}catch(e){}</script>
 <script src="https://flisk.si/assets/bar.js" data-product="Learn" data-icon="learn-ai" data-accent="#5CBF7C" data-siblings="Cilytics,Ranker" data-text="Learn Flisk with short lessons, practice and an exam." defer></script>
 <script defer data-domain="learn.flisk.si" src="https://flisk.sh/a.js"></script>
 </head>
-<body>
+<body><a class="skip-to-content" href="#main-content">Skip to content</a>
 <div class="app">
 ${sidebar(login, signIn)}
-<main>
+<main id="main-content" tabindex="-1">
   <div class="top"><button type="button" class="linkbtn" data-look>Light look</button></div>
   ${notice ? `<div class="col"><p class="notice" role="alert">${esc(notice)}</p></div>` : ''}
   ${view}

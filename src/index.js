@@ -22,7 +22,7 @@ const LLMS = `# Flisk Learn
 `;
 
 const SECURITY_TXT = `Contact: https://github.com/flisk-sh/learn/security/advisories/new
-Expires: 2027-06-01T00:00:00Z
+Expires: 2027-11-01T00:00:00Z
 Preferred-Languages: en
 Canonical: https://learn.flisk.si/.well-known/security.txt
 `;
