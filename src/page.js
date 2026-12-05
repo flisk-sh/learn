@@ -29,8 +29,9 @@ const labCode = (id) => id.split('-')[0];
 const labCard = Object.fromEntries(LAB_CARDS.map((l) => [l.id, l]));
 
 const CSS = `
-:root{--bg:#000;--panel:#0B0B0D;--raise:#151518;--line:#26262A;--line2:#3A3A40;--ink:#EDEDEE;--dim:#8D8D92;--btn:#EDEDEE;--btn-ink:#000;--ok:#5CBF7C;--bad:#E5727A;--radius:0px;--sans:Geist,Inter,system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
-html[data-theme=ivory]{--bg:#F7F6F2;--panel:#fff;--raise:#F0EEE7;--line:#E3E0D6;--line2:#D3D0C5;--ink:#1B1B18;--dim:#6B6960;--btn:#1B1B18;--btn-ink:#fff;--ok:#2F7D4A;--bad:#B3261E;--radius:4px}
+:root{color-scheme:light dark;--bg:#000;--panel:#0B0B0D;--raise:#151518;--line:#26262A;--line2:#3A3A40;--ink:#EDEDEE;--dim:#8D8D92;--btn:#EDEDEE;--btn-ink:#000;--ok:#5CBF7C;--bad:#E5727A;--radius:0px;--sans:Geist,Inter,system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+html[data-theme=ivory]{color-scheme:light;--bg:#F7F6F2;--panel:#fff;--raise:#F0EEE7;--line:#E3E0D6;--line2:#D3D0C5;--ink:#1B1B18;--dim:#6B6960;--btn:#1B1B18;--btn-ink:#fff;--ok:#2F7D4A;--bad:#B3261E;--radius:4px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#000;--panel:#0B0B0D;--raise:#151518;--line:#26262A;--line2:#3A3A40;--ink:#EDEDEE;--dim:#8D8D92;--btn:#EDEDEE;--btn-ink:#000;--ok:#5CBF7C;--bad:#E5727A}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit}
@@ -531,6 +532,7 @@ export function page({ mode = 'learn', lab = null, login = '', model = false, co
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F7F6F2">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>${esc(title)}</title>
