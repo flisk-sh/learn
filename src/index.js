@@ -17,7 +17,30 @@ const MAX_BODY = 300_000;
 const MAX_OUTPUT = 12_000;
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
-const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
+// The page has no inline event handlers, so inline scripts carry a per-response nonce instead of 'unsafe-inline'.
+// Style attributes on elements are not covered by a nonce, so style-src keeps 'unsafe-inline' (#27).
+const html = (body, status = 200) => {
+  const nonce = crypto.randomUUID().replaceAll('-', '');
+  const headers = {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'content-security-policy': [
+      "default-src 'self'",
+      `script-src 'self' 'nonce-${nonce}' https://flisk.si https://flisk.sh`,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com",
+      "img-src 'self' data:",
+      "connect-src 'self' https://flisk.si https://flisk.sh",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join('; '),
+    'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  };
+  return new Response(body.replaceAll('__CSP_NONCE__', nonce), { status, headers });
+};
 const readJson = async (request) => {
   const text = await request.text();
   if (text.length > MAX_BODY) return null;

@@ -108,6 +108,33 @@ describe('pages', () => {
     }
   });
 
+  test('every page sends a Content-Security-Policy and a Permissions-Policy (#27)', async () => {
+    for (const path of ['/', '/learn', '/practice', '/exam', `/practice/${LAB}`, '/nope']) {
+      const res = await get(path);
+      const csp = res.headers.get('content-security-policy');
+      expect(csp).toContain("default-src 'self'");
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("script-src 'self' 'nonce-");
+      expect(csp).not.toContain("'unsafe-inline' 'nonce-");
+      expect(res.headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()');
+    }
+  });
+
+  test('the inline scripts and style carry the nonce the policy names (#27)', async () => {
+    const res = await get(`/practice/${LAB}`);
+    const nonce = /'nonce-([a-f0-9]+)'/.exec(res.headers.get('content-security-policy'))[1];
+    const text = await res.text();
+    expect(text.match(/<script nonce="([a-f0-9]+)">/g)).toHaveLength(2);
+    expect(text).toContain(`<style nonce="${nonce}">`);
+    for (const tag of text.match(/<script nonce="([a-f0-9]+)">/g)) expect(tag).toContain(nonce);
+    expect(text).not.toContain('__CSP_NONCE__');
+  });
+
+  test('the policy allows the fonts and analytics origins the page loads (#27)', async () => {
+    const csp = (await get('/')).headers.get('content-security-policy');
+    for (const source of ['https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://flisk.sh', 'https://flisk.si', "img-src 'self' data:"]) expect(csp).toContain(source);
+  });
+
   test('the three modes and a lab page open', async () => {
     for (const [path, words] of [['/', 'What do you want to learn?'], ['/learn', 'What do you want to learn?'], ['/practice', 'What do you want to practice?'], ['/exam', 'Ready to prove it?']]) {
       const res = await get(path);
@@ -140,7 +167,8 @@ describe('pages', () => {
   });
   test('the page script is valid JavaScript and its data cannot close the script tag', async () => {
     const text = await (await get(`/practice/${LAB}`)).text();
-    const script = text.slice(text.lastIndexOf('<script>') + 8, text.lastIndexOf('</script>'));
+    const open = text.lastIndexOf('<script nonce="');
+    const script = text.slice(text.indexOf('>', open) + 1, text.lastIndexOf('</script>'));
     expect(script).not.toContain('</script');
     expect(() => new Function(script)).not.toThrow();
   });

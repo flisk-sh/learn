@@ -523,8 +523,8 @@ ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath d='M9 8v16h14' fill='none' stroke='%23EDEDEE' stroke-width='3.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-<style>${CSS}</style>
-<script>try{var t=JSON.parse(localStorage.getItem('learn:look'));if(t==='ivory')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style nonce="__CSP_NONCE__">${CSS}</style>
+<script nonce="__CSP_NONCE__">try{var t=JSON.parse(localStorage.getItem('learn:look'));if(t==='ivory')document.documentElement.dataset.theme=t}catch(e){}</script>
 <script src="https://flisk.si/assets/bar.js" defer></script>
 <script defer data-domain="learn.flisk.si" src="https://flisk.sh/a.js"></script>
 </head>
@@ -537,7 +537,7 @@ ${sidebar(login)}
   ${view}
 </main>
 </div>
-<script>(${client.toString()})(${inlineJson(boot)});</script>
+<script nonce="__CSP_NONCE__">(${client.toString()})(${inlineJson(boot)});</script>
 </body>
 </html>`;
 }
