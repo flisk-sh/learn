@@ -47,7 +47,7 @@ describe('the docs', () => {
     const passages = passagesFor('How do I add a backend service?');
     expect(passages.length).toBeGreaterThan(0);
     expect(passages[0].n).toBe(1);
-    expect(passages[0].url).toStartWith('https://github.com/flisk-sh/flisk/blob/main/docs/');
+    expect(passages[0].url).toStartWith('https://github.com/flisk-sh/flisk-cli/blob/main/docs/');
   });
   test('an off-topic question finds nothing', () => {
     expect(passagesFor('best pizza in Naples')).toEqual([]);
@@ -261,7 +261,7 @@ describe('POST /api/ask', () => {
     expect(body.answer).toBeNull();
     expect(body.why).toBe('off');
     expect(body.passages.length).toBeGreaterThan(0);
-    expect(body.sources[0].url).toStartWith('https://github.com/flisk-sh/flisk/');
+    expect(body.sources[0].url).toStartWith('https://github.com/flisk-sh/flisk-cli/');
   });
   test('a written answer comes back with only the pages it cites', async () => {
     const { body } = await post('/api/ask', { question }, { env: modelEnv, fetchImpl: model('Create the service folder and describe it in service.json, then start the stack. [2]') });
