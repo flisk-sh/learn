@@ -6,7 +6,7 @@ import { search } from './search.js';
 
 export const DOCS_SOURCE = docs.source;
 export const MAX_QUESTION = 400;
-const DOCS_URL = 'https://github.com/flisk-sh/flisk/blob/main/docs/';
+const DOCS_URL = 'https://github.com/flisk-sh/flisk-cli/blob/main/docs/';
 
 export function passagesFor(question, limit = 6) {
   const seen = new Set();
