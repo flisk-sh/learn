@@ -2,7 +2,15 @@
   "name": "flisk-learn",
   "private": true,
   "type": "module",
+  "description": "Search the Flisk docs and practice with interactive labs.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flisk-sh/learn.git"
+  },
   "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "sync": "bun scripts/sync-content.mjs",
     "dev": "bun scripts/dev.mjs",
