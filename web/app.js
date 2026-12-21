@@ -4,7 +4,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-  const link = (href, text, cls) => { const a = el('a', cls, text); a.href = href; return a; };
+  // Only an https address or a page of this site becomes a link.
+  const link = (href, text, cls) => { const a = el('a', cls, text); if (href.startsWith('https://') || href.startsWith('/')) a.href = href; return a; };
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } },
@@ -130,7 +131,7 @@
       const f = e.currentTarget, r = await post('/api/connect', { provider: f.provider.value, key: f.key.value });
       f.key.value = '';
       if (r.error) { if (!lost(r)) say(r.error, true); return; }
-      f.hidden = true; open();
+      f.hidden = true; await open();
     });
     $('[data-stop]', panel).addEventListener('click', async () => {
       const r = await post('/api/stop', { computer });
@@ -285,9 +286,9 @@
       show(box, await post('/api/ask', { question }));
       box.scrollIntoView({ block: 'nearest' }); busy = false; go.disabled = false; input.focus();
     };
-    form.addEventListener('submit', (e) => { e.preventDefault(); send(input.value.trim()); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); void send(input.value.trim()); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
-    for (const b of $$('[data-example]')) b.addEventListener('click', () => send(b.textContent));
+    for (const b of $$('[data-example]')) b.addEventListener('click', () => { void send(b.textContent); });
   }
 
   paint();

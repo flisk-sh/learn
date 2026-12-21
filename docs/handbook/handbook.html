@@ -11,7 +11,7 @@ h1{font-size:23pt;line-height:1.1;margin:0 0 3mm}h2{font-size:14.5pt;margin:4.5m
 ul,ol{margin:0 0 2mm;padding-left:6mm}li{margin-bottom:.8mm}code{font:8.8pt Menlo,monospace}
 .fig{border:1pt solid #111;padding:2mm;margin:1mm 0 1.5mm}.cap{text-align:center;font:italic 8.6pt Arial,Helvetica,sans-serif;margin:0 0 3mm}
 svg{display:block;width:100%;height:auto}
-table{width:100%;border-collapse:collapse;font-size:9.1pt;line-height:1.28}table+.cap{margin-top:1.5mm}th{background:#d9dcda;text-align:left;font-size:8.8pt}th,td{border:.7pt solid #111;padding:1.15mm 2mm;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:9.1pt;line-height:1.28}table + .cap{margin-top:1.5mm}th{background:#d9dcda;text-align:left;font-size:8.8pt}th,td{border:.7pt solid #111;padding:1.15mm 2mm;vertical-align:middle}
 td.i{width:10.5mm;padding:.8mm 1.9mm}td img,td svg{width:6.6mm;height:6.6mm;display:block}
 .tip{border-left:3pt solid #22c55e;padding:.5mm 0 .5mm 4mm;margin:0 0 3mm}
 .cover{padding:0}.cover .t{background:#333a3b;color:#fff;height:128mm;padding:52mm 20mm 0}
@@ -39,7 +39,7 @@ td.i{width:10.5mm;padding:.8mm 1.9mm}td img,td svg{width:6.6mm;height:6.6mm;disp
 <div class="pg"><div class="head"><span>Choosing a Product</span><span>Chapter 2</span></div>
 <h1>Which product do I use?</h1>
 <p>Start from what you need. If you know AWS, the last column names the closest idea. They are similar, not equal.</p>
-<table id="products"></table><p class="cap">Table 2.1 – Products by need</p>
+<table><thead><tr><th colspan="2" style="width:25%">Product</th><th style="width:27%">Use it to</th><th>Know this first</th><th style="width:19%">Closest AWS idea</th></tr></thead><tbody id="products"></tbody></table><p class="cap">Table 2.1 – Products by need</p>
 <h2>Pairs people mix up</h2>
 <ul><li><b>Pages or Ship?</b> Files only: Pages. Something has to keep running: Ship.</li><li><b>Fleet or Ship?</b> You want a computer: Fleet. You want your repository online: Ship, which uses Fleet for you.</li><li><b>Login or Connectors?</b> Login says who you are. Connectors acts for you in another service.</li><li><b>Traces or Analytics?</b> Traces is about your backend's problems. Analytics is about your visitors.</li></ul>
 <div class="foot">[ 2 ]</div></div>
@@ -152,5 +152,5 @@ const PRODUCTS = [
   ['*login', 'Login', 'Know who the visitor is', 'A signed 60-second token for one site', 'IAM Identity Center'],
   ['*plug', 'Connectors', 'Reach another service for a person', 'A write waits for the person', 'AgentCore Gateway'],
 ];
-$('#products').innerHTML = `<tr><th colspan="2" style="width:25%">Product</th><th style="width:27%">Use it to</th><th>Know this first</th><th style="width:19%">Closest AWS idea</th></tr>${PRODUCTS.map(([i, name, use, know, aws]) => `<tr><td class="i">${i[0] === '*' ? `<svg viewBox="0 0 40 40">${tile(i.slice(1))}</svg>` : `<img src="${I(i)}" alt="">`}</td><td><b>${name}</b></td><td>${use}</td><td>${know}</td><td>${aws}</td></tr>`).join('')}`;
+$('#products').innerHTML = `${PRODUCTS.map(([i, name, use, know, aws]) => `<tr><td class="i">${i[0] === '*' ? `<svg viewBox="0 0 40 40">${tile(i.slice(1))}</svg>` : `<img src="${I(i)}" alt="">`}</td><td><b>${name}</b></td><td>${use}</td><td>${know}</td><td>${aws}</td></tr>`).join('')}`;
 </script></body></html>
