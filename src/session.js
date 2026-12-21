@@ -18,6 +18,9 @@ export async function makeSession(env, login, now = Date.now(), days = DAYS) {
 
 export const clearSession = () => `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
+// The GitHub name for the page to show, readable by scripts. It proves nothing: every action checks the session above.
+export const nameCookie = (login, days = DAYS) => `learn_name=${login}; Path=/; Secure; SameSite=Lax; Max-Age=${login ? days * 86400 : 0}`;
+
 export async function readSession(env, request, now = Date.now()) {
   if (!secretOf(env)) return null;
   const raw = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(request.headers.get('cookie') || '')?.[1];

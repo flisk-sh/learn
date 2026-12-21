@@ -3,6 +3,8 @@
 //   LEARN_DEV_MODEL=off     no written answers (shows the passages)
 //   LEARN_DEV_SIGNED_OUT=1  as a visitor who has not signed in
 import { handle } from '../src/index.js';
+import { nameCookie } from '../src/session.js';
+import { build } from './build.mjs';
 
 const PORT = Number(process.env.PORT) || 8894;
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -68,8 +70,22 @@ const env = {
   ...(process.env.LEARN_DEV_SIGNED_OUT ? {} : { DEV_LOGIN: 'dev-learner' }),
 };
 
+// The static pages, built again for each request so an edit shows on reload. `wrangler dev` runs the real asset rules.
+function staticFile(path) {
+  const { files } = build();
+  const name = path === '/' ? 'index.html' : path.slice(1);
+  const found = files.has(name) ? name : files.has(`${name}.html`) ? `${name}.html` : '404.html';
+  const headers = new Headers({ 'content-type': Bun.file(found).type });
+  if (env.DEV_LOGIN) headers.append('set-cookie', nameCookie(env.DEV_LOGIN).replace(' Secure;', ''));
+  return new Response(files.get(found), { status: found === '404.html' ? 404 : 200, headers });
+}
+
 Bun.serve({
   port: PORT,
-  fetch: (request) => handle(request, env, { fetchImpl, cache }).catch((err) => { console.error(String(err?.message ?? err).replace(/[\r\n]+/g, ' ')); return reply(500, { error: String(err.message) }); }),
+  fetch: (request) => {
+    const { pathname } = new URL(request.url);
+    if (!/^\/(api|auth)\//.test(pathname)) return staticFile(pathname);
+    return handle(request, env, { fetchImpl, cache }).catch((err) => { console.error(String(err?.message ?? err).replace(/[\r\n]+/g, ' ')); return reply(500, { error: String(err.message) }); });
+  },
 });
 console.log(`learn: http://localhost:${PORT}  (pretend Fleet${env.INFERENCE_KEY ? ' and pretend model' : ', model off'}${env.DEV_LOGIN ? `, signed in as ${env.DEV_LOGIN}` : ', signed out'})`);

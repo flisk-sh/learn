@@ -3,7 +3,6 @@ import { buildIndex, search } from './search.js';
 
 export const COURSES = data.courses;
 export const PARTS = data.parts;
-export const LABS_SOURCE = data.source;
 export const labById = (id) => (Object.hasOwn(data.labs, String(id)) ? data.labs[id] : null);
 export const stepOf = (lab, stepId) => lab?.steps.find((s) => s.id === stepId) || null;
 

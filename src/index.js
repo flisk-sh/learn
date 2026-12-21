@@ -1,33 +1,14 @@
-// learn.flisk.si: one page with three modes.
-//   Learn     answers from the Flisk docs, with the pages named. Needs no computer.
-//   Practice  a lab's steps run on the learner's own Fleet computer, and each step's check runs there too.
-//   Exam      not built yet: the page says what it will be.
+// learn.flisk.si. The pages are static files (dist/, built by scripts/build.mjs) and do not come through here.
+// This Worker runs for what needs a server: signing in, the learner's computer, and questions to the docs.
 import { verifyLoginToken } from './login-token.js';
 import { githubAuthorizeUrl, githubLogin } from './auth.js';
 import { answerMessages, askModel, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
 import { fleetClient } from './fleet.js';
-import { LAB_IDS, inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
-import { ICON_SVG, page, PROVIDERS } from './page.js';
-import { clearSession, makeSession, readSession, sameOrigin } from './session.js';
-import { appleTouchIcon } from './apple-touch-icon.js';
+import { inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
+import { PROVIDERS } from './site.js';
+import { clearSession, makeSession, nameCookie, readSession, sameOrigin } from './session.js';
 import { withSecurityHeaders } from './security-headers.js';
 
-const LLMS = `# Flisk Learn
-
-> Learn how the Flisk tools work, practise the steps on your own Fleet computer, and check what you know. Free, no sign-in.
-
-- [Learn](https://learn.flisk.si/)
-- [Practice](https://learn.flisk.si/practice)
-- [Exam](https://learn.flisk.si/exam) — not built yet; the page says what it will be.
-`;
-
-const SECURITY_TXT = `Contact: https://github.com/flisk-sh/learn/security/advisories/new
-Expires: 2027-12-01T00:00:00Z
-Preferred-Languages: en
-Canonical: https://learn.flisk.si/.well-known/security.txt
-`;
-
-const MODES = ['learn', 'practice', 'exam'];
 const ANSWERS_PER_DAY = 60; // written answers a day for everyone together; LEARN_AI_PER_DAY overrides it
 const ANSWERS_PER_VISITOR = 12;
 const MAX_BODY = 300_000;
@@ -35,6 +16,18 @@ const MAX_OUTPUT = 12_000;
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
+const message = (title, text, status) => html(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>${title} | Flisk Learn</title><link rel="stylesheet" href="/app.css"></head>
+<body><main class="w slim"><h1>${title}</h1><p>${text}</p><a class="b p" href="/">See all courses</a></main></body></html>`, status);
+// Signing in sets the session, and the GitHub name in a cookie the static pages can read to say who is signed in.
+const signedIn = async (env, login) => {
+  const headers = new Headers({ location: '/labs' });
+  headers.append('set-cookie', await makeSession(env, login));
+  headers.append('set-cookie', nameCookie(login));
+  headers.append('set-cookie', 'learn_state=; Path=/auth; Max-Age=0');
+  return new Response(null, { status: 302, headers });
+};
 const readJson = async (request) => {
   const text = await request.text();
   if (text.length > MAX_BODY) return null;
@@ -152,18 +145,6 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 
   if (request.method === 'GET' || request.method === 'HEAD') {
     if (path === '/healthz') return new Response('ok');
-    if (path === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
-    // The pages take no query string, so crawlers get no endless address space to walk.
-    if (path === '/llms.txt') return new Response(LLMS, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
-    if (path === '/.well-known/security.txt') return new Response(SECURITY_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
-    if (path === '/robots.txt') return new Response('User-agent: *\nAllow: /llms.txt\nDisallow: /*?\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: https://learn.flisk.si/sitemap.xml\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
-    if (path === '/favicon.ico') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
-
-    if (path === '/sitemap.xml') {
-      const base = new URL(env.PUBLIC_ORIGIN || 'https://learn.flisk.si').origin;
-      const paths = ['/', '/practice', '/exam', ...LAB_IDS.map((id) => `/practice/${id}`)];
-      return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((u) => `<url><loc>${base}${u}</loc></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml', 'cache-control': 'public, max-age=3600' } });
-    }
     if (path === '/auth/login' && env.LOGIN_PUBLIC_KEY && env.SESSION_SECRET) {
       // One Flisk sign-in for every site (login.flisk.si): no GitHub app or secret of our own, only its public key.
       const state = crypto.randomUUID();
@@ -177,14 +158,11 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
       const cookie = /(?:^|;\s*)learn_state=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1] || '';
       const s = url.searchParams.get('s') || '';
       const who = env.LOGIN_PUBLIC_KEY && env.SESSION_SECRET && s && s === cookie ? await verifyLoginToken(url.searchParams.get('flisk_token'), env.LOGIN_PUBLIC_KEY, origin) : null;
-      if (!who || !/^[A-Za-z0-9-]{1,39}$/.test(who.login)) return html(page({ mode: 'practice', notice: 'Sign-in did not finish. Try again.' }), 400);
-      const headers = new Headers({ location: '/practice' });
-      headers.append('set-cookie', await makeSession(env, who.login));
-      headers.append('set-cookie', 'learn_state=; Path=/auth; Max-Age=0');
-      return new Response(null, { status: 302, headers });
+      if (!who || !/^[A-Za-z0-9-]{1,39}$/.test(who.login)) return message('Sign-in did not finish', 'Nothing was changed. <a href="/auth/login">Try again</a>.', 400);
+      return signedIn(env, who.login);
     }
     if (path === '/auth/login') {
-      if (!env.GITHUB_CLIENT_ID || !env.SESSION_SECRET) return html(page({ mode: 'practice', notice: 'Sign-in is not set up on this site yet.' }), 503);
+      if (!env.GITHUB_CLIENT_ID || !env.SESSION_SECRET) return message('Sign-in is not set up', 'You can still read the courses and take the practice exam.', 503);
       const state = crypto.randomUUID();
       const headers = new Headers({ location: githubAuthorizeUrl({ ...env, PUBLIC_ORIGIN: origin }, state) });
       headers.append('set-cookie', `learn_state=${state}; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
@@ -195,39 +173,21 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
       const cookie = /(?:^|;\s*)learn_state=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1] || '';
       const code = url.searchParams.get('code') || '';
       const login = env.SESSION_SECRET && code && state && state === cookie ? await githubLogin(env, code, fetchImpl) : null;
-      if (!login) return html(page({ mode: 'practice', notice: 'Sign-in did not finish. Try again.' }), 400);
-      const headers = new Headers({ location: '/practice' });
-      headers.append('set-cookie', await makeSession(env, login));
-      headers.append('set-cookie', 'learn_state=; Path=/auth; Max-Age=0');
-      return new Response(null, { status: 302, headers });
+      if (!login) return message('Sign-in did not finish', 'Nothing was changed. <a href="/auth/login">Try again</a>.', 400);
+      return signedIn(env, login);
     }
 
-    const [, first = 'learn', second, extra] = path.split('/');
-    const mode = path === '/' ? 'learn' : first;
-    const lab = second === undefined ? null : labById(second);
-    if (!MODES.includes(mode) || extra !== undefined || (second !== undefined && (mode !== 'practice' || !lab))) {
-      return html(request.method === 'HEAD' ? null : `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Page not found | Flisk Learn</title>
-<style>body{font:1rem/1.5 system-ui,sans-serif;margin:3rem auto;max-width:36rem;padding:0 1rem;color-scheme:light dark}</style>
-</head><body><main><h1>Page not found</h1><p><a href="/">Back to Flisk Learn</a></p></main></body></html>`, 404);
-    }
-    const session = env.DEV_LOGIN ? { login: env.DEV_LOGIN } : await readSession(env, request);
-    const seen = { login: session?.login || '', model: modelOn(env), computers: Boolean(env.FLEET_SERVICE_SECRET), signIn: Boolean(env.SESSION_SECRET && (env.LOGIN_PUBLIC_KEY || env.GITHUB_CLIENT_ID)) };
-    const canonical = `${new URL(env.PUBLIC_ORIGIN || 'https://learn.flisk.si').origin}${mode === 'learn' ? '/' : path}`;
-    const response = html(page({ ...seen, mode, lab, canonical }));
-    if (path === '/') {
-      response.headers.append('vary', 'Cookie');
-      if (!session && !request.headers.has('cookie')) {
-        response.headers.set('cache-control', 'public, max-age=300');
-      }
-    }
-    return response;
+    return message('Page not found', 'The address may be old, or mistyped.', 404);
   }
 
   if (request.method !== 'POST') return json(405, { error: 'GET or POST' });
   if (!sameOrigin(request, origin)) return json(403, { error: 'This request did not come from the site.' });
-  if (path === '/auth/logout') return new Response(null, { status: 303, headers: { location: '/', 'set-cookie': clearSession() } });
+  if (path === '/auth/logout') {
+    const headers = new Headers({ location: '/' });
+    headers.append('set-cookie', clearSession());
+    headers.append('set-cookie', nameCookie(''));
+    return new Response(null, { status: 303, headers });
+  }
   if (path === '/api/ask') return ask(request, env, { fetchImpl, cache });
   if (['/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop'].includes(path)) {
     const session = env.DEV_LOGIN ? { login: env.DEV_LOGIN } : await readSession(env, request);
