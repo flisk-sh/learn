@@ -71,4 +71,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and the pull request che
 
 ## End-to-end tests
 
-`bun run e2e` runs the Playwright suite in `e2e/` against https://learn.flisk.si with your installed Chrome. Set `BASE_URL` to test another build.
+`bun run e2e` starts the site and runs the Playwright suite in `e2e/` with your installed Chrome. Set `BASE_URL=https://learn.flisk.si` to test the live site.

@@ -62,7 +62,7 @@ test('no page is wider than a phone', async ({ page }) => {
 });
 
 test('/auth/login sends the learner to the Flisk sign-in', async ({ request }) => {
-  test.skip(!!process.env.BASE_URL, 'needs the live sign-in key');
+  test.skip(process.env.BASE_URL !== 'https://learn.flisk.si', 'needs the live sign-in key');
   const res = await request.get('/auth/login', { maxRedirects: 0 });
   expect(res.status()).toBe(302);
   expect(res.headers().location).toMatch(/^https:\/\/login\.flisk\.si\/start\?return=https%3A%2F%2Flearn\.flisk\.si%2Fauth%2Fdone/);
