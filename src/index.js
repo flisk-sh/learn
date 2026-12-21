@@ -5,7 +5,7 @@
 import { verifyLoginToken } from './login-token.js';
 import { githubAuthorizeUrl, githubLogin } from './auth.js';
 import { answerMessages, askModel, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
-import { fleetClient } from './fleet.js';
+import { fleetClient, fleetReady } from './fleet.js';
 import { LAB_IDS, inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
 import { ICON_SVG, page, PROVIDERS } from './page.js';
 import { clearSession, makeSession, readSession, sameOrigin } from './session.js';
@@ -75,7 +75,7 @@ async function ask(request, env, { fetchImpl, cache }) {
 
 // Everything Practice does on a computer. The learner is signed in; Fleet checks that the computer is theirs.
 async function practice(path, request, env, login, fetchImpl) {
-  if (!env.FLEET_SERVICE_SECRET) return json(503, { error: 'Computers are not set up on this site yet.' });
+  if (!fleetReady(env)) return json(503, { error: 'Computers are not set up on this site yet.' });
   const fleet = fleetClient(env, login, fetchImpl);
   const body = await readJson(request);
   if (!body) return json(400, { error: 'bad request' });
@@ -213,7 +213,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 </head><body><main><h1>Page not found</h1><p><a href="/">Back to Flisk Learn</a></p></main></body></html>`, 404);
     }
     const session = env.DEV_LOGIN ? { login: env.DEV_LOGIN } : await readSession(env, request);
-    const seen = { login: session?.login || '', model: modelOn(env), computers: Boolean(env.FLEET_SERVICE_SECRET), signIn: Boolean(env.SESSION_SECRET && (env.LOGIN_PUBLIC_KEY || env.GITHUB_CLIENT_ID)) };
+    const seen = { login: session?.login || '', model: modelOn(env), computers: fleetReady(env), signIn: Boolean(env.SESSION_SECRET && (env.LOGIN_PUBLIC_KEY || env.GITHUB_CLIENT_ID)) };
     const canonical = `${new URL(env.PUBLIC_ORIGIN || 'https://learn.flisk.si').origin}${mode === 'learn' ? '/' : path}`;
     const response = html(page({ ...seen, mode, lab, canonical }));
     if (path === '/') {

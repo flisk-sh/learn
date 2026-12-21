@@ -34,8 +34,8 @@ so a question costs the Worker a lookup and nothing more.
 
 ## Deploy
 
-`wrangler.toml` lists the address, the Inference binding and the five secrets. Fleet has to trust this site: today
-that means `FLEET_SERVICE_SECRET` holds the same value as Fleet's `CHAT_SERVICE_SECRET`.
+`wrangler.toml` lists the address, the Inference binding and the five secrets. Calls to Fleet are
+signed with `FS1_KEY_<time>`, which flisk-sh/secrets makes and replaces. `FLEET_SERVICE_SECRET` is used only while there is no such key.
 
 ## Limits to know
 
