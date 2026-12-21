@@ -1,0 +1,167 @@
+// The pages of learn.flisk.si, built once into static files (scripts/build.mjs). Nothing here runs in the Worker, so
+// reading, the labs and the practice exam stay up when the shared daily request limit is used up. What depends on the
+// visitor (sign-in, progress, the computer) is added in the browser by web/app.js.
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const SITE = 'https://learn.flisk.si';
+export const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#04120a"/><path fill="#22c55e" d="M18 4 8 18h6l-1 10 11-14h-7z"/></svg>';
+// JSON inside a <script>: no "</script>" or "<!--" can close it early.
+export const inlineJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+
+// Providers a learner can connect here with one key. Fleet keeps the key; this site never stores it.
+export const PROVIDERS = [
+  { id: 'e2b', label: 'E2B', url: 'https://e2b.dev/dashboard', note: 'Free credit.' },
+  { id: 'daytona', label: 'Daytona', url: 'https://app.daytona.io/dashboard/keys', note: 'Free credit.' },
+  { id: 'upstash', label: 'Upstash Box', url: 'https://console.upstash.com', note: 'Free plan.' },
+  { id: 'isorun', label: 'Isorun', url: 'https://app.isorun.ai', note: 'Free credit.' },
+];
+const SIGN_IN = '/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key';
+const NAV = [['/', 'Courses'], ['/labs', 'Labs'], ['/certification', 'Exam'], ['/ask', 'Ask']];
+const icon = (name, cls = 'ic') => `<img class="${cls}" src="/assets/icons/${name}.svg" alt="" width="36" height="36">`;
+const level = (l) => ({ beginner: 'Basic', intermediate: 'Medium', advanced: 'Advanced' })[l] || l;
+export const time = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} hr${min % 60 ? ` ${min % 60} min` : ''}`);
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+export function layout({ path, title, description, body, nav = '', robots = '' }) {
+  const url = `${SITE}${path === '/' ? '/' : path}`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#04120A">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(description)}"><meta name="twitter:card" content="summary">`}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+<script src="https://flisk.si/assets/bar.js" data-product="Learn" data-icon="learn-ai" data-accent="#22C55E" data-siblings="Cilytics,Ranker" data-text="Learn Flisk with short courses, labs and an exam." defer></script>
+<script defer data-domain="learn.flisk.si" src="https://flisk.sh/a.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="w"><a class="l" href="/"><svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path fill="#22c55e" d="M11 0 0 14h7l-2 10L18 9h-8z"/></svg>Flisk Learn</a><nav aria-label="Main" style="display:contents">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
+<main id="main">${body}</main>
+<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a></div></footer>
+</body>
+</html>
+`;
+}
+
+const signCard = `<div class="sign" data-signcard><h3>Get a computer for the labs</h3><a class="b p" href="${SIGN_IN}" data-signin>Start free with GitHub</a><p>No card. Free to start. You can read, and take the practice exam, without signing in.</p></div>`;
+
+// ---- one course
+export const itemPath = (course, item) => (item.lab ? `/labs/${item.lab.id}` : `/courses/${course.id}/${item.slug}`);
+// What the browser keeps as finished: a lesson by its name, a lab by its number of passed steps.
+const itemKey = (course, item) => (item.lab ? `lab:${item.lab.id}:${item.lab.steps.length}` : `${course.id}/${item.slug}`);
+const itemsOf = (course) => course.chapters.flatMap((c) => c.items);
+const facts = (course) => {
+  const items = itemsOf(course), labs = items.filter((i) => i.lab).length, lessons = items.length - labs;
+  return [course.level, time(items.reduce((n, i) => n + i.minutes, 0)), lessons ? count(lessons, 'lesson') : '', labs ? count(labs, 'lab') : ''].filter(Boolean);
+};
+const card = (course) => `<a class="c" href="/courses/${course.id}" data-progress="${esc(itemsOf(course).map((i) => itemKey(course, i)).join(' '))}">${icon(course.icon)}<h3>${esc(course.title)}</h3><div class="m">${facts(course).join(' · ')}</div><p>${esc(course.text)}</p><div class="meter" hidden><i></i></div><span class="m" data-count hidden></span></a>`;
+const row = (course, item) => `<li><a href="${itemPath(course, item)}" data-item="${esc(itemKey(course, item))}"><span class="tick"></span><b>${esc(item.title)}</b><span class="kind${item.lab ? ' lab' : ''}">${item.lab ? 'Lab · ' : ''}${item.minutes} min</span></a></li>`;
+
+export const home = ({ tracks, courses, lessonCount, labCount }) => layout({
+  path: '/', nav: '/', title: 'Flisk Learn: courses, labs and a free exam',
+  description: 'Learn the Flisk ecosystem and AI engineering: short courses to read, labs that check your work, and a practice exam. Free.',
+  body: `<div class="hero"><div class="w"><div><h1>Learn Flisk by doing it</h1><p>Short courses, labs that check your work on a real computer, and an exam on the whole ecosystem.</p><div class="go"><a class="b p next-cta" data-next-cta data-continue href="/courses/run">Start learning</a><a class="b white" href="/exam">Test yourself first</a></div></div>${signCard}</div></div>
+<section class="s"><div class="w three"><div><b>1. Read a course</b>${count(lessonCount, 'lesson')}, most under 10 minutes.</div><div><b>2. Do a lab</b>${labCount} labs. A command checks each step, not your word.</div><div><b>3. Prove it</b>A practice exam that shows what to study next.</div></div></section>
+${tracks.map((t) => `<section class="s" id="${t.id}"><div class="w"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:8px">${esc(t.title)}</h2>${t.id === 'ecosystem' ? '<span class="badge">Prepares you for the exam</span>' : ''}</div><p class="m" style="font-size:16px;margin-bottom:20px">${esc(t.text)}</p><div class="grid">${courses.filter((c) => c.track === t.id).map(card).join('')}</div></div></section>`).join('')}
+<section class="s"><div class="w"><h2>The whole ecosystem</h2><div class="map" data-map></div><p class="nomap">The product map needs a wider screen. It is also in <a href="/flisk-handbook.pdf">the handbook</a>.</p></div></section>
+<section class="s"><div class="w"><div class="c book"><img src="/flisk-handbook-cover.png" width="380" height="538" alt="Cover of The Flisk Handbook" loading="lazy"><div><h2>The Flisk Handbook</h2><p>The product map, which product to use when, and three designs drawn step by step. A few pages, made to print.</p><a class="b" href="/flisk-handbook.pdf">Open the PDF</a></div></div></div></section>`,
+});
+
+export const coursePage = (course, track) => {
+  const first = itemsOf(course)[0];
+  return layout({
+    path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text,
+    body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p><div class="go"><a class="b p" data-continue href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCard}</div></div>
+<section class="s"><div class="w two"><div>
+${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you will learn</h3><ul>${course.learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
+<h2 style="font-size:24px;margin:8px 0 0">Course outline</h2>
+${course.chapters.map((ch, i) => `<div class="c"><h3><span class="n">${i + 1}</span>${esc(ch.title)}</h3><ul class="items">${ch.items.map((it) => row(course, it)).join('')}</ul></div>`).join('\n')}
+</div><div>
+${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
+${course.area ? `<div class="c"><h3>Check yourself</h3><p style="margin:8px 0 12px">Answer the practice questions for this course.</p><a class="b sm" href="/exam#${course.area}">Try the questions</a></div>` : ''}
+</div></div></section>`,
+  });
+};
+
+const toc = (course, current) => `<aside class="toc"><a href="/courses/${course.id}" style="display:block;font-weight:700">${esc(course.title)}</a><nav aria-label="Course outline">${course.chapters.map((ch) => `<h3>${esc(ch.title)}</h3>${ch.items.map((it) => `<a href="${itemPath(course, it)}" data-item="${esc(itemKey(course, it))}"${it === current ? ' aria-current="page"' : ''}><span class="tick" style="width:16px;height:16px;margin-top:4px"></span><span>${it.lab ? 'Lab: ' : ''}${esc(it.title)}</span></a>`).join('')}`).join('')}</nav></aside>`;
+const nextOf = (course, item) => { const all = itemsOf(course); return all[all.indexOf(item) + 1]; };
+
+export const lessonPage = (course, item) => {
+  const next = nextOf(course, item);
+  return layout({
+    path: itemPath(course, item), nav: '/', title: `${item.title} | Flisk Learn`, description: item.description,
+    body: `<div class="w read">${toc(course, item)}<article class="prose">${item.icons.length ? `<div class="icons">${item.icons.map((n) => icon(n)).join('')}</div>` : ''}<h1>${esc(item.title)}</h1><p class="m">${item.minutes} min</p>${item.html}
+<p class="src">Source: ${item.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}</p>
+<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : 'Done. Finish the course'}</a></div></article></div>`,
+  });
+};
+
+// ---- labs
+export const labsPage = (courses) => layout({
+  path: '/labs', nav: '/labs', title: 'Labs | Flisk Learn', description: 'Hands-on labs for AI engineering and the Flisk CLI. Each step is checked by a command.',
+  body: `<div class="hero"><div class="w"><div><h1>Labs</h1><p>Do the work, then press Check. A step passes when its command succeeds on the computer.</p></div>${signCard}</div></div>
+<section class="s"><div class="w slim stack" style="gap:24px">${courses.filter((c) => itemsOf(c).some((i) => i.lab)).map((c) => `<div class="c" id="${c.id}"><h3><a href="/courses/${c.id}">${esc(c.title)}</a></h3><ul class="items">${itemsOf(c).filter((i) => i.lab).map((i) => row(c, i)).join('')}</ul></div>`).join('')}</div></section>`,
+});
+
+export const labPage = (course, item) => {
+  const { lab } = item, next = nextOf(course, item);
+  return layout({
+    path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
+    body: `<div class="lab" data-lab="${esc(lab.id)}">
+<div class="do"><p class="m"><a href="/courses/${course.id}">${esc(course.title)}</a> · Lab · ${esc(level(lab.level))} · ${lab.minutes} min</p><h1 style="font-size:clamp(30px,4vw,40px)">${esc(lab.title)}</h1><p>${esc(lab.goal)}</p>
+${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
+${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+<ol class="steps">${lab.steps.map((s, i) => `
+<li class="c" data-step="${esc(s.id)}"><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
+<div class="codebox"><pre><code>${esc(s.cmd)}</code></pre></div>
+<p><b>You pass when:</b> ${esc(s.expect)}</p>
+<div class="row left"><button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">Edit ${esc(f)}</button>`).join('')}</div>
+<pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p></li>`).join('')}
+</ol>
+<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when".</p>
+<div class="pager"><a class="b" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : 'Back to the course'}</a></div></div>
+<section class="box" data-computer data-state="off" aria-label="Your computer"><div class="in">
+<h2>Your computer <span class="st" data-state-text>off</span></h2>
+<p class="say" data-say role="status">Open a computer to run this lab. It is yours, from the provider you connect to Fleet.</p>
+<div class="row left"><button type="button" class="p" data-open>Open a computer</button><a class="b p" href="${SIGN_IN}" data-signin hidden>Start free with GitHub</a><button type="button" class="sm" data-stop hidden>Stop the computer</button></div>
+<form class="stack" data-connect hidden><p>Fleet has no computer provider for you yet. Paste one key. Fleet keeps it; this site does not.</p>
+<label class="field">Provider<select name="provider">${PROVIDERS.map((p) => `<option value="${p.id}">${esc(p.label)} · ${esc(p.note)}</option>`).join('')}</select></label>
+<label class="field">Key<input name="key" type="password" autocomplete="off" required minlength="8"></label>
+<p>Get a key: ${PROVIDERS.map((p) => `<a href="${p.url}" target="_blank" rel="noopener">${esc(p.label)}</a>`).join(' · ')}</p><button class="p">Connect and open</button></form>
+<div class="stack" data-shell hidden><pre class="term" data-term tabindex="0" aria-label="Terminal output"></pre>
+<form class="line" data-line><span>$</span><input name="command" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command" placeholder="type a command, press Enter"></form>
+<div class="ed" data-editor hidden><b data-editor-name></b><textarea spellcheck="false" aria-label="File contents"></textarea><div class="row left"><button type="button" class="p sm" data-save>Save to the computer</button><button type="button" class="sm" data-close>Close</button></div></div>
+<p class="m" style="color:#a9b8af">Commands run in <code style="background:#1c2b22">labs/${esc(lab.id)}</code> for up to 60 seconds. Each one starts a new shell, so put keys in a <code style="background:#1c2b22">.env</code> file there.</p></div>
+</div></section></div>`,
+  });
+};
+
+// ---- exam
+export const certPage = (exam) => layout({
+  path: '/certification', nav: '/certification', title: 'Flisk Foundations exam | Flisk Learn', description: 'What the Flisk Foundations exam covers, and a practice exam you can take now.',
+  body: `<div class="hero"><div class="w"><div><div class="k">Certification</div><h1>${esc(exam.exam)}</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><div class="go"><a class="b p" href="/exam">Take the practice exam</a></div><div class="tags"><span>40 questions</span><span>60 minutes</span><span>Pass at 70%</span><span>Free</span></div></div><div class="sign"><h3>The real exam is not open yet</h3><p style="margin:8px 0 0">The practice exam is ready now. It shows your weak areas and the course for each one.</p></div></div></div>
+<section class="s"><div class="w slim"><h2>What is in it</h2><div class="c">${exam.domains.map((d) => `<div class="row"><a href="/courses/${d.id}"><b>${esc(d.title)}</b></a><span>${d.weight}%</span></div><div class="bar"><i style="width:${Math.round(d.weight / 30 * 100)}%"></i></div>`).join('')}</div></div></section>`,
+});
+
+export const examPage = (exam) => layout({
+  path: '/exam', nav: '/certification', title: 'Practice exam 1 | Flisk Learn', description: `${exam.questions.length} practice questions on the Flisk ecosystem. Every answer is explained.`,
+  body: `<section class="s"><div class="w slim" data-exam><h1>Practice exam 1</h1><p>${exam.questions.length} questions across five areas. No sign-in, and your answers stay in this browser.</p><noscript><p><b>The practice exam needs JavaScript.</b></p></noscript><div class="grid" style="margin:24px 0"><article class="c"><h3>Review</h3><p>See why after each answer. No clock.</p><button class="p" data-mode="review">Start review</button></article><article class="c"><h3>Timed</h3><p>30 minutes. Answers are explained at the end.</p><button data-mode="timed">Start timed</button></article></div><h3>Or one area, in review mode</h3><div class="tabs" style="margin-top:12px">${exam.domains.map((d) => `<button class="sm" data-mode="${d.id}">${esc(d.title)}</button>`).join('')}</div></div></section><script type="application/json" id="exam">${inlineJson({ domains: exam.domains, questions: exam.questions })}</script>`,
+});
+
+// ---- ask
+const EXAMPLES = ['How do I add a backend service?', 'What is service.json?', 'How do I run database migrations?', 'How do I see why a service is unhealthy?'];
+export const askPage = () => layout({
+  path: '/ask', nav: '/ask', title: 'Ask the Flisk docs | Flisk Learn', description: 'Ask a question about Flisk and get an answer from the docs, with the pages named.',
+  body: `<section class="s"><div class="w slim ask"><h1>Ask the docs</h1><p>You get an answer from the Flisk docs, with the pages it came from.</p><div class="thread" data-thread aria-live="polite"></div><form class="stack" data-ask><textarea name="q" maxlength="400" aria-label="Your question" placeholder="How do I add a backend service?"></textarea><div><button class="p">Ask</button></div></form><div class="tabs" style="margin-top:24px">${EXAMPLES.map((q) => `<button type="button" class="sm" data-example>${esc(q)}</button>`).join('')}</div></div></section>`,
+});
+
+export const notFound = () => layout({ path: '/404', robots: 'noindex', title: 'Page not found | Flisk Learn', description: 'This page does not exist.', body: '<section class="s"><div class="w slim"><h1>Page not found</h1><p>The address may be old, or mistyped.</p><a class="b p" href="/">See all courses</a></div></section>' });

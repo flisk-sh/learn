@@ -1,13 +1,13 @@
-// Renders the server-built landing pages (/ and /practice, signed out) to docs/bench/next-cta-rendered.json for the GEL `next-cta` guard.
-// The guard reads static HTML or a rendered measurement ({ entries: [{ page, html }] }); learn's pages are strings built by
-// src/page.js, so this file is the rendered form. `bun scripts/render-next-cta.mjs` rewrites it;
-// test/next-cta.test.js fails when it is stale.
-import { page } from '../src/page.js';
+// Writes the home page, with its stylesheet inside, to docs/bench/next-cta-rendered.json for the GEL `next-cta` guard.
+// test/next-cta.test.js fails when the file is stale. Run: bun scripts/render-next-cta.mjs
+import { build } from './build.mjs';
 
 export const OUT = 'docs/bench/next-cta-rendered.json';
-export const render = () => JSON.stringify({
-  entries: [['/', 'learn'], ['/practice', 'practice']].map(([path, mode]) => ({ page: path, html: page({ mode }) })),
-}, null, 2) + '\n';
+export const render = () => {
+  const { files, pages } = build();
+  const html = pages.get('/').replace('<link rel="stylesheet" href="/app.css">', () => `<style>${files.get('app.css')}</style>`);
+  return `${JSON.stringify({ entries: [{ page: '/', html }] }, null, 2)}\n`;
+};
 
 if (import.meta.main) {
   await Bun.write(new URL(`../${OUT}`, import.meta.url), render());

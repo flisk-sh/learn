@@ -1,0 +1,294 @@
+// Everything that depends on the visitor, on top of static pages: who is signed in, what is finished, the lab computer,
+// the practice exam and questions to the docs. Progress stays in this browser.
+{
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const link = (href, text, cls) => { const a = el('a', cls, text); a.href = href; return a; };
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } },
+  };
+  const LIMIT = 'Flisk has used its free requests for today, so computers, answers and sign-in are paused until 00:00 UTC. Courses and the practice exam still work.';
+  const post = async (path, body) => {
+    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    if (!res) return { error: 'No connection. Try again.' };
+    const data = await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Try again.' }));
+    return { ...data, status: res.status };
+  };
+
+  // ---- who: the site sets a readable cookie with the GitHub name next to the real, unreadable session cookie. It only
+  // draws the page; the server checks the session on every action.
+  const who = /(?:^|;\s*)learn_name=([A-Za-z0-9-]{1,39})/.exec(document.cookie)?.[1] || '';
+  const account = $('[data-account]');
+  if (who) {
+    const name = el('span', '', who); name.dataset.fliskLogin = ''; name.translate = false;
+    const out = el('form'); out.method = 'post'; out.action = '/auth/logout'; out.append(el('button', '', 'Sign out'));
+    account.append(name, out);
+    for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab to start your computer.'));
+  } else {
+    const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.append(a);
+  }
+  // Sign-in returns to /labs. Go back to the page the learner left.
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname); });
+  const back = store.get('learn:back', '');
+  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^\/(labs|courses)\/[a-z0-9/-]+$/.test(back)) location.replace(back); }
+
+  // ---- progress: { lab id: [passed steps] } and [finished lessons]
+  const done = () => store.get('learn:done', {});
+  const readSet = () => new Set(store.get('learn:read', []));
+  // Finished steps from practice.flisk.si arrive in the # part of its redirect: #done=<lab>:<step>,<step>;<lab>:...
+  const moved = new URLSearchParams(location.hash.slice(1)).get('done');
+  if (moved) {
+    const d = done();
+    for (const part of moved.split(';')) {
+      const [lab, steps = ''] = part.split(':');
+      if (/^\d\d-[a-z0-9-]+$/.test(lab)) d[lab] = [...new Set([...(d[lab] || []), ...steps.split(',').filter((s) => /^[a-z0-9-]+$/.test(s))])];
+    }
+    store.set('learn:done', d);
+    history.replaceState(null, '', location.pathname);
+  }
+  const finished = (key) => { const [, lab, steps] = key.split(':'); return lab ? (done()[lab] || []).length >= Number(steps) : readSet().has(key); };
+  const paint = () => {
+    for (const a of $$('[data-item]')) a.dataset.done = finished(a.dataset.item) ? '1' : '';
+    for (const c of $$('[data-progress]')) {
+      const keys = c.dataset.progress.split(' '), n = keys.filter(finished).length;
+      $('.meter', c).hidden = $('[data-count]', c).hidden = !n;
+      $('.meter i', c).style.width = `${Math.round((n / keys.length) * 100)}%`;
+      $('[data-count]', c).textContent = n === keys.length ? 'Finished' : `${n} of ${keys.length} done`;
+    }
+    const go = $('[data-continue]'), items = $$('.items [data-item]');
+    if (go && items.length && items.some((a) => a.dataset.done)) {
+      const next = items.find((a) => !a.dataset.done);
+      go.textContent = next ? 'Continue' : 'Start again';
+      if (next) go.href = next.getAttribute('href');
+    }
+  };
+  const finish = $('[data-finish]');
+  if (finish) finish.addEventListener('click', () => { const r = readSet(); r.add(finish.dataset.finish); store.set('learn:read', [...r]); });
+
+  // ---- copy buttons
+  for (const pre of $$('.prose pre')) { const box = el('div', 'codebox'); pre.replaceWith(box); box.append(pre); }
+  for (const box of $$('.codebox')) {
+    const b = el('button', 'copy', 'Copy'); b.type = 'button';
+    b.addEventListener('click', () => navigator.clipboard.writeText($('code', box).textContent).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }));
+    box.append(b);
+  }
+
+  // ---- the product map of the Flisk bar, served from this site
+  const map = $('[data-map]');
+  if (map && matchMedia('(min-width:821px)').matches) {
+    const s = el('script'); s.src = '/assets/flisk-map.js';
+    s.onload = () => window.fliskBarMap?.(map, { home: '', carry: (u) => u });
+    document.head.append(s);
+  }
+
+  // ---- one lab on the learner's computer
+  const page = $('[data-lab]');
+  if (page) {
+    const LAB = page.dataset.lab;
+    const panel = $('[data-computer]'), term = $('[data-term]', panel), editor = $('[data-editor]', panel);
+    const say = (text, bad) => { const p = $('[data-say]', panel); p.textContent = text; p.dataset.bad = bad ? '1' : ''; };
+    const print = (text) => { term.textContent += text; term.scrollTop = term.scrollHeight; };
+    let computer = store.get('learn:computer', null), file = null;
+    const passed = () => {
+      const mine = done()[LAB] || [];
+      for (const li of $$('[data-step]')) li.dataset.done = mine.includes(li.dataset.step) ? '1' : '';
+      paint();
+    };
+    const mark = (step, ok) => { const d = done(), set = new Set(d[LAB] || []); if (ok) set.add(step); else set.delete(step); d[LAB] = [...set]; store.set('learn:done', d); passed(); };
+    passed();
+    const state = (s) => {
+      panel.dataset.state = s; $('[data-state-text]', panel).textContent = s;
+      $('[data-shell]', panel).hidden = $('[data-stop]', panel).hidden = s !== 'running';
+      const open = $('[data-open]', panel); open.hidden = s === 'running' || !who; open.disabled = s === 'starting';
+      $('.row [data-signin]', panel).hidden = Boolean(who);
+    };
+    state(computer && who ? 'running' : 'off');
+    if (computer && who) say('Your computer from earlier is still open.');
+    if (!who) say('Sign in to open a computer for this lab. You can also run the commands on your own.');
+    // A session that ended, or a computer that is gone, is said once and the panel goes back to its start.
+    const lost = (r) => {
+      if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('That computer has stopped, so the command did not run. Open a new one; your passed steps are kept.', true); return true; }
+      if (r.signIn) { state('off'); $('.row [data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
+      return false;
+    };
+    const open = async () => {
+      if (!who) { say('Sign in to open a computer for this lab.', true); $('.row [data-signin]', panel).focus(); return null; }
+      if (computer) return computer;
+      state('starting'); say('Starting your computer…');
+      const r = await post('/api/computer', { lab: LAB });
+      if (r.needProvider) { state('off'); $('[data-connect]', panel).hidden = false; $('[data-open]', panel).hidden = true; say(''); return null; }
+      if (r.error) { state('off'); if (!lost(r)) say(r.error, true); return null; }
+      computer = r.id; store.set('learn:computer', computer);
+      state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It is yours until you stop it.`);
+      return computer;
+    };
+    $('[data-open]', panel).addEventListener('click', open);
+    $('[data-connect]', panel).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.currentTarget, r = await post('/api/connect', { provider: f.provider.value, key: f.key.value });
+      f.key.value = '';
+      if (r.error) { if (!lost(r)) say(r.error, true); return; }
+      f.hidden = true; open();
+    });
+    $('[data-stop]', panel).addEventListener('click', async () => {
+      const r = await post('/api/stop', { computer });
+      if (r.error) { if (!lost(r)) say(r.error, true); return; }
+      computer = null; store.set('learn:computer', null); state('off'); say('Computer stopped. Your passed steps are kept.');
+    });
+    $('[data-line]', panel).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const field = e.currentTarget.command, command = field.value.trim();
+      if (!command || !computer) return;
+      field.value = ''; field.disabled = true; print(`$ ${command}\n`);
+      const r = await post('/api/run', { computer, lab: LAB, command });
+      print(r.error ? `${r.error}\n` : `${r.output ? `${r.output}\n` : ''}${r.exitCode ? `(exit ${r.exitCode})\n` : ''}`);
+      field.disabled = false; if (!lost(r)) field.focus();
+    });
+    document.addEventListener('click', async (e) => {
+      const fileBtn = e.target.closest('[data-file]'), check = e.target.closest('[data-check]');
+      if (fileBtn) {
+        if (!(await open())) return;
+        const r = await post('/api/file', { computer, lab: LAB, path: fileBtn.dataset.file });
+        if (r.error) { if (!lost(r)) say(r.error, true); return; }
+        file = fileBtn.dataset.file;
+        $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
+        $('textarea', editor).value = r.content || ''; editor.hidden = false; $('textarea', editor).focus();
+      }
+      if (e.target.closest('[data-close]')) editor.hidden = true;
+      if (e.target.closest('[data-save]') && file) {
+        const r = await post('/api/file', { computer, lab: LAB, path: file, content: $('textarea', editor).value });
+        if (r.error) { if (!lost(r)) say(r.error, true); return; }
+        $('[data-editor-name]', editor).textContent = `${file} (saved)`; print(`saved ${file}\n`);
+      }
+      if (check) {
+        const li = check.closest('[data-step]'), out = $('[data-out]', li), verdict = $('[data-verdict]', li);
+        if (!(await open())) { verdict.hidden = false; verdict.dataset.ok = '0'; verdict.textContent = who ? 'Open a computer first.' : 'Sign in first: the check runs on your computer.'; return; }
+        check.disabled = true; out.hidden = false; out.textContent = 'Running the check on your computer…'; verdict.hidden = true;
+        const r = await post('/api/check', { computer, lab: LAB, step: check.dataset.check });
+        check.disabled = false;
+        if (r.error) { out.textContent = r.error; lost(r); return; }
+        out.textContent = `$ ${r.command}\n${r.output || '(no output)'}`;
+        verdict.hidden = false; verdict.dataset.ok = r.ok ? '1' : '0';
+        verdict.textContent = r.ok ? 'Step passed.' : `Not yet (exit ${r.exitCode}). You pass when: ${r.expect}`;
+        mark(check.dataset.check, r.ok);
+      }
+    });
+  }
+
+  // ---- the practice exam
+  const examBox = $('[data-exam]');
+  if (examBox) {
+    const EXAM = JSON.parse($('#exam').textContent);
+    const mix = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const right = (q) => q.pick.length === q.answers && q.pick.every((i) => q.o[i].ok);
+    const area = (id) => EXAM.domains.find((d) => d.id === id);
+    let S = null, tick;
+    const clock = () => { const s = Math.max(0, Math.round((S.end - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    const button = (text, cls, act) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', act); return b; };
+    const why = (q) => { const d = el('div', 'why'); d.append(el('b', '', right(q) ? 'Right. ' : 'Not quite. '), q.why, el('br'), link(q.source, 'Read the source')); return d; };
+    const begin = (mode) => {
+      const one = area(mode);
+      S = { timed: mode === 'timed', i: 0, end: Date.now() + 30 * 60e3, qs: mix(EXAM.questions.filter((q) => !one || q.domain === mode)).map((q) => ({ ...q, o: mix(q.options.map((t, i) => ({ t, ok: i < q.answers }))), pick: [], seen: false })) };
+      clearInterval(tick);
+      if (S.timed) tick = setInterval(() => { if (Date.now() >= S.end) result(); else if ($('#clock')) $('#clock').textContent = clock(); }, 1000);
+      ask();
+    };
+    const ask = () => {
+      const q = S.qs[S.i], show = q.seen && !S.timed, last = S.i === S.qs.length - 1;
+      const top = el('div', 'row m'); top.append(el('span', '', `Question ${S.i + 1} of ${S.qs.length} · ${area(q.domain).title}`));
+      if (S.timed) { const c = el('b', '', clock()); c.id = 'clock'; top.append(c); }
+      const title = el('h2', '', q.q); title.tabIndex = -1; title.id = 'question'; title.style.cssText = 'font-size:24px;line-height:1.35;margin:16px 0;outline:0';
+      const group = el('div'); group.setAttribute('role', q.answers > 1 ? 'group' : 'radiogroup'); group.setAttribute('aria-labelledby', 'question');
+      const act = S.timed || q.seen
+        ? button(last ? 'See result' : 'Next', 'p', () => { if (last) result(); else { S.i += 1; ask(); } })
+        : button('Check answer', 'p', () => { q.seen = true; ask(); });
+      const ready = () => { act.disabled = !S.timed && !q.seen && q.pick.length !== q.answers; };
+      q.o.forEach((o, i) => {
+        const label = el('label', `opt${show ? (o.ok ? ' ok' : q.pick.includes(i) ? ' no' : '') : ''}`), input = el('input');
+        input.type = q.answers > 1 ? 'checkbox' : 'radio'; input.name = 'o'; input.checked = q.pick.includes(i); input.disabled = show;
+        input.addEventListener('change', () => { q.pick = $$('input', group).flatMap((n, k) => (n.checked ? [k] : [])); ready(); });
+        const text = el('span', '', o.t); if (show && o.ok) text.append(' ', el('b', '', '(correct)'));
+        label.append(input, text); group.append(label);
+      });
+      const prev = button('Back', '', () => { S.i -= 1; ask(); }); prev.disabled = !S.i;
+      const nav = el('div', 'row'); nav.append(prev, act);
+      examBox.replaceChildren(top, title, group, ...(show ? [why(q)] : []), nav);
+      ready(); scrollTo(0, 0); title.focus({ preventScroll: true });
+    };
+    const result = () => {
+      clearInterval(tick);
+      const n = S.qs.filter(right).length, percent = Math.round((n / S.qs.length) * 100);
+      const areas = EXAM.domains.map((d) => { const qs = S.qs.filter((q) => q.domain === d.id); return { ...d, of: qs.length, got: qs.filter(right).length }; }).filter((d) => d.of);
+      const title = el('h1', 'big', `${percent}%`); title.tabIndex = -1; title.style.outline = '0';
+      const head = el('p', '', `${n} of ${S.qs.length} right. ${percent >= 70 ? 'That is above the 70% pass mark.' : 'The pass mark is 70%.'}`);
+      const list = el('div', 'c');
+      for (const d of areas) {
+        const row = el('div', 'row'), bar = el('div', 'bar'), fill = el('i', d.got / d.of < 0.7 ? 'lo' : ''); fill.style.width = `${(d.got / d.of) * 100}%`; bar.append(fill);
+        row.append(el('b', '', d.title), el('span', '', `${d.got} of ${d.of}`)); list.append(row, bar);
+      }
+      const weak = areas.filter((d) => d.got / d.of < 0.7), out = [title, head, list];
+      if (weak.length) { const box = el('div', 'c'); box.style.marginTop = '16px'; box.append(el('h3', '', 'Study these next')); const ul = el('ul'); ul.style.marginTop = '8px'; for (const d of weak) { const li = el('li'); li.append(link(`/courses/${d.id}`, d.title)); ul.append(li); } box.append(ul); out.push(box); }
+      const again = el('div', 'row left'); again.style.margin = '24px 0 40px'; again.append(button('Try again', 'p', () => location.reload())); out.push(again);
+      const wrong = S.qs.filter((q) => !right(q));
+      if (wrong.length) { out.push(el('h2', '', 'What you missed')); for (const q of wrong) { const c = el('div', 'c'); c.style.marginBottom = '16px'; c.append(el('h3', '', q.q), el('p', '', `Answer: ${q.o.filter((o) => o.ok).map((o) => o.t).join('; ')}`), why(q)); out.push(c); } }
+      examBox.replaceChildren(...out); scrollTo(0, 0); title.focus({ preventScroll: true });
+    };
+    for (const b of $$('[data-mode]', examBox)) b.addEventListener('click', () => begin(b.dataset.mode));
+    const fromHash = () => { const id = location.hash.slice(1); if (area(id)) begin(id); };
+    addEventListener('hashchange', fromHash);
+    fromHash();
+  }
+
+  // ---- questions to the docs
+  const form = $('[data-ask]');
+  if (form) {
+    const thread = $('[data-thread]'), input = $('textarea', form);
+    const inline = (parent, text, sources) => {
+      let last = 0;
+      const clean = text.replace(/\*\*/g, '');
+      for (const m of clean.matchAll(/`([^`]+)`|\[(\d+(?:, ?\d+)*)\]/g)) {
+        parent.append(clean.slice(last, m.index)); last = m.index + m[0].length;
+        if (m[1]) { parent.append(el('code', '', m[1])); continue; }
+        for (const n of m[2].split(',').map(Number)) { const s = sources.find((x) => x.n === n); if (s) parent.append(link(s.url, String(n), 'cite')); }
+      }
+      parent.append(clean.slice(last));
+    };
+    const rich = (text, sources) => {
+      const out = document.createDocumentFragment(); let list = null, code = null;
+      for (const raw of text.split('\n')) {
+        if (raw.trim().startsWith('```')) { if (code) code = null; else { const pre = el('pre'); code = el('code'); pre.append(code); out.append(pre); } list = null; continue; }
+        if (code) { code.append(`${raw}\n`); continue; }
+        const line = raw.trim(), item = /^(\d+[.)]|[-*]) (.*)$/.exec(line);
+        if (!line) { list = null; continue; }
+        if (item) { const tag = /\d/.test(item[1]) ? 'ol' : 'ul'; if (list?.localName !== tag) { list = el(tag); out.append(list); } const li = el('li'); inline(li, item[2], sources); list.append(li); } else { list = null; const p = el('p'); inline(p, line.replace(/^#+ /, ''), sources); out.append(p); }
+      }
+      return out;
+    };
+    const WHY = { off: 'Written answers are off right now.', budget: "Today's written answers are used up.", down: 'The model did not answer.', none: 'The model found no full answer.' };
+    const show = (box, data) => {
+      box.replaceChildren();
+      if (data.error) { box.append(el('p', '', data.error)); return; }
+      const sources = data.sources || [], name = (s) => (s.heading ? `${s.title} › ${s.heading}` : s.title);
+      if (data.notCovered) { const p = el('p', '', 'The Flisk docs do not cover that. Try other words, or '); p.append(link('https://discord.gg/qMu5Xn8Kaq', 'ask on Discord'), '.'); box.append(p); } else if (data.answer) box.append(rich(data.answer, sources));
+      else { box.append(el('p', '', `${WHY[data.why] || WHY.none} These are the closest passages in the docs.`)); for (const p of data.passages || []) { const s = sources.find((x) => x.n === p.n), d = el('div', 'passage'); if (s) d.append(el('b', '', `${name(s)}\n`)); d.append(p.text); box.append(d); } }
+      if (sources.length) { const row = el('div', 'sources'); row.append('From: '); for (const s of sources) row.append(link(s.url, `${s.n}. ${name(s)}`)); box.append(row); }
+      for (const l of data.labs || []) { const a = link(`/labs/${l.id}`, `Do the lab: ${l.title}`, 'b sm'); a.style.margin = '12px 8px 0 0'; box.append(a); }
+    };
+    let busy = false;
+    const send = async (question) => {
+      if (busy || question.length < 3) return;
+      busy = true; const go = $('button', form); go.disabled = true;
+      const box = el('div', 'c'); box.append(el('p', '', 'Reading the docs…'));
+      thread.append(el('div', 'q', question), box); input.value = '';
+      show(box, await post('/api/ask', { question }));
+      box.scrollIntoView({ block: 'nearest' }); busy = false; go.disabled = false; input.focus();
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); send(input.value.trim()); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+    for (const b of $$('[data-example]')) b.addEventListener('click', () => send(b.textContent));
+  }
+
+  paint();
+}

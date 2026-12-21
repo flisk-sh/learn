@@ -1,0 +1,127 @@
+// The built site: every page and file of dist/, made in memory by scripts/build.mjs.
+import { describe, expect, test } from 'bun:test';
+import { build } from '../scripts/build.mjs';
+import { labsData, labsJson } from '../scripts/labs-data.mjs';
+
+const { files, pages, courses, exam } = build();
+const SITE = 'https://learn.flisk.si';
+const text = (f) => String(files.get(f));
+const items = courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items));
+
+describe('content', () => {
+  test('src/data/labs.json is up to date (run: bun scripts/labs-data.mjs)', async () => {
+    expect(await Bun.file(new URL('../src/data/labs.json', import.meta.url)).text()).toBe(labsJson());
+  });
+  test('every lab is in exactly one course, and has a page', () => {
+    const used = items.filter((i) => i.lab).map((i) => i.lab.id);
+    expect([...used].sort()).toEqual(Object.keys(labsData().labs).sort());
+    for (const id of used) expect(pages.has(`/labs/${id}`)).toBe(true);
+  });
+  test('every lesson has a title, a time, a source and an icon that exists', () => {
+    for (const l of items.filter((i) => !i.lab)) {
+      expect(l.title).toBeTruthy();
+      expect(l.minutes).toBeGreaterThan(0);
+      expect(l.sources.length).toBeGreaterThan(0);
+      for (const n of l.icons) expect(files.has(`assets/icons/${n}.svg`), n).toBe(true);
+    }
+    for (const c of courses) expect(files.has(`assets/icons/${c.icon}.svg`), c.icon).toBe(true);
+  });
+  test('the exam has a course for each area, and enough choices in each question', () => {
+    for (const d of exam.domains) expect(courses.some((c) => c.area === d.id && c.id === d.id), d.id).toBe(true);
+    expect(exam.domains.reduce((n, d) => n + d.weight, 0)).toBe(100);
+    for (const q of exam.questions) {
+      expect(exam.domains.some((d) => d.id === q.domain)).toBe(true);
+      expect(q.options.length).toBeGreaterThan(q.answers);
+      expect(q.why).toBeTruthy();
+      expect(q.source).toStartWith('https://');
+    }
+  });
+});
+
+describe('pages', () => {
+  test('every link and file on this site exists', () => {
+    const redirects = text('_redirects').split('\n').map((l) => l.split(' ')[0]);
+    for (const [path, html] of [...pages, ['/404', text('404.html')]]) {
+      for (const [, to] of html.replace(/<pre>[\s\S]*?<\/pre>/g, '').matchAll(/(?:href|src)="(\/[^"/][^"]*|\/)"/g)) {
+        const [clean, id] = to.split('?')[0].split('#');
+        if (clean.startsWith('/auth/')) continue;
+        expect(pages.has(clean || '/') || files.has(clean.slice(1)) || redirects.includes(clean), `${path} links to ${to}`).toBe(true);
+        if (id && clean !== '/exam') expect(pages.get(clean || path), `${path} links to ${to}`).toContain(`id="${id}"`);
+      }
+    }
+  });
+  test('each page has one h1, a title, a description and its own canonical address', () => {
+    const titles = new Set();
+    for (const [path, html] of pages) {
+      expect(html.match(/<h1[ >]/g), path).toHaveLength(1);
+      expect(html).toContain(`<link rel="canonical" href="${SITE}${path}">`);
+      expect(/<meta name="description" content="([^"]{20,})">/.test(html), path).toBe(true);
+      expect(html).toContain('property="og:title"');
+      titles.add(/<title>(.*?)<\/title>/.exec(html)[1]);
+    }
+    expect(titles.size).toBe(pages.size);
+  });
+  test('each page loads the bar and Flisk Analytics, and has a skip link', () => {
+    for (const [, html] of pages) {
+      expect(html).toContain('<script defer data-domain="learn.flisk.si" src="https://flisk.sh/a.js"></script>');
+      expect(html).toContain('src="https://flisk.si/assets/bar.js"');
+      expect(html).toContain('<a class="skip" href="#main">');
+    }
+  });
+  test('sign-in uses the standard words and tags', () => {
+    expect(pages.get('/')).toContain('href="/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key" data-signin>Start free with GitHub</a>');
+    expect(pages.get('/')).toContain('No card. Free to start.');
+  });
+  test('a lab shows each step with its command, its check and what passes', () => {
+    for (const { lab } of items.filter((i) => i.lab)) {
+      const html = pages.get(`/labs/${lab.id}`);
+      for (const s of lab.steps) expect(html).toContain(`data-check="${s.id}"`);
+      expect(html).toContain('You pass when:');
+    }
+  });
+  test('the real exam is not offered as open', () => {
+    expect(pages.get('/certification')).toContain('The real exam is not open yet');
+  });
+  test('data inside a page cannot close its script', () => {
+    const data = /<script type="application\/json" id="exam">([\s\S]*?)<\/script>/.exec(pages.get('/exam'))[1];
+    expect(data).not.toContain('<');
+    expect(JSON.parse(data).questions).toHaveLength(exam.questions.length);
+  });
+  test('the browser script is valid JavaScript', () => {
+    expect(() => new Function(text('app.js'))).not.toThrow();
+  });
+});
+
+describe('files', () => {
+  test('old addresses are redirected', () => {
+    expect(text('_redirects')).toContain('/practice/* /labs/:splat 301');
+    expect(text('_redirects')).toContain('/learn /ask 301');
+  });
+  test('the sitemap lists every page', () => {
+    for (const path of pages.keys()) expect(text('sitemap.xml')).toContain(`<loc>${SITE}${path}</loc>`);
+    expect(text('sitemap.xml')).not.toContain('404');
+  });
+  test('robots.txt allows only llms.txt past its rules', () => {
+    const robots = text('robots.txt');
+    expect([...robots.matchAll(/^Allow: (\S+)$/gm)].map((m) => m[1])).toEqual(['/llms.txt']);
+    for (const rule of ['Disallow: /*?', 'Disallow: /api/', 'Disallow: /auth/', `Sitemap: ${SITE}/sitemap.xml`]) expect(robots).toContain(`${rule}\n`);
+  });
+  test('llms.txt names the site first and links only to pages that exist', () => {
+    expect(text('llms.txt')).toStartWith('# Flisk Learn\n');
+    for (const [, path] of text('llms.txt').matchAll(/\]\(https:\/\/learn\.flisk\.si(\/[^)]*)\)/g)) expect(pages.has(path), path).toBe(true);
+  });
+  test('security.txt names the advisories page and is not about to expire', () => {
+    const t = text('.well-known/security.txt');
+    expect(t).toContain('Contact: https://github.com/flisk-sh/learn/security/advisories/new');
+    expect(Date.parse(/^Expires: (\S+)$/m.exec(t)[1])).toBeGreaterThan(Date.now() + 180 * 86400e3);
+  });
+  test('the touch icon is a 180x180 PNG, and the page not found is not indexed', () => {
+    const b = Buffer.from(files.get('apple-touch-icon.png'));
+    expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([180, 180]);
+    expect(text('404.html')).toContain('name="robots" content="noindex"');
+  });
+  test('the handbook and its cover are published', () => {
+    expect(Buffer.from(files.get('flisk-handbook.pdf')).toString('latin1', 0, 5)).toBe('%PDF-');
+    expect(Buffer.from(files.get('flisk-handbook-cover.png')).toString('latin1', 1, 4)).toBe('PNG');
+  });
+});

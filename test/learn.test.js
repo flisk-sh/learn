@@ -100,119 +100,30 @@ describe('labs', () => {
   });
 });
 
-describe('pages', () => {
-  test('only the cookie-free signed-out home can be cached', async () => {
-    const guest = await get('/');
-    expect(guest.headers.get('cache-control')).toBe('public, max-age=300');
-    expect(guest.headers.get('vary')).toBe('Cookie');
-    for (const cookie of [await signedIn(), 'unknown=1']) {
-      const response = await get('/', baseEnv, { cookie });
-      expect(response.headers.get('cache-control')).toBe('no-store');
-      expect(response.headers.get('vary')).toBe('Cookie');
-    }
-    expect((await get('/', { ...baseEnv, DEV_LOGIN: 'ada' })).headers.get('cache-control')).toBe('no-store');
-    expect((await get('/practice')).headers.get('cache-control')).toBe('no-store');
-  });
-
-  test('every mode loads Flisk Analytics in the head', async () => {
-    for (const path of ['/', '/learn', '/practice', '/exam']) {
-      const html = await (await get(path)).text();
-      expect(html.slice(0, html.indexOf('</head>'))).toContain('<script defer data-domain="learn.flisk.si" src="https://flisk.sh/a.js"></script>');
-    }
-  });
-
-  test('each mode has a short plain lead under the headline', async () => {
-    for (const path of ['/', '/learn', '/practice', '/exam']) {
-      const html = await (await get(path)).text();
-      const m = /<h1>[^<]*<\/h1><p>([^<]+)<\/p>/.exec(html);
-      expect(m).not.toBeNull();
-      expect(m[1].split(/\s+/).length).toBeLessThanOrEqual(32);
-    }
-  });
-
-  test('the three modes and a lab page open', async () => {
-    for (const [path, words] of [['/', 'What do you want to learn?'], ['/learn', 'What do you want to learn?'], ['/practice', 'What do you want to practice?'], ['/exam', 'Ready to prove it?']]) {
-      const res = await get(path);
-      expect(res.status).toBe(200);
-      expect(await res.text()).toContain(words);
-    }
-    const res = await get(`/practice/${LAB}`);
-    const text = await res.text();
-    expect(res.status).toBe(200);
-    expect(text).toContain(labById(LAB).title.replace(/&/g, '&amp;'));
-    expect(text).toContain('Check step 1');
-  });
-  test('the switch marks the open mode', async () => {
-    expect(await (await get('/practice')).text()).toContain('<a href="/practice" aria-current="page">Practice</a>');
-  });
-  test('Exam says it is not open yet', async () => {
-    expect(await (await get('/exam')).text()).toContain('not open yet');
-  });
-  test('unknown pages and labs are 404', async () => {
-    for (const path of ['/nope', '/practice/no-such-lab', '/learn/extra', `/practice/${LAB}/more`, '/practice/__proto__']) {
-      const response = await get(path);
-      expect(response.status).toBe(404);
-      expect(response.headers.get('content-type')).toContain('text/html');
-      const body = await response.text();
-      expect(new TextEncoder().encode(body).byteLength).toBeLessThan(4096);
-      expect(body).toContain('href="/"');
-      expect(body).toContain('name="robots" content="noindex"');
-      expect(body).not.toContain('data:image/');
-    }
-  });
-  test('a visitor is asked to sign in on a lab; a signed-in learner gets the open button', async () => {
-    expect(await (await get(`/practice/${LAB}`)).text()).toContain('href="/auth/login">Start free with GitHub</a>');
-    const text = await (await get(`/practice/${LAB}`, baseEnv, { cookie: await signedIn() })).text();
-    expect(text).toContain('data-open>Open a computer</button>');
-    expect(text).toContain('Signed in as <b data-flisk-login>ada</b>');
-  });
-  test('only a signed-in page exposes the login for the org bar, escaped', async () => {
-    expect(await (await get(`/practice/${LAB}`)).text()).not.toContain('data-flisk-login');
-    const res = await get('/practice', baseEnv, { cookie: await signedIn() });
-    expect(res.headers.get('cache-control')).toContain('no-store');
-    expect(await res.text()).toMatch(/<b data-flisk-login>ada<\/b>/);
-  });
-  test('a site without Fleet says computers are not set up', async () => {
-    expect(await (await get(`/practice/${LAB}`, { PUBLIC_ORIGIN: ORIGIN })).text()).toContain('Computers are not set up on this site yet');
-  });
-  test('the page script is valid JavaScript and its data cannot close the script tag', async () => {
-    const text = await (await get(`/practice/${LAB}`)).text();
-    const script = text.slice(text.lastIndexOf('<script>') + 8, text.lastIndexOf('</script>'));
-    expect(script).not.toContain('</script');
-    expect(() => new Function(script)).not.toThrow();
-  });
-  test('the sitemap lists the pages and every lab, and robots.txt points to it', async () => {
-    const xml = await (await get('/sitemap.xml')).text();
-    expect(xml).toContain('<loc>https://learn.flisk.si/</loc>');
-    expect(xml).toContain(`<loc>https://learn.flisk.si/practice/${LAB}</loc>`);
-    expect(await (await get('/robots.txt')).text()).toContain('Sitemap: https://learn.flisk.si/sitemap.xml');
-    expect(await (await get('/')).text()).toContain('property="og:title"');
-  });
-  test('robots.txt keeps crawlers off query strings and the API', async () => {
-    const text = await (await get('/robots.txt')).text();
-    expect(text).toContain('Disallow: /*?');
-    expect(text).toContain('Disallow: /api/');
-  });
-});
-
-describe('the standard sign-in button', () => {
+describe('what the Worker still answers', () => {
   const live = { ...baseEnv, LOGIN_PUBLIC_KEY: 'k' };
-  test('the first screen says Start free with GitHub, with the no-card line and the utm tags', async () => {
-    const text = await (await get('/', live)).text();
-    expect(text).toContain('href="/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key">Start free with GitHub</a>');
-    expect(text).toContain('No card. Free to start.');
-    expect(text).not.toContain('Sign in with GitHub');
-    expect(text.match(/utm_source=learn/g)).toHaveLength(1);
+  test('a page it does not know is a small 404, never cached or indexed', async () => {
+    for (const path of ['/nope', '/auth/nope']) {
+      const res = await get(path);
+      expect(res.status).toBe(404);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(await res.text()).toContain('name="robots" content="noindex"');
+    }
   });
   test('the sign-in route ignores the utm tags', async () => {
     const res = await get('/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key', live);
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).not.toContain('utm_');
   });
-  test('where sign-in is not set up there is no button, only the honest line', async () => {
-    const text = await (await get('/', baseEnv)).text();
-    expect(text).toContain('Sign-in is not set up on this site yet.');
-    expect(text).not.toContain('Start free with GitHub</a>');
+  test('the readable name cookie signs nobody in', async () => {
+    expect((await post('/api/computer', {}, { cookie: 'learn_name=ada' })).status).toBe(401);
+  });
+  test('signing out clears the session and the name', async () => {
+    const res = await handle(new Request(`${ORIGIN}/auth/logout`, { method: 'POST', headers: { origin: ORIGIN } }), baseEnv);
+    expect(res.status).toBe(303);
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.some((c) => c.startsWith('learn_sess=;') && c.includes('Max-Age=0'))).toBe(true);
+    expect(cookies.some((c) => c.startsWith('learn_name=;') && c.includes('Max-Age=0'))).toBe(true);
   });
 });
 
@@ -235,7 +146,7 @@ describe('sign-in', () => {
     expect(wrong.status).toBe(400);
     const right = await handle(new Request(`${ORIGIN}/auth/callback?code=c&state=x`, { headers: { cookie: 'learn_state=x' } }), env, { fetchImpl: github });
     expect(right.status).toBe(302);
-    expect(right.headers.get('location')).toBe('/practice');
+    expect(right.headers.get('location')).toBe('/labs');
     expect(right.headers.get('set-cookie')).toContain('learn_sess=ada.');
   });
   test('a changed cookie is not a session', async () => {
@@ -413,8 +324,10 @@ describe('sign-in through login.flisk.si', async () => {
   test('a good token signs the learner in', async () => {
     const r = await done('x', await signToken(keys.signingKey, { login: 'ada', id: 7, aud: ORIGIN }));
     expect(r.status).toBe(302);
-    expect(r.headers.get('location')).toBe('/practice');
-    expect(r.headers.getSetCookie().join(';')).toContain('learn_sess=ada.');
+    expect(r.headers.get('location')).toBe('/labs');
+    const cookies = r.headers.getSetCookie();
+    expect(cookies.find((c) => c.startsWith('learn_sess=ada.'))).toContain('HttpOnly');
+    expect(cookies.find((c) => c.startsWith('learn_name=ada;'))).not.toContain('HttpOnly');
   });
   test.each([
     ['another site', async () => signToken(keys.signingKey, { login: 'ada', id: 7, aud: 'https://chat.flisk.si' })],
