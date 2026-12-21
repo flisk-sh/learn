@@ -70,7 +70,7 @@ Each type gets a different starter:
 | `mcp` | A server of tools that agents such as Claude Code, Codex, and Cursor can call. |
 | `agent` | A server that keeps conversation state, so a restart does not lose it. |
 
-An `agent` resource also gets saved checkpoints that survive `flisk down`, session routing by an `x-session-id` header, a `/health` check, and a `/ready` check. The [AI agents guide](../agents/ai-agents.md) covers all of it.
+An `agent` resource also gets saved checkpoints that survive `flisk down`, session routing by an `x-session-id` header, a `/health` check, and a `/ready` check. The [AI agents guide](https://github.com/flisk-sh/flisk-cli/blob/main/docs/agents/ai-agents.md) covers all of it.
 
 ## Ask your AI agent instead
 
@@ -88,4 +88,4 @@ Use Flisk to add a worker called jobs-worker, an MCP tools server called orders-
 - **Two services share a port:** open each `service.json` and give them different ports, then run `flisk config verify`.
 - **Other languages for a backend:** `--language python`, `go`, `rust`, `node` or `rattle`.
 - **To start the new services:** run `flisk up shop` again. Flisk picks them up automatically.
-- **Know the tool, not the flag?** `flisk tool add react`, `flisk tool add postgresql` or `flisk tool add rag` picks the resource type for you. See [Add a tool by name](../add-a-tool.md).
+- **Know the tool, not the flag?** `flisk tool add react`, `flisk tool add postgresql` or `flisk tool add rag` picks the resource type for you. See [Add a tool by name](https://github.com/flisk-sh/flisk-cli/blob/main/docs/add-a-tool.md).

@@ -14,7 +14,8 @@ describe('content', () => {
   });
   test('every lab is in exactly one course, and has a page', () => {
     const used = items.filter((i) => i.lab).map((i) => i.lab.id);
-    expect([...used].sort()).toEqual(Object.keys(labsData().labs).sort());
+    const byName = (a, b) => a.localeCompare(b);
+    expect([...used].sort(byName)).toEqual(Object.keys(labsData().labs).sort(byName));
     for (const id of used) expect(pages.has(`/labs/${id}`)).toBe(true);
   });
   test('every lesson has a title, a time, a source and an icon that exists', () => {

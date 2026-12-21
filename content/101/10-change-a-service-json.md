@@ -59,7 +59,7 @@ Compare this with the drift lab. A hand edit to a generated file is blocked. An 
 ## Try it yourself
 
 - Put the port back to `4000` and run `flisk config verify` again. It flags the edit each time, until `flisk up` regenerates the outputs.
-- Read the [service.json reference](../service-json.md) for every field you can set.
+- Read the [service.json reference](https://github.com/flisk-sh/flisk-cli/blob/main/docs/service-json.md) for every field you can set.
 
 ## Ask your AI agent instead
 

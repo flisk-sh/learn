@@ -32,7 +32,7 @@ flisk networks --json
 flisk up shop --dry-run --json
 ```
 
-Each prints one JSON object. See [machine-readable CLI](../reference/machine-readable-cli.md) for the fields.
+Each prints one JSON object. See [machine-readable CLI](https://github.com/flisk-sh/flisk-cli/blob/main/docs/reference/machine-readable-cli.md) for the fields.
 
 ## Way 3: Connect Flisk as an MCP server
 
@@ -46,7 +46,7 @@ Add this to your agent's MCP settings (for example `.cursor/mcp.json`, or the MC
 }
 ```
 
-Your agent can then start the stack, check status, restart a service, and read agent sessions through Flisk's tools, with no shell commands. The setup is in the [AI agents guide](../agents/ai-agents.md).
+Your agent can then start the stack, check status, restart a service, and read agent sessions through Flisk's tools, with no shell commands. The setup is in the [AI agents guide](https://github.com/flisk-sh/flisk-cli/blob/main/docs/agents/ai-agents.md).
 
 ## Rules to give your agent
 

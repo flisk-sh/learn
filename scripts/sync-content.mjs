@@ -18,15 +18,17 @@ const show = (dir, path) => git(dir, 'show', `${refs[dir]}:${path}`);
 const commit = (dir) => git(dir, 'rev-parse', '--short', refs[dir]).trim();
 const out = (path) => new URL(`../${path}`, import.meta.url);
 // Replace a generated folder, so a file deleted at its source is deleted here too.
-const mirror = (dir, from, folder, want) => {
+const mirror = (dir, from, folder, want, change = (s) => s) => {
   rmSync(out(folder), { recursive: true, force: true });
   mkdirSync(out(folder), { recursive: true });
   const names = files(dir, from).filter(want);
-  for (const f of names) writeFileSync(out(`${folder}${f.split('/').pop()}`), show(dir, f));
+  for (const f of names) writeFileSync(out(`${folder}${f.split('/').pop()}`), change(show(dir, f)));
   return names.length;
 };
 
-const lessons = mirror(flisk, 'docs/101/', 'content/101/', (f) => /\/\d\d-[a-z0-9-]+\.md$/.test(f));
+// A link out of the 101 folder would point at nothing in this repository, so it gets its full address.
+const fullLinks = (md) => md.replace(/\]\((\.\.\/[^)\s]+)\)/g, (_, to) => `](${new URL(to, 'https://github.com/flisk-sh/flisk-cli/blob/main/docs/101/').href})`);
+const lessons = mirror(flisk, 'docs/101/', 'content/101/', (f) => /\/\d\d-[a-z0-9-]+\.md$/.test(f), fullLinks);
 const icons = mirror(home, 'assets/icons/', 'web/assets/icons/', (f) => f.endsWith('.svg'));
 writeFileSync(out('web/assets/flisk-map.js'), show(home, 'assets/bar-map.js'));
 

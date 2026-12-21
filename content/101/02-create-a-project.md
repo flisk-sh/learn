@@ -72,4 +72,4 @@ In an empty folder called my-shop, create a Flisk project with flisk project --y
 ## Stuck?
 
 - **`NOT_IN_PROJECT` later on:** you are in the wrong folder. Go back to `my-shop`.
-- **You want a different folder layout:** see [layout](../layout.md).
+- **You want a different folder layout:** see [layout](https://github.com/flisk-sh/flisk-cli/blob/main/docs/layout.md).

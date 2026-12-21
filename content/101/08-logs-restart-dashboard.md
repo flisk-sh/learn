@@ -29,7 +29,7 @@
    flisk ui
    ```
 
-   Move with `↑` and `↓` (or `j` and `k`), press `/` to search, press `1` to `5` to switch tabs, and `q` to leave. Every key is in [the dashboard guide](../ui.md).
+   Move with `↑` and `↓` (or `j` and `k`), press `/` to search, press `1` to `5` to switch tabs, and `q` to leave. Every key is in [the dashboard guide](https://github.com/flisk-sh/flisk-cli/blob/main/docs/ui.md).
 
 ## You should see
 

@@ -8,7 +8,7 @@ const TITLES = { ai: 'AI engineering', flisk: 'Flisk CLI' };
 
 export function labsData() {
   const labs = {};
-  for (const file of readdirSync(at('content/labs')).filter((f) => f.endsWith('.yaml')).sort()) {
+  for (const file of readdirSync(at('content/labs')).filter((f) => f.endsWith('.yaml')).sort((a, b) => a.localeCompare(b))) {
     const lab = yaml(`content/labs/${file}`);
     labs[lab.id] = {
       id: lab.id, title: lab.title, level: lab.level, minutes: lab.duration_min, goal: lab.goal, build: lab.build || '',

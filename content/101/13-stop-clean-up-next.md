@@ -43,9 +43,9 @@ After `flisk down`, `flisk networks --stack shop` shows each service as `✗ [st
 
 `flisk down` stops the containers of this project. Your code, your `service.json` files, and your `.env` stay where they are. Agent checkpoints are kept in Docker volumes, so they survive a `down`.
 
-`flisk eject` does not turn your project into plain Compose. It documents what Flisk generated. Read [leaving Flisk](../leaving-flisk.md) for what you keep: your code, your own Dockerfiles, and your `service.json` files. It also says plainly what you would have to rebuild.
+`flisk eject` does not turn your project into plain Compose. It documents what Flisk generated. Read [leaving Flisk](https://github.com/flisk-sh/flisk-cli/blob/main/docs/leaving-flisk.md) for what you keep: your code, your own Dockerfiles, and your `service.json` files. It also says plainly what you would have to rebuild.
 
-Flisk is for local development. Production deployment stays with Helm, Argo CD, or Kustomize ([Flisk and Helm](../with-helm.md)).
+Flisk is for local development. Production deployment stays with Helm, Argo CD, or Kustomize ([Flisk and Helm](https://github.com/flisk-sh/flisk-cli/blob/main/docs/with-helm.md)).
 
 ## Ask your AI agent instead
 
@@ -61,14 +61,14 @@ You can now create a project, add APIs, websites, workers, MCP servers, and agen
 
 | I want to... | Go to |
 | --- | --- |
-| Try a bigger, runnable stack | [Examples](../../README.md#examples) |
-| Look up any command | [Cheat sheet](../cheat-sheet.md) |
-| Understand what happens inside `flisk up` | [How `flisk up` works](../how-flisk-up-works.md) |
-| Run AI agents, MCP tools, and a database together | [AI agents guide](../agents/ai-agents.md) |
-| Add Flisk to a project you already have | [Adopt Flisk](../adopt-flisk.md) and [bring your own](../byo.md) |
-| Keep using Helm for clusters | [Flisk with Helm](../with-helm.md) |
-| Fix something broken | [Troubleshooting](../troubleshooting.md) |
-| Help improve Flisk | [Contributing](../contributing/README.md), and say hello in the [Discord](https://discord.gg/qMu5Xn8Kaq) |
+| Try a bigger, runnable stack | [Examples](https://github.com/flisk-sh/flisk-cli/blob/main/README.md#examples) |
+| Look up any command | [Cheat sheet](https://github.com/flisk-sh/flisk-cli/blob/main/docs/cheat-sheet.md) |
+| Understand what happens inside `flisk up` | [How `flisk up` works](https://github.com/flisk-sh/flisk-cli/blob/main/docs/how-flisk-up-works.md) |
+| Run AI agents, MCP tools, and a database together | [AI agents guide](https://github.com/flisk-sh/flisk-cli/blob/main/docs/agents/ai-agents.md) |
+| Add Flisk to a project you already have | [Adopt Flisk](https://github.com/flisk-sh/flisk-cli/blob/main/docs/adopt-flisk.md) and [bring your own](https://github.com/flisk-sh/flisk-cli/blob/main/docs/byo.md) |
+| Keep using Helm for clusters | [Flisk with Helm](https://github.com/flisk-sh/flisk-cli/blob/main/docs/with-helm.md) |
+| Fix something broken | [Troubleshooting](https://github.com/flisk-sh/flisk-cli/blob/main/docs/troubleshooting.md) |
+| Help improve Flisk | [Contributing](https://github.com/flisk-sh/flisk-cli/blob/main/docs/contributing/README.md), and say hello in the [Discord](https://discord.gg/qMu5Xn8Kaq) |
 
 ## Checkpoint
 
