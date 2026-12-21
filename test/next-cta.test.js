@@ -28,7 +28,7 @@ test('the stylesheet spins .next-cta and has a prefers-reduced-motion fallback',
   expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\{\.next-cta\{animation:none/);
 });
 
-test('bench/next-cta-rendered.json is up to date (run: bun scripts/render-next-cta.mjs)', async () => {
+test('docs/bench/next-cta-rendered.json is up to date (run: bun scripts/render-next-cta.mjs)', async () => {
   const file = Bun.file(new URL(`../${OUT}`, import.meta.url));
   expect(await file.exists()).toBe(true);
   expect(await file.text()).toBe(render());

@@ -69,7 +69,7 @@
   },
   "next_cta": {
     "rendered": {
-      "result": "bench/next-cta-rendered.json"
+      "result": "docs/bench/next-cta-rendered.json"
     }
   }
 }
