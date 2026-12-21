@@ -6,6 +6,6 @@ digraph before { graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.75, rank
  X [label="Exam tab:\nnot built", style="rounded,dashed", color="#b3261e", fontcolor="#b3261e"];
  K [label="Computer (Fleet)"]; M [label="Model (Inference)"];
  L -> P; L -> N; L -> D;
- P -> N [label=<<table border="0" cellborder="0"><tr><td width="215"></td><td align="left">same 29 labs, copied by a<br align="left"/>script that no longer runs<br align="left"/></td></tr></table>>, color="#b3261e", fontcolor="#b3261e", penwidth=2, constraint=false];
+ P -> N [label=<<table border="0" cellborder="0"><tr><td width="165"></td><td align="left">same 29 labs,<br align="left"/>copied by a script<br align="left"/>that no longer runs<br align="left"/></td></tr></table>>, color="#b3261e", fontcolor="#b3261e", penwidth=2, constraint=false];
  P -> K [label="learner pastes\na fleet key"]; N -> K [label="signed in"]; N -> M; N -> X [style=dashed, color="#b3261e"];
  {rank=same; P; N; D} }

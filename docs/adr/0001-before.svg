@@ -64,8 +64,9 @@
 <title>P&#45;&gt;N</title>
 <path fill="none" stroke="#b3261e" stroke-width="2" d="M301.17,-279.62C301.17,-252.43 301.17,-215.18 301.17,-185.39"/>
 <polygon fill="#b3261e" stroke="#b3261e" stroke-width="2" points="304.67,-185.73 301.17,-175.73 297.67,-185.73 304.67,-185.73"/>
-<text xml:space="preserve" text-anchor="start" x="320.54" y="-229.14" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#b3261e">same 29 labs, copied by a</text>
-<text xml:space="preserve" text-anchor="start" x="320.54" y="-216.39" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#b3261e">script that no longer runs</text>
+<text xml:space="preserve" text-anchor="start" x="309.04" y="-235.51" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#b3261e">same 29 labs,</text>
+<text xml:space="preserve" text-anchor="start" x="309.04" y="-222.76" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#b3261e">copied by a script</text>
+<text xml:space="preserve" text-anchor="start" x="309.04" y="-210.01" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#b3261e">that no longer runs</text>
 </g>
 <!-- K -->
 <g id="node6" class="node">
