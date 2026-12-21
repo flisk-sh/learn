@@ -48,6 +48,10 @@ that means `FLEET_SERVICE_SECRET` holds the same value as Fleet's `CHAT_SERVICE_
 
 MIT. See [LICENSE](LICENSE).
 
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and the pull request checklist, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+
 ## Git hooks
 
 `bun install` turns them on (`git config core.hooksPath .githooks`). Before a commit, `bun run check` makes sure every module parses and imports. Before a push, `bun test test` runs.
