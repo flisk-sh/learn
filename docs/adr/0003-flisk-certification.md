@@ -1,6 +1,6 @@
 # 0003. Flisk certification: a free exam on the whole ecosystem
 
-Status: Proposed (2026-12-22). Builds on [0001](0001-one-learning-site.md) and [0002](0002-courses-follow-datacamp.md).
+Status: Accepted (2026-12-22). Builds on [0001](0001-one-learning-site.md) and [0002](0002-courses-follow-datacamp.md).
 
 ## In short
 
@@ -14,7 +14,7 @@ Flisk gets a certification built like AWS's, and practice exams built like Tutor
 | Like | AWS Cloud Practitioner | Kubernetes CKA |
 | Price | Free | Free; the computer is on your own provider account |
 
-The first group is the top 10 people on [badges.flisk.si](https://badges.flisk.si). The first [20 practice questions](../exam/foundations-practice-1.json) are written, each with an explanation and a source, and they work in the [prototype](0002-prototype.html).
+The first group is the top 10 people on [badges.flisk.si](https://badges.flisk.si). The first [20 practice questions](../../content/exam/foundations-practice-1.json) are written, each with an explanation and a source, and they are at [learn.flisk.si/exam](https://learn.flisk.si/exam).
 
 ## Context
 

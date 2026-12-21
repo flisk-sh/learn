@@ -1,31 +1,34 @@
-# 0004. The Flisk Handbook: a four-page PDF
+# 0004. The Flisk Handbook: a short PDF
 
-Status: Proposed (2026-12-22). Study text for [0003](0003-flisk-certification.md).
+Status: Accepted (2026-12-22). Study text for [0003](0003-flisk-certification.md).
 
 ## In short
 
-One short PDF explains the whole ecosystem: what to use when, how the parts fit, and the rules for changing them. The first edition is written: [flisk-handbook.pdf](../handbook/flisk-handbook.pdf).
+One short PDF explains the whole ecosystem: what to use when, how the parts fit, and the rules for changing them. The second edition is written: [flisk-handbook.pdf](../handbook/flisk-handbook.pdf).
 
 ## Context
 
-Each product has its own README. No single page says how they fit together, which is what Foundations tests. The model is the *Solutions Architect's Handbook* (Shrivastava and Srivastav, Packt, 3rd edition, 2024): about 580 pages that go from the role, through design choices, to complete designs. We want its order, at a size people will finish.
+Each product has its own README. No single page says how they fit together, which is what Foundations tests. The model is the *Solutions Architect's Handbook* (Shrivastava and Srivastav, Packt): hundreds of pages that go from the role, through design choices, to complete designs. We want its order, at a size people will finish.
+
+The first edition here had no product logos, and its flows were rows of plain boxes. The owner sent the cover of the book's first edition (2020) as the look to follow. Its sample pages show how it teaches: an architecture diagram with service icons inside named boundaries, a numbered caption under every figure and table, and a "how to select" table.
 
 ## Decision
 
-1. **Four A4 pages. That is the limit.** To add something, take something out.
+1. **A cover and five A4 pages. That is the limit.** To add something, take something out.
 
    | Page | Question it answers |
    | --- | --- |
-   | 1 | What is Flisk, and what are its parts? |
-   | 2 | Which product do I use? |
-   | 3 | How do the parts work together? Three designs, each with what it costs you |
-   | 4 | How do I change something safely, and what is in the exam? |
+   | Cover | |
+   | 1 | What is Flisk, and what are its parts? The product map from the Flisk bar |
+   | 2 | Which product do I use? A table with each product's icon |
+   | 3, 4 | How do the parts work together? Three designs, each with what it costs you |
+   | 5 | What happens between a change and a live site? |
 
-2. **Structure only.** No text, figure or example comes from the book. Its name is not used on ours.
+2. **Structure and layout only.** The cover has the same three bands: dark with a bold white title, a thin coloured line for the subtitle, a picture. Ours is Flisk green, and the picture is made of our own product icons. No text, photo, figure or example comes from the book. Its name is not used on ours.
 3. **AWS names appear as a comparison**, for readers who know AWS. Each is the closest idea, not an equal.
-4. **The source is one HTML file** in [`docs/handbook/`](../handbook/), printed to PDF by Chrome with `sh docs/handbook/build.sh`. The script fails if the result is not four pages.
+4. **The source is one HTML file** in [`docs/handbook/`](../handbook/), printed to PDF by Chrome with `sh docs/handbook/build.sh`. The script fails if the result is not six pages. Icons and the map are the synced files in `web/assets/`, so the book and the site show the same ones.
 5. **It follows the exam.** When an exam area or a product's purpose changes, the handbook changes in the same pull request.
-6. It is free, and linked from the certification page.
+6. It is free, and linked from the home page and every footer.
 
 ## Considered options
 
@@ -37,4 +40,4 @@ Each product has its own README. No single page says how they fit together, whic
 
 Good: a newcomer can read the whole ecosystem in about 15 minutes.
 
-Bad: a PDF does not update itself once someone has downloaded it, so it carries its date. Four pages leave out most products by name; flisk.si has the full list.
+Bad: a PDF does not update itself once someone has downloaded it, so it carries its edition. A few pages leave out most products by name; flisk.si has the full list.

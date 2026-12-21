@@ -1,16 +1,16 @@
 # 0002. Learn uses DataCamp's page structure with Flisk's own look
 
-Status: Proposed (2026-12-22). Builds on [0001](0001-one-learning-site.md).
+Status: Accepted (2026-12-22). Builds on [0001](0001-one-learning-site.md).
 
 ## In short
 
 Learn gets the same pages, the same order of blocks and the same sizes as DataCamp. The logo, name, colours, font, pictures and words are Flisk's.
 
-![The prototype's home page: a dark first screen, then a grid of course cards](0002-home.png)
+![The home page: a dark first screen, then a grid of course cards](0002-home.png)
 
-![The prototype's course page: outline on the left, tracks and resources on the right](0002-course.png)
+![The course page: outline on the left, what you need and practice questions on the right](0002-course.png)
 
-Open [`0002-prototype.html`](0002-prototype.html) in a browser to click through it: home, course, lab, certification, a working practice exam and its result.
+The site itself is built from [`src/site.js`](../../src/site.js), [`web/app.css`](../../web/app.css) and [`web/app.js`](../../web/app.js).
 
 ## Context
 
@@ -24,12 +24,12 @@ DataCamp's public pages were read in Chrome on 2026-12-22: home, course list, co
 
 | DataCamp page | Its blocks, in order | On Learn |
 | --- | --- | --- |
-| Home | Dark first screen with one promise and a sign-up card; tabs; course cards | The same. The card says "Continue with GitHub" and can be skipped |
+| Home | Dark first screen with one promise and a sign-up card; tabs; course cards | The same. The card says "Start free with GitHub" and can be skipped. Three steps (read, do, prove) stand where the tabs are, and the product map follows the courses |
 | Course | Path; kind label; title; level and date; summary; start button; tags. Then what you will learn, prerequisites and a numbered outline, beside a column with tracks and resources | The same |
-| Track | The course page's top, then its courses joined by a dotted line | The same. The first two tracks are Flisk Ecosystem and AI Engineering |
-| Exercise | Instructions, code, a run button | Task and explanation on the left, terminal on the right, "Check my work" below |
+| Track | The course page's top, then its courses joined by a dotted line | Two groups on the home page, Flisk Ecosystem and AI Engineering. No page of their own yet |
+| Exercise | Instructions, code, a run button | Task and explanation on the left, terminal on the right, a check button under each step |
 | Certification | Promise, enrol button, why it counts, list of exams, questions | The same, for [Flisk Foundations](0003-flisk-certification.md) |
-| Statement of accomplishment | A badge when a course is done | A badge from `badges.flisk.si` |
+| Statement of accomplishment | A badge when a course is done | Later: a badge from `badges.flisk.si`. Today a course shows "Finished" |
 
 Sizes measured on the course page: content 1140 px wide; main column 756 px, side column 360 px, 24 px between them; title 48/60 px at weight 800; section title 18 px at weight 700; body 16/24 px; buttons 48 px high; card corners 4 px.
 
@@ -57,4 +57,4 @@ A page that looked exactly like DataCamp, colours and logo included, could make 
 
 Good: people who have used DataCamp know where things are. Every page can be a static file (0001).
 
-Bad: Learn no longer looks like chat.flisk.si. The question box moves from the first screen to a button on each course page. The prototype shows the design; it is not the site's code.
+Bad: Learn no longer looks like chat.flisk.si. The question box moves from the first screen to its own page, Ask.
