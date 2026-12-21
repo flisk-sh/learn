@@ -7,7 +7,7 @@ mode: guide
 goal: "Check that the Flisk CLI is on your PATH and that your machine can run a local stack."
 build: A machine that passes flisk doctor, ready for the next lab.
 needs:
-  - Node.js 20 or newer
+  - Node.js 22.12 or newer
   - Docker Desktop, Colima or OrbStack (only for container stacks)
 docs:
   - label: Flisk quickstart

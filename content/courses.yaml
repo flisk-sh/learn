@@ -1,0 +1,77 @@
+# The courses of Flisk Learn, in the order they are shown. `area` is the exam area a course prepares for
+# (content/exam). A lesson is a Markdown file: 101/* is synced from flisk-cli, everything else is in content/lessons.
+# The AI Engineering courses are made from content/parts.yaml: one course for each part, with its labs.
+tracks:
+  - id: ecosystem
+    title: Flisk Ecosystem
+    text: Know which product does what, and how the parts fit. This track prepares you for the exam.
+  - id: ai
+    title: AI Engineering
+    text: Labs that take you from a first model call to an assistant you can hand to a customer.
+courses:
+  - id: run
+    track: ecosystem
+    area: run
+    title: Run your app with Flisk
+    level: Basic
+    icon: flisk-cli
+    text: Start a whole app on your own computer with one command, then find and fix what breaks.
+    learn: [Preview a stack before you start it, Tell which files are yours and which Flisk writes, Read logs and restart one service]
+    before: Node.js 22.12 or newer, and Bun. Docker and Tilt for the lessons that start containers.
+    chapters:
+      - title: Get ready
+        items: [101/01-check-your-machine, 101/02-create-a-project, lab:01-installed, lab:02-scaffold]
+      - title: Build something
+        items: [101/03-add-an-api, 101/04-add-a-website, lab:03-backend, 101/05-preview-then-start, 101/06-see-it-run]
+      - title: Change it and keep it healthy
+        items: [101/07-change-code-see-it-live, 101/08-logs-restart-dashboard, 101/09-generated-files-and-drift, 101/10-change-a-service-json]
+      - title: Go further
+        items: [101/11-more-kinds-of-service, 101/12-work-with-an-ai-agent, 101/13-stop-clean-up-next]
+  - id: agents
+    track: ecosystem
+    area: agents
+    title: Agents, computers and models
+    level: Basic
+    icon: fleet
+    text: Give an agent a computer, a model and work to do, and know who pays for what.
+    learn: [Pick where an agent runs, Start and stop a computer with Fleet, Follow a job from open to accepted]
+    before: Nothing to install. A GitHub account if you want to try Fleet.
+    chapters:
+      - title: Put an agent to work
+        items: [agents/pick-where-it-runs, agents/a-computer-from-fleet, agents/models-and-jobs]
+  - id: publish
+    track: ecosystem
+    area: publish
+    title: Publish and get found
+    level: Basic
+    icon: put-my-page-online
+    text: Get your work from your computer to other people, and check that AI answers can read it.
+    learn: [Choose between Pages and Ship, Share a file that must stay private, Read a Citable score]
+    before: Node.js, and the GitHub CLI if you want to publish an HTML page.
+    chapters:
+      - title: From your computer to other people
+        items: [publish/pages-or-ship, publish/share-privately, publish/can-ai-cite-you]
+  - id: change
+    track: ecosystem
+    area: change
+    title: Change things safely
+    level: Medium
+    icon: gel
+    text: What runs before a merge, what a merge starts, and where to look when it goes wrong.
+    learn: [Read a GEL result, Write a database change that survives a rollback, Find which product shows a problem]
+    before: You have opened a pull request before.
+    chapters:
+      - title: Before, during and after a merge
+        items: [change/checks-before-a-merge, change/merging-is-releasing, change/when-something-breaks]
+  - id: identity
+    track: ecosystem
+    area: identity
+    title: Sign-in and connections
+    level: Medium
+    icon: chat
+    text: How every Flisk site knows who you are, and why a model needs your yes.
+    learn: [Explain how a site checks a visitor, Tell Login and Connectors apart, Say why a write waits for a person]
+    before: Nothing to install.
+    chapters:
+      - title: Who you are, and what an app may do
+        items: [identity/one-login, identity/connectors]
