@@ -64,7 +64,7 @@ const facts = (course) => {
   return [course.level, time(items.reduce((n, i) => n + i.minutes, 0)), lessons ? count(lessons, 'lesson') : '', labs ? count(labs, 'lab') : ''].filter(Boolean);
 };
 const card = (course) => `<a class="c" href="/courses/${course.id}" data-progress="${esc(itemsOf(course).map((i) => itemKey(course, i)).join(' '))}">${icon(course.icon)}<h3>${esc(course.title)}</h3><div class="m">${facts(course).join(' · ')}</div><p>${esc(course.text)}</p><div class="meter" hidden><i></i></div><span class="m" data-count hidden></span></a>`;
-const row = (course, item) => `<li><a href="${itemPath(course, item)}" data-item="${esc(itemKey(course, item))}"><span class="tick"></span><b>${esc(item.title)}</b><span class="kind${item.lab ? ' lab' : ''}">${item.lab ? 'Lab · ' : ''}${item.minutes} min</span></a></li>`;
+const row = (course, item) => `<li><a href="${itemPath(course, item)}" data-item="${esc(itemKey(course, item))}"><span class="tick"></span><b>${esc(item.title)}</b><span class="kind${item.lab ? ' is-lab' : ''}">${item.lab ? 'Lab · ' : ''}${item.minutes} min</span></a></li>`;
 
 export const home = ({ tracks, courses, lessonCount, labCount }) => layout({
   path: '/', nav: '/', title: 'Flisk Learn: courses, labs and a free exam',

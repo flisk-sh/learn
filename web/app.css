@@ -61,7 +61,7 @@ a.c{color:inherit;text-decoration:none}a.c:hover{border-color:var(--ink)}
 [data-done="1"]>.tick,.tick[data-done="1"]{background:var(--gd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--gd)}
 .badge{background:var(--y);font-size:13px;font-weight:700;padding:2px 8px;border-radius:3px;white-space:nowrap}
 .kind{font-size:13px;color:var(--mute);white-space:nowrap}
-.kind.lab{color:var(--gd);font-weight:700}
+.kind.is-lab{color:var(--gd);font-weight:700}
 
 .read{display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px;padding-top:32px;padding-bottom:64px;align-items:start}
 .toc{position:sticky;top:88px;font-size:15px;max-height:calc(100vh - 110px);overflow:auto}
