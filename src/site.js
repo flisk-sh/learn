@@ -4,8 +4,6 @@
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const SITE = 'https://learn.flisk.si';
 export const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#04120a"/><path fill="#22c55e" d="M18 4 8 18h6l-1 10 11-14h-7z"/></svg>';
-// JSON inside a <script>: no "</script>" or "<!--" can close it early.
-export const inlineJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
 
 // Providers a learner can connect here with one key. Fleet keeps the key; this site never stores it.
 export const PROVIDERS = [
@@ -154,7 +152,7 @@ export const certPage = (exam) => layout({
 
 export const examPage = (exam) => layout({
   path: '/exam', nav: '/certification', title: 'Practice exam 1 | Flisk Learn', description: `${exam.questions.length} practice questions on the Flisk ecosystem. Every answer is explained.`,
-  body: `<section class="s"><div class="w slim" data-exam><h1>Practice exam 1</h1><p>${exam.questions.length} questions across five areas. No sign-in, and your answers stay in this browser.</p><noscript><p><b>The practice exam needs JavaScript.</b></p></noscript><div class="grid" style="margin:24px 0"><article class="c"><h3>Review</h3><p>See why after each answer. No clock.</p><button class="p" data-mode="review">Start review</button></article><article class="c"><h3>Timed</h3><p>30 minutes. Answers are explained at the end.</p><button data-mode="timed">Start timed</button></article></div><h3>Or one area, in review mode</h3><div class="tabs" style="margin-top:12px">${exam.domains.map((d) => `<button class="sm" data-mode="${d.id}">${esc(d.title)}</button>`).join('')}</div></div></section><script type="application/json" id="exam">${inlineJson({ domains: exam.domains, questions: exam.questions })}</script>`,
+  body: `<section class="s"><div class="w slim" data-exam><h1>Practice exam 1</h1><p>${exam.questions.length} questions across five areas. No sign-in, and your answers stay in this browser.</p><noscript><p><b>The practice exam needs JavaScript.</b></p></noscript><div class="grid" style="margin:24px 0"><article class="c"><h3>Review</h3><p>See why after each answer. No clock.</p><button class="p" data-mode="review">Start review</button></article><article class="c"><h3>Timed</h3><p>30 minutes. Answers are explained at the end.</p><button data-mode="timed">Start timed</button></article></div><h3>Or one area, in review mode</h3><div class="tabs" style="margin-top:12px">${exam.domains.map((d) => `<button class="sm" data-mode="${d.id}">${esc(d.title)}</button>`).join('')}</div></div></section>`,
 });
 
 // ---- ask

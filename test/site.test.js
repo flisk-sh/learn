@@ -82,10 +82,8 @@ describe('pages', () => {
   test('the real exam is not offered as open', () => {
     expect(pages.get('/certification')).toContain('The real exam is not open yet');
   });
-  test('data inside a page cannot close its script', () => {
-    const data = /<script type="application\/json" id="exam">([\s\S]*?)<\/script>/.exec(pages.get('/exam'))[1];
-    expect(data).not.toContain('<');
-    expect(JSON.parse(data).questions).toHaveLength(exam.questions.length);
+  test('the exam page has a file with every question', () => {
+    expect(JSON.parse(text('exam.json')).questions).toHaveLength(exam.questions.length);
   });
   test('the browser script is valid JavaScript', () => {
     expect(() => new Function(text('app.js'))).not.toThrow();

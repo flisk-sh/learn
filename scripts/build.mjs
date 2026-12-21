@@ -92,6 +92,7 @@ export function build() {
     for (const item of c.chapters.flatMap((ch) => ch.items)) pages.set(site.itemPath(c, item), item.lab ? site.labPage(c, item) : site.lessonPage(c, item));
   }
   const files = new Map([...pages].map(([path, html]) => [path === '/' ? 'index.html' : `${path.slice(1)}.html`, html]));
+  files.set('exam.json', JSON.stringify({ domains: exam.domains, questions: exam.questions }));
   files.set('404.html', site.notFound());
   files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.keys()].map((p) => `<url><loc>${site.SITE}${p}</loc></url>`).join('')}</urlset>\n`);
   files.set('robots.txt', `User-agent: *\nAllow: /llms.txt\nDisallow: /*?\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: ${site.SITE}/sitemap.xml\n`);

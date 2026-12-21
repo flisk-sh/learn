@@ -1,6 +1,6 @@
 // Everything that depends on the visitor, on top of static pages: who is signed in, what is finished, the lab computer,
 // the practice exam and questions to the docs. Progress stays in this browser.
-{
+void (async () => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -65,6 +65,7 @@
       if (next) go.href = next.getAttribute('href');
     }
   };
+  paint();
   const finish = $('[data-finish]');
   if (finish) finish.addEventListener('click', () => { const r = readSet(); r.add(finish.dataset.finish); store.set('learn:read', [...r]); });
 
@@ -180,8 +181,9 @@
 
   // ---- the practice exam
   const examBox = $('[data-exam]');
-  if (examBox) {
-    const EXAM = JSON.parse($('#exam').textContent);
+  const EXAM = examBox && await fetch('/exam.json').then((r) => r.json()).catch(() => null);
+  if (examBox && !EXAM) examBox.append(el('p', '', 'The questions did not load. Check your connection, then open this page again.'));
+  if (EXAM) {
     const mix = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const right = (q) => q.pick.length === q.answers && q.pick.every((i) => q.o[i].ok);
     const area = (id) => EXAM.domains.find((d) => d.id === id);
@@ -291,5 +293,4 @@
     for (const b of $$('[data-example]')) b.addEventListener('click', () => { void send(b.textContent); });
   }
 
-  paint();
-}
+})();
