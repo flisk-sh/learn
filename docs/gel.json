@@ -71,5 +71,10 @@
     "rendered": {
       "result": "docs/bench/next-cta-rendered.json"
     }
+  },
+  "crawl_trap": {
+    "allow": [
+      "/llms.txt"
+    ]
   }
 }

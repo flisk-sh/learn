@@ -25,3 +25,10 @@ test('robots.txt allows /llms.txt', async () => {
   const robots = await (await get('/robots.txt')).text();
   expect(robots).toMatch(/^Allow: \/llms\.txt$/m);
 });
+
+test('robots.txt keeps crawlers out of query strings and the API, so only the static /llms.txt is allowed', async () => {
+  const robots = await (await get('/robots.txt')).text();
+  expect(robots).toMatch(/^Disallow: \/\*\?$/m);
+  expect(robots).toMatch(/^Disallow: \/api\/$/m);
+  expect([...robots.matchAll(/^Allow: (\S+)$/gim)].map((m) => m[1])).toEqual(['/llms.txt']);
+});
