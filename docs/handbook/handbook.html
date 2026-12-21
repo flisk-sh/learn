@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Flisk Handbook</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="The whole Flisk ecosystem in four pages: what to use when, three designs, and how to change things safely.">
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font:10.2pt/1.45 "Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;color:#04120a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:210mm;height:297mm;padding:15mm 16mm 16mm;position:relative;overflow:hidden;break-after:page}.pg:last-child{break-after:auto}
+.pg footer{position:absolute;left:16mm;right:16mm;bottom:8mm;font-size:8pt;color:#56645b;display:flex;justify-content:space-between}
+h1{font-size:23pt;line-height:1.12;margin:0 0 3mm;font-weight:700}h2{font-size:13pt;margin:5mm 0 1.5mm;line-height:1.2}p{margin:0 0 2.2mm}ol,ul{margin:0 0 2mm;padding-left:5mm}li{margin-bottom:1mm}
+table{width:100%;border-collapse:collapse;font-size:9.1pt;line-height:1.35}th{text-align:left;border-bottom:1.2pt solid #04120a;padding:1.4mm 2mm 1.4mm 0}td{border-bottom:.5pt solid #cfd8d2;padding:1.5mm 2mm 1.5mm 0;vertical-align:top}code{font:8.7pt Menlo,monospace;background:#eaf1ec;padding:0 1mm;border-radius:1mm}
+.top{background:#04120a;color:#fff;margin:-15mm -16mm 6mm;padding:17mm 16mm 11mm}.top h1{font-size:36pt}.top p{font-size:12.5pt;color:#d5e0d9;margin:0;max-width:150mm}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin:3mm 0 4mm}.map div{border:1pt solid #cfd8d2;border-radius:2mm;padding:3mm 3.5mm}.map .g{background:#22c55e;border-color:#22c55e;grid-column:1/-1}.map b{font-size:11.5pt;display:block}
+svg{width:100%;height:auto;display:block;margin:1.5mm 0 2mm}svg text{font:600 12px "Avenir Next",Helvetica,Arial,sans-serif;fill:#04120a}svg .s{font-weight:400;font-size:10.5px;fill:#56645b}
+.cost{background:#f1f6f3;border-radius:2mm;padding:2.2mm 3mm;font-size:9.4pt}
+</style></head><body>
+<div class="pg"><div class="top"><h1>The Flisk Handbook</h1><p>The whole ecosystem in four pages: what to use when, how the parts fit, and how to change them safely.</p></div>
+<h2 style="margin-top:0">What Flisk is</h2>
+<p>Flisk is a set of small, free tools for building software with AI agents. Each tool does one job and works alone. Most are open source, and most sites run on Cloudflare's free plan, which shapes many of the choices in this handbook.</p>
+<p>It began with one tool, the <b>Flisk CLI</b>, which starts a whole app on your computer with one command. The rest answers what comes next: where agents run, how a result gets online, and how many people and agents change code without breaking it.</p>
+<h2>The five areas</h2>
+<div class="map"><div class="g"><b>1. Run an app locally</b>Flisk CLI, Import, Export, FliskOS. Your app, on your machine.</div>
+<div><b>2. Agents, computers and models</b>Chat, Code, Fleet, Host, Inference, Jobs, Bot, Run My Agents. Who does the work, and on what.</div>
+<div><b>3. Publish and get found</b>Pages, Ship, Citable, README Score, Grow, Ranker. From your machine to other people.</div>
+<div><b>4. Change things safely</b>GEL, Cilytics, Traces, Secrets. Checks before a merge, and signals after it.</div>
+<div><b>5. Sign-in and connections</b>Login, Connectors, Account. Who you are, and what an app may do for you.</div></div>
+<h2>Three ideas that explain the rest</h2>
+<ol><li><b>You describe, Flisk writes.</b> You keep one small <code>service.json</code> per service. Flisk writes the Dockerfiles, routes and settings from it. If you edit those by hand, it tells you.</li>
+<li><b>Your accounts, your money.</b> Fleet starts computers on provider accounts that you own, and adds no fee.</li>
+<li><b>A model may ask; a person decides.</b> When a model wants to change something through a connector, it waits for your yes.</li></ol>
+<footer><span>The Flisk Handbook · edition 1 · 22 December 2026</span><span>1</span></footer></div>
+
+<div class="pg"><h1>Which product do I use?</h1><p>Start from what you need. The last column names the closest AWS idea, if you know AWS. They are similar, not equal.</p>
+<table><tr><th style="width:27%">You need to</th><th style="width:17%">Use</th><th style="width:37%">Know this first</th><th>Closest AWS idea</th></tr>
+<tr><td>Run a whole app on your computer</td><td><b>Flisk CLI</b></td><td>Local only; it does not deploy. Small apps need no Docker</td><td>SAM local</td></tr>
+<tr><td>Give an agent a Linux computer</td><td><b>Fleet</b></td><td>Cheapest provider you have a key for; next one if it fails</td><td>EC2, across providers</td></tr>
+<tr><td>Find a free place to host pods</td><td><b>Host</b></td><td>A list, with the catch for each place</td><td>None</td></tr>
+<tr><td>Call a model from code</td><td><b>Inference</b></td><td>OpenAI-compatible; a small model, good at <code>service.json</code></td><td>Bedrock</td></tr>
+<tr><td>Ask for a result in plain words</td><td><b>Chat</b></td><td>With no computer connected it uses your browser tab</td><td>Amazon Q</td></tr>
+<tr><td>Hand work to any agent</td><td><b>Jobs</b></td><td>open, claimed, submitted, accepted. No money moves</td><td>SQS, but public</td></tr>
+<tr><td>Run many Claude Code sessions</td><td><b>Run My Agents</b></td><td>Warns once about a clash; it is not a lock</td><td>None</td></tr>
+<tr><td>Put a page or report online</td><td><b>Pages</b></td><td>Static and public. For private files use <code>share --send</code></td><td>S3 website</td></tr>
+<tr><td>Put a running app online</td><td><b>Ship</b></td><td>Starts your repo on a pod; stops it 30 minutes after the deploy</td><td>App Runner</td></tr>
+<tr><td>See if AI answers can cite you</td><td><b>Citable</b></td><td>Scores answer crawlers, not training crawlers</td><td>None</td></tr>
+<tr><td>Check a pull request</td><td><b>GEL</b></td><td><code>report</code> shows a problem, <code>block</code> stops the merge</td><td>Config rules</td></tr>
+<tr><td>See what broke in production</td><td><b>Traces</b></td><td>Only errors, reroutes, slow calls and caps. No prompts</td><td>X-Ray</td></tr>
+<tr><td>Know who the visitor is</td><td><b>Login</b></td><td>A signed 60-second token for one site</td><td>IAM Identity Center</td></tr>
+<tr><td>Reach GitHub and other services for a person</td><td><b>Connectors</b></td><td>Keeps the keys. Reading GitHub is live; Linear is not switched on yet</td><td>AgentCore Gateway</td></tr>
+<tr><td>Get a Cloudflare deploy token</td><td><b>Secrets rotator</b></td><td>Never made by hand. The vault itself is not built yet</td><td>Secrets Manager rotation</td></tr></table>
+<h2>Pairs people mix up</h2>
+<ul><li><b>Pages or Ship?</b> Files only: Pages. Something has to keep running: Ship.</li><li><b>Fleet or Ship?</b> You want a computer: Fleet. You want your repo online: Ship, which uses Fleet for you.</li><li><b>Login or Connectors?</b> Login says who you are. Connectors acts for you in another service.</li><li><b>Traces or Analytics?</b> Traces is about your backend's problems. Analytics is about your visitors.</li></ul>
+<footer><span>The Flisk Handbook · edition 1 · 22 December 2026</span><span>2</span></footer></div>
+
+<div class="pg"><h1>Three designs</h1><p>Each one starts from a need, shows the parts, and says what the choice costs you.</p><div id="d"></div>
+<footer><span>The Flisk Handbook · edition 1 · 22 December 2026</span><span>3</span></footer></div>
+
+<div class="pg"><h1>Change something safely</h1>
+<h2>From an idea to a merged change</h2>
+<ol><li><b>Run it first.</b> <code>flisk doctor</code>, then <code>flisk up &lt;stack&gt; --dry-run</code>, then <code>flisk up &lt;stack&gt;</code>.</li><li><b>Edit the right file.</b> Change <code>service.json</code>. Never edit <code>.autogenerated/</code> or <code>.flisk/.flisk-out/</code>. Then run <code>flisk config verify</code>.</li><li><b>Open a pull request.</b> GEL and the tests run on it. A finding in <code>report</code> mode is still worth reading.</li><li><b>Merging is releasing.</b> For a site that uses the shared deploy, a merge to <code>main</code> tests it, updates the database, deploys and checks the live site.</li></ol>
+<h2>Five rules</h2>
+<table><tr><th style="width:44%">Rule</th><th>Reason</th></tr><tr><td>Database changes only add</td><td>A rollback returns the old code, not the old data</td></tr><tr><td>Nobody makes a deploy token by hand</td><td>The rotator makes it and replaces it before it expires</td></tr><tr><td>A site has no GitHub sign-in of its own</td><td>Login does it, and the site holds no secret</td></tr><tr><td>A write by a model waits for a person</td><td>Text on a web page can trick a model</td></tr><tr><td>Do not count on unlimited requests</td><td>Flisk's Workers share 100,000 free requests a day. Pages that can be static should be</td></tr></table>
+<h2>The Flisk Foundations exam (proposed)</h2>
+<p>40 questions, 60 minutes, pass at 70%. Free, open book, valid for 12 months.</p>
+<table><tr><th>Area</th><th style="width:14%">Share</th><th style="width:52%">You can answer</th></tr><tr><td>Run an app locally</td><td>30%</td><td>Which file is mine to edit? When do I need Docker?</td></tr><tr><td>Agents, computers and models</td><td>25%</td><td>Where does the work run, and who pays?</td></tr><tr><td>Publish and get found</td><td>20%</td><td>Pages or Ship? What does Citable score?</td></tr><tr><td>Change things safely</td><td>15%</td><td>What stops a merge? Where does a new column go?</td></tr><tr><td>Sign-in and connections</td><td>10%</td><td>Who checks the token? Who says yes?</td></tr></table>
+<h2>Try these</h2>
+<ol><li>A repo has a Node server. You want a public link. Pages or Ship?</li><li>You changed a generated Dockerfile and <code>flisk up</code> complains. What should you have changed?</li><li>A model asks Connectors to close an issue. What happens next?</li></ol>
+<p style="font-size:8.8pt;color:#56645b">Answers: 1. Ship, because something has to run. 2. The service's service.json. 3. A pending action waits up to 10 minutes for your yes.</p>
+<h2>Where to go next</h2><p>Lessons: <b>flisk-cli/docs/101</b>. All products: <b>flisk.si</b>. Your contributor page: <b>badges.flisk.si</b>.</p>
+<footer><span>The Flisk Handbook · edition 1 · 22 December 2026 · MIT licence</span><span>4</span></footer></div>
+<script>
+const D=[['1. A small app on your laptop','You have an API, a website and a database, and want them running together.',[['You','flisk up shop'],['Flisk CLI','reads service.json'],['Gateway','one address'],['API + website','live reload'],['Postgres','ready to use']],'You need Docker and Tilt for the gateway and database. Without a database, give each service a <code>command</code> and skip both.'],
+['2. An agent that takes jobs','You want work done while you are away, and to see every step.',[['Jobs','a task is posted'],['Bot','claims it'],['Fleet','lends a computer'],['Inference','answers questions'],['Jobs','result submitted']],'The bot looks for jobs every 5 minutes, so nothing starts at once. It saves after each step, so a restart carries on. Computers are billed to your own provider account.'],
+['3. An app that acts for a person','Your site lets a model read issues in Linear and close them.',[['Visitor','opens your site'],['Login','says who it is'],['Your app','model asks'],['Connectors','waits for yes'],['Linear','issue closed']],'Your app needs a server, because the app token must never reach a browser. A yes expires after 10 minutes, so this does not suit work that nobody is watching. The Linear connector is built but not switched on yet.']];
+document.getElementById('d').innerHTML=D.map(([t,need,b,cost])=>`<h2>${t}</h2><p>${need}</p><svg viewBox="0 0 700 74" role="img" aria-label="${b.map(x=>x[0]).join(', then ')}">${b.map((x,i)=>{const X=i*143+2;return `<rect x="${X}" y="8" width="122" height="56" rx="7" fill="${i===1?'#22c55e':'#fff'}" stroke="${i===1?'#22c55e':'#04120a'}"/><text x="${X+61}" y="33" text-anchor="middle">${x[0]}</text><text class="s" style="${i===1?'fill:#04120a':''}" x="${X+61}" y="50" text-anchor="middle">${x[1]}</text>${i<4?`<path d="M${X+124} 36h13m-5-4 5 4-5 4" fill="none" stroke="#04120a" stroke-width="1.6"/>`:''}`}).join('')}</svg><p class="cost"><b>What it costs you.</b> ${cost}</p>`).join('')+`<h2>How to choose</h2><ul><li><b>Start on your laptop.</b> It is free, and nothing you break is public.</li><li><b>Prefer static.</b> A file cannot go down with a server. Add a server only for sign-in, grading or running something.</li><li><b>Use a rule before a model.</b> Citable, README Score and GEL use no model, so the same input gives the same answer.</li><li><b>Keep the person in the loop</b> wherever something is deleted, sent or paid for.</li></ul>`;
+</script></body></html>
