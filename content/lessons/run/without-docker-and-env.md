@@ -38,3 +38,5 @@ A secret under `secrets.required` must have a value, or `flisk up` stops. A dry 
 When a newer Flisk needs another key, `flisk up` adds it. It never changes a value that is already there, so your database password stays the same.
 
 For one run with other values, use `flisk up --env-file .env.integration`. That file **replaces** `.env`: the two are not mixed, and Flisk adds nothing to it. It must be inside the project folder, because the gateway sees only that folder.
+
+A running stack keeps the file that it started with. To change to another one, run `flisk down` first, or add `--force`. Otherwise Flisk refuses and says why.

@@ -26,6 +26,12 @@ This setting looks right and does not block:
 
 Without a `mode`, a guard that you list as `block` only reports. The few guards that block by default still do. Set `"mode"` too, and run GEL once to see the level of each guard in its table.
 
+## What the mode does
+
+The `mode` is the level of every guard that your file does not name, also of guards that come later. With `"mode": "block"`, a new guard blocks from its first day. With `"mode": "report"`, every guard only reports, also one that you list as `block`. The one exception is a guard under `enforce`.
+
+The guards read your files where they already are: on your computer or in your own workflow. They need no model and no network.
+
 ## Which version runs
 
 `flisk-sh/gel@v1` is a tag that moves with GEL's main branch. New guards arrive without a change on your side. If you do not want that, pin a full version or a commit.
