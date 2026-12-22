@@ -31,8 +31,8 @@ steps:
   - id: memory
     task: Add a --chat mode that resends the whole conversation each turn
     explain: The model remembers nothing. The conversation is a list you keep and send again, which is why long chats cost more per turn.
-    cmd: uv run --with openai chat.py --chat
-    expect: "Tell it your name in turn one and ask for it in turn two: it answers correctly, and the prompt token count grows every turn."
+    cmd: printf 'My name is Ana.\nWhat is my name?\n' | uv run --with openai chat.py --chat
+    expect: "It answers the second line with your name, and the prompt token count is higher in the second turn. Run it without the printf part to type yourself."
     files:
       - chat.py
   - id: cost
