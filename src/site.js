@@ -33,8 +33,8 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(description)}"><meta name="twitter:card" content="summary">`}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="/fonts/fonts-8173734c.css">
+<link rel="stylesheet" href="/fonts/fonts-9eff8e87.css" data-flisk-bar-font>
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
 <script src="https://flisk.si/assets/bar.js" data-product="Learn" data-icon="learn-ai" data-accent="#22C55E" data-siblings="Cilytics,Ranker" data-text="Learn Flisk with short courses, labs and an exam." defer></script>
@@ -44,7 +44,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav"><div class="w"><a class="l" href="/"><svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path fill="#22c55e" d="M11 0 0 14h7l-2 10L18 9h-8z"/></svg>Flisk Learn</a><nav aria-label="Main" style="display:contents">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
 <main id="main">${body}</main>
-<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a></div></footer>
+<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="/privacy">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
 </body>
 </html>
 `;
@@ -163,4 +163,6 @@ export const askPage = () => layout({
   body: `<section class="s"><div class="w slim ask"><h1>Ask the docs</h1><p>You get an answer from the Flisk docs, with the pages it came from.</p><div class="thread" data-thread aria-live="polite"></div><form class="stack" data-ask><textarea name="q" maxlength="400" aria-label="Your question" placeholder="How do I add a backend service?"></textarea><div><button class="p">Ask</button></div></form><div class="tabs" style="margin-top:24px">${EXAMPLES.map((q) => `<button type="button" class="sm" data-example>${esc(q)}</button>`).join('')}</div></div></section>`,
 });
 
+// /privacy: the person-written PRIVACY.md, turned into HTML by the build.
+export const privacyPage = (html) => layout({ path: '/privacy', title: 'Privacy | Flisk Learn', description: 'What Flisk Learn keeps in your browser and on a server, and which other services a page loads.', body: `<section class="s"><div class="w slim"><article class="prose">${html}</article></div></section>` });
 export const notFound = () => layout({ path: '/404', robots: 'noindex', title: 'Page not found | Flisk Learn', description: 'This page does not exist.', body: '<section class="s"><div class="w slim"><h1>Page not found</h1><p>The address may be old, or mistyped.</p><a class="b p" href="/">See all courses</a></div></section>' });
