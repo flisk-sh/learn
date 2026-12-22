@@ -16,11 +16,22 @@ options.add_argument("--customer", required=True)
 options.add_argument("message")
 chosen = options.parse_args()
 
+stored = []
+
+
+def remember(fact):
+    stored.append(fact)
+    return memory.remember(chosen.customer, fact)
+
+
 # The program sets the customer. The model never sees it as an argument, so it cannot ask for somebody else's facts.
 tools = {
-    "remember": (lambda fact: memory.remember(chosen.customer, fact), "Store one fact about this customer.", {"fact": TEXT}, False),
+    "remember": (remember, "Store one fact about this customer.", {"fact": TEXT}, False),
     "recall": (lambda question: memory.recall(chosen.customer, question), "Find what is known about this customer.", {"question": TEXT}, False),
 }
 # A small model often forgets to look. So the program looks once, before the model says anything.
 known = memory.recall(chosen.customer, chosen.message)
 print(run(chosen.message, tools=tools, system=f"{RULES}\n\nKnown about this customer:\n{known}"))
+# A small model sometimes says "I will remember" and stores nothing. So check what it did, not what it said.
+if chosen.message.lower().startswith("remember") and not stored:
+    remember(chosen.message)
