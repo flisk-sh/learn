@@ -91,12 +91,14 @@ async function practice(path, request, env, login, fetchImpl) {
 
   const id = podId(body.computer);
   if (!id) return json(400, { error: 'Open a computer first.' });
-  // Fleet's own words for a computer that is gone, so the page can offer a new one.
-  const failed = (r) => json(r.status === 404 ? 410 : 502, { error: r.status === 404 ? 'That computer is gone. Open a new one.' : r.error, gone: r.status === 404 || undefined });
+  // Fleet answers 410 when the provider no longer has the computer and 404 when it never knew it. Either way it is gone,
+  // and the page offers a new one.
+  const isGone = (r) => r.status === 404 || r.status === 410;
+  const failed = (r) => (isGone(r) ? json(410, { error: 'That computer is gone. Open a new one.', gone: true }) : json(502, { error: r.error }));
 
   if (path === '/api/stop') {
     const r = await fleet.stop(id);
-    return r.error && r.status !== 404 ? failed(r) : json(200, { ok: true });
+    return r.error && !isGone(r) ? failed(r) : json(200, { ok: true });
   }
 
   const lab = labById(body.lab);
@@ -131,8 +133,8 @@ async function practice(path, request, env, login, fetchImpl) {
       return r.error ? failed(r) : json(200, { ok: true });
     }
     const r = await fleet.read(id, full);
-    // A file the learner has not written yet opens empty.
-    if (r.status === 404 && !/pod|computer/i.test(r.error || '')) return json(200, { content: '', fresh: true });
+    // A file the learner has not written yet opens empty. Fleet says "no such file in the pod: <path>" for it.
+    if (r.status === 404 && /^no such file/i.test(r.error || '')) return json(200, { content: '', fresh: true });
     return r.error ? failed(r) : json(200, { content: String(r.data.content ?? '') });
   }
   return json(404, { error: 'not found' });

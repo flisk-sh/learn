@@ -67,3 +67,32 @@ test('/auth/login sends the learner to the Flisk sign-in', async ({ request }) =
   expect(res.status()).toBe(302);
   expect(res.headers().location).toMatch(/^https:\/\/login\.flisk\.si\/start\?return=https%3A%2F%2Flearn\.flisk\.si%2Fauth%2Fdone/);
 });
+
+test('a computer that stopped on its own is let go, and a new one opens and takes files', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
+  await page.addInitScript(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; localStorage.setItem('learn:computer', JSON.stringify('upstash_old')); } });
+  const saved = [];
+  await page.route('**/api/*', async (route) => {
+    const path = new URL(route.request().url()).pathname, body = route.request().postDataJSON();
+    if (path === '/api/computer') return route.fulfill({ json: { id: 'upstash_new', provider: 'upstash' } });
+    if (body.computer === 'upstash_old') return route.fulfill({ status: 410, json: { error: 'That computer is gone. Open a new one.', gone: true } });
+    if (path === '/api/file' && 'content' in body) { saved.push(body); return route.fulfill({ json: { ok: true } }); }
+    if (path === '/api/file') return route.fulfill({ json: { content: '', fresh: true } });
+    return route.fulfill({ json: { exitCode: 0, output: '3' } });
+  });
+  await page.goto('/labs/50-discovery');
+  const panel = page.locator('[data-computer]');
+  await expect(panel).toHaveAttribute('data-state', 'running');
+  await panel.locator('[name="command"]').fill('ls interviews | wc -l');
+  await panel.locator('[name="command"]').press('Enter');
+  await expect(panel).toHaveAttribute('data-state', 'off');
+  await expect(panel.getByText('That computer has stopped')).toBeVisible();
+  await panel.locator('[data-open]').click();
+  await expect(panel).toHaveAttribute('data-state', 'running');
+  page.once('dialog', (d) => d.accept('anna.md'));
+  await page.getByRole('button', { name: 'Add a file to interviews/' }).click();
+  await page.getByLabel('File contents').fill('20 claims a day');
+  await page.getByRole('button', { name: 'Save to the computer' }).click();
+  await expect(panel.getByText('interviews/anna.md (saved)')).toBeVisible();
+  expect(saved).toEqual([{ computer: 'upstash_new', lab: '50-discovery', path: 'interviews/anna.md', content: '20 claims a day' }]);
+});
