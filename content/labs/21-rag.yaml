@@ -9,7 +9,7 @@ build: ingest.py and ask.py over six pages of Parcel Desk policy.
 needs:
   - Python 3.11 or newer and uv
   - Ollama
-  - Docker
+  - Docker, so use your own computer. A Fleet computer does not have it
   - Lab 20 done (the learn-pg container)
 docs:
   - label: pgvector

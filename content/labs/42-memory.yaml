@@ -7,7 +7,7 @@ mode: guide
 goal: Let your assistant store facts and find them in a later session, without one customer seeing another's.
 build: Two tools, remember and recall, backed by a local vector database with one space per customer.
 needs:
-  - Docker
+  - Docker, so use your own computer. A Fleet computer does not have it
   - Python 3.11 or newer and uv
   - Ollama
   - Lab 30 done

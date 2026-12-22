@@ -7,7 +7,7 @@ mode: guide
 goal: Package your assistant so it runs the same anywhere, keep secrets out of the package, and work out what a request costs.
 build: A container image of your assistant with a health check, and a cost per request you measured.
 needs:
-  - Docker
+  - Docker, so use your own computer. A Fleet computer does not have it
   - Python 3.11 or newer and uv
   - Lab 30 done
 docs:

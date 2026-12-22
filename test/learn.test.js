@@ -94,6 +94,11 @@ describe('labs', () => {
   test('a lab command runs in the lab folder', () => {
     expect(inLabDir(labById(LAB), 'ls')).toBe(`${SETUP}; mkdir -p labs/${LAB} && cd labs/${LAB} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ls\n)`);
   });
+  // On a real Fleet computer npm's own folder belongs to root, so a lab's npm install -g failed.
+  test('npm install -g writes to a folder the learner owns and the PATH has', () => {
+    expect(SETUP).toContain('npm_config_prefix=$HOME/.npm-global');
+    expect(SETUP).toContain('$HOME/.npm-global/bin');
+  });
   test('file names stay inside the lab folder', () => {
     expect(safeFile('src/app.py')).toBe('src/app.py');
     for (const bad of ['../secret', '/etc/passwd', 'a/../../b', 'a//b', 'a b', '-rf', '']) expect(safeFile(bad)).toBeNull();
