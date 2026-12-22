@@ -1,26 +1,49 @@
 // Runs a lab's own commands, in order, on its worked solution: bun scripts/test-labs.mjs [lab id ...]
-// The commands come from content/labs, so a command that does not work for a learner fails here too.
-import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+// The commands come from content/labs, so a command that does not work for a learner fails here too. See docs/adr/0006.
+//
+// A step with "check: hand" is left out: it needs something that a test machine does not have.
+// solutions/<lab>/.test/before-<step>.sh runs before a step, for what a learner does by hand (such as breaking a file).
+// solutions/<lab>/.test/after-<step>.sh must succeed after it. It reads the step's output from the file $OUTPUT.
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { labsData } from './labs-data.mjs';
 
-const solutions = fileURLToPath(new URL('../solutions/', import.meta.url));
-const { labs } = labsData();
-const ids = process.argv.length > 2 ? process.argv.slice(2) : readdirSync(solutions).filter((id) => labs[id]);
-let failed = 0;
-for (const id of ids) {
-  if (!labs[id] || !existsSync(join(solutions, id))) { console.error(`✗ ${id}: no such lab, or no solution`); failed += 1; continue; }
+const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
+const MINUTES = 5;
+const sh = async (cwd, command, env = {}) => {
+  const run = Bun.spawn(['bash', '-c', `${command}\n`], { cwd, stdout: 'pipe', stderr: 'pipe', timeout: MINUTES * 60_000, env: { ...process.env, ...env } });
+  const [out, err] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text()]);
+  return { ok: (await run.exited) === 0, output: `${out}${err}` };
+};
+
+async function testLab(id) {
+  if (!existsSync(at(`content/labs/${id}.yaml`)) || !existsSync(at(`solutions/${id}`))) return [`${id}: no such lab, or no solution`];
+  const lab = Bun.YAML.parse(readFileSync(at(`content/labs/${id}.yaml`), 'utf8'));
   const dir = mkdtempSync(join(tmpdir(), 'lab-'));
-  cpSync(join(solutions, id), dir, { recursive: true });
-  for (const step of labs[id].steps) {
-    const run = Bun.spawnSync(['bash', '-c', step.cmd], { cwd: dir, timeout: 300_000 });
-    const missing = step.files.filter((f) => !existsSync(join(dir, f)));
-    const ok = run.exitCode === 0 && missing.length === 0;
+  const hooks = at(`solutions/${id}/.test`);
+  const output = join(tmpdir(), `${id}.out`);
+  cpSync(at(`solutions/${id}`), dir, { recursive: true, filter: (from) => from !== hooks });
+  const failures = [];
+  for (const step of lab.steps) {
+    if (step.check === 'hand') { console.log(`- ${id} ${step.id}: checked by hand`); continue; }
+    const hook = async (when) => { const file = join(hooks, `${when}-${step.id}.sh`); return existsSync(file) ? await sh(dir, `. '${file}'`, { OUTPUT: output }) : { ok: true, output: '' }; };
+    const before = await hook('before');
+    const run = await sh(dir, step.cmd);
+    writeFileSync(output, run.output);
+    const after = await hook('after');
+    const missing = (step.files || []).filter((file) => !existsSync(join(dir, file)));
+    const ok = before.ok && run.ok && after.ok && !missing.length;
     console.log(`${ok ? '✓' : '✗'} ${id} ${step.id}`);
-    if (!ok) { failed += 1; console.log(`  $ ${step.cmd}\n${run.stdout}${run.stderr}${missing.length ? `missing: ${missing.join(', ')}` : ''}`.slice(-1500)); }
+    if (ok && !process.env.SHOW) continue;
+    console.log(`  $ ${step.cmd}\n${before.output}${run.output}${after.output}${missing.length ? `missing files: ${missing.join(', ')}\n` : ''}`.slice(-2500));
+    if (!ok) failures.push(`${id} ${step.id}`);
   }
   rmSync(dir, { recursive: true });
+  return failures;
 }
-process.exit(failed ? 1 : 0);
+
+// Labs do not share anything, so they run side by side.
+const ids = process.argv.length > 2 ? process.argv.slice(2) : readdirSync(at('solutions'));
+const failures = (await Promise.all(ids.map(testLab))).flat();
+if (failures.length) { console.log(`\nFailed: ${failures.join(', ')}`); process.exit(1); }

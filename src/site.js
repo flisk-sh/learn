@@ -125,7 +125,7 @@ ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab
 <div class="row left"><button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
 <pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p></li>`).join('')}
 </ol>
-<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when".</p>
+<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when".</p>
 <div class="pager"><a class="b" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : 'Back to the course'}</a></div></div>
 <section class="box" data-computer data-state="off" aria-label="Your computer"><div class="in">
 <h2>Your computer <span class="st" data-state-text>off</span></h2>

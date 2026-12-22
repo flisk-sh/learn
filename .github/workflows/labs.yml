@@ -1,0 +1,38 @@
+# Runs the labs' own commands on the solutions in solutions/. Why: docs/adr/0006-every-lab-has-a-tested-solution.md
+name: Labs
+
+on:
+  pull_request:
+    paths: [content/labs/**, solutions/**, scripts/test-labs.mjs, .github/workflows/labs.yml]
+  schedule:
+    - cron: "41 4 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: labs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  labs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - name: Install uv
+        run: pipx install uv
+      - name: Test the labs that changed, or all of them
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          ids=
+          if [ -n "$BASE" ] && git diff --quiet "$BASE...HEAD" -- scripts/test-labs.mjs .github/workflows/labs.yml; then
+            ids=$(git diff --name-only "$BASE...HEAD" -- content/labs solutions | sed -E 's#^(content/labs|solutions)/([^/]+).*#\2#; s#\.yaml$##' | sort -u)
+          fi
+          bun scripts/test-labs.mjs $ids
