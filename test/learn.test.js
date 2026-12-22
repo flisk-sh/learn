@@ -3,7 +3,9 @@ import { answerMessages, finishAnswer, passagesFor, takeToday } from '../src/ans
 import { handle } from '../src/index.js';
 import { inLabDir, LAB_CARDS, SETUP, labById, labsFor, safeFile } from '../src/labs.js';
 import { buildIndex, search } from '../src/search.js';
-import { makeSession } from '../src/session.js';
+import { fliskSession } from '../src/flisk-session.js';
+const auth = fliskSession({ slug: 'learn', days: 7 });
+const makeSession = (env, login, now = Date.now(), id = 7) => auth.cookie(env, { login, id }, now);
 
 const ORIGIN = 'https://learn.flisk.si';
 const LAB = LAB_CARDS[0].id;
@@ -129,36 +131,22 @@ describe('what the Worker still answers', () => {
     const res = await handle(new Request(`${ORIGIN}/auth/logout`, { method: 'POST', headers: { origin: ORIGIN } }), baseEnv);
     expect(res.status).toBe(303);
     const cookies = res.headers.getSetCookie();
-    expect(cookies.some((c) => c.startsWith('learn_sess=;') && c.includes('Max-Age=0'))).toBe(true);
+    expect(cookies.some((c) => c.startsWith('__Host-flisk_learn=;') && c.includes('Max-Age=0'))).toBe(true);
     expect(cookies.some((c) => c.startsWith('learn_name=;') && c.includes('Max-Age=0'))).toBe(true);
   });
 });
 
 describe('sign-in', () => {
-  test('login sends the visitor to GitHub with a state cookie', async () => {
-    const res = await get('/auth/login', { ...baseEnv, GITHUB_CLIENT_ID: 'cid' });
-    expect(res.status).toBe(302);
-    const to = new URL(res.headers.get('location'));
-    expect(to.host).toBe('github.com');
-    expect(to.searchParams.get('redirect_uri')).toBe(`${ORIGIN}/auth/callback`);
-    expect(res.headers.get('set-cookie')).toContain(`learn_state=${to.searchParams.get('state')}`);
+  test('a changed cookie is not a session', async () => {
+    const cookie = (await signedIn('ada')).replace(/\.([^.]{5})/, (_, c) => `.${c.replace(/^./, (x) => (x === 'e' ? 'f' : 'e'))}`);
+    expect((await post('/api/computer', {}, { cookie })).status).toBe(401);
   });
-  test('login without a GitHub app says so', async () => {
+  test('login without the sign-in key says so', async () => {
     expect((await get('/auth/login')).status).toBe(503);
   });
-  test('the callback needs the state it handed out', async () => {
-    const env = { ...baseEnv, GITHUB_CLIENT_ID: 'cid', GITHUB_CLIENT_SECRET: 's' };
-    const github = async (url) => (String(url).includes('access_token') ? reply(200, { access_token: 't' }) : reply(200, { login: 'ada' }));
-    const wrong = await handle(new Request(`${ORIGIN}/auth/callback?code=c&state=x`, { headers: { cookie: 'learn_state=y' } }), env, { fetchImpl: github });
-    expect(wrong.status).toBe(400);
-    const right = await handle(new Request(`${ORIGIN}/auth/callback?code=c&state=x`, { headers: { cookie: 'learn_state=x' } }), env, { fetchImpl: github });
-    expect(right.status).toBe(302);
-    expect(right.headers.get('location')).toBe('/labs');
-    expect(right.headers.get('set-cookie')).toContain('learn_sess=ada.');
-  });
-  test('a changed cookie is not a session', async () => {
-    const cookie = (await signedIn('ada')).replace('ada.', 'eve.');
-    expect((await post('/api/computer', {}, { cookie })).status).toBe(401);
+  test('a session of another site is not a session here', async () => {
+    const other = (await fliskSession({ slug: 'learn', days: 7 }).cookie({ ...baseEnv, PUBLIC_ORIGIN: 'https://other.flisk.si' }, { login: 'ada', id: 7 })).split(';')[0];
+    expect((await post('/api/computer', {}, { cookie: other })).status).toBe(401);
   });
 });
 
@@ -339,20 +327,20 @@ describe('sign-in through login.flisk.si', async () => {
   const keys = await makeKeys();
   const other = await makeKeys();
   const env = { ...baseEnv, LOGIN_PUBLIC_KEY: keys.publicKey };
-  const done = (s, token, cookie = `learn_state=${s}`) => handle(new Request(`${ORIGIN}/auth/done?s=${s}&flisk_token=${encodeURIComponent(token)}`, { headers: { cookie } }), env, {});
+  const done = (s, token, cookie = `__Host-flisk_learn_state=${s}.%2Flabs`) => handle(new Request(`${ORIGIN}/auth/done?s=${s}&flisk_token=${encodeURIComponent(token)}`, { headers: { cookie } }), env, {});
   test('login sends the visitor to login.flisk.si with a state cookie, no GitHub app needed', async () => {
     const res = await get('/auth/login', env);
     const to = new URL(res.headers.get('location'));
     expect(to.origin + to.pathname).toBe('https://login.flisk.si/start');
     const s = new URL(to.searchParams.get('return')).searchParams.get('s');
-    expect(res.headers.get('set-cookie')).toContain(`learn_state=${s}`);
+    expect(res.headers.get('set-cookie')).toContain(`__Host-flisk_learn_state=${s}.%2Flabs`);
   });
   test('a good token signs the learner in', async () => {
     const r = await done('x', await signToken(keys.signingKey, { login: 'ada', id: 7, aud: ORIGIN }));
     expect(r.status).toBe(302);
     expect(r.headers.get('location')).toBe('/labs');
     const cookies = r.headers.getSetCookie();
-    expect(cookies.find((c) => c.startsWith('learn_sess=ada.'))).toContain('HttpOnly');
+    expect(cookies.find((c) => c.startsWith('__Host-flisk_learn=ey'))).toContain('HttpOnly');
     expect(cookies.find((c) => c.startsWith('learn_name=ada;'))).not.toContain('HttpOnly');
   });
   test.each([
@@ -365,7 +353,7 @@ describe('sign-in through login.flisk.si', async () => {
   });
   test('refuses a wrong or missing state', async () => {
     const t = await signToken(keys.signingKey, { login: 'ada', id: 7, aud: ORIGIN });
-    expect((await done('x', t, 'learn_state=y')).status).toBe(400);
+    expect((await done('x', t, '__Host-flisk_learn_state=y.%2Flabs')).status).toBe(400);
     expect((await done('x', t, '')).status).toBe(400);
   });
 });

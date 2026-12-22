@@ -23,17 +23,17 @@ If you come from an old practice.flisk.si link, your finished steps travel in th
 
 | Cookie | What it holds | How long |
 | --- | --- | --- |
-| `learn_sess` | Your GitHub name, an end date and a signature. Scripts cannot read it. It keeps you signed in | 7 days |
+| `__Host-flisk_learn` | Your GitHub name and number, an end date and a signature. Scripts cannot read it. It keeps you signed in | 7 days |
 | `learn_name` | Your GitHub name, so a page can show it. It gives no access | 7 days |
-| `learn_state` | A random value that protects the sign-in | 10 minutes |
+| `__Host-flisk_learn_state` | A random value that protects the sign-in | 10 minutes |
 
-Signing out removes `learn_sess` and `learn_name`. The Flisk bar at the top of the page sets its own cookies for all flisk.si sites: `flisk_theme`, `flisk_map`, `flisk_pins` and `flisk_recent` hold the look and the products you chose or opened there, for up to a year.
+Signing out removes `__Host-flisk_learn` and `learn_name`. The Flisk bar at the top of the page sets its own cookies for all flisk.si sites: `flisk_theme`, `flisk_map`, `flisk_pins` and `flisk_recent` hold the look and the products you chose or opened there, for up to a year.
 
 ## What goes to a server
 
 Learn has no database. These things leave your browser:
 
-- **Signing in.** login.flisk.si signs you in with GitHub and tells Learn your GitHub name.
+- **Signing in.** login.flisk.si signs you in with GitHub and tells Learn your GitHub name and number. Learn does not talk to GitHub itself.
 - **Labs.** Commands and files you run, open or save in a lab go through Learn to fleet.flisk.si with your GitHub name, and on to your computer there. A provider key you paste goes to Fleet, which keeps it; Learn does not. See [Fleet's privacy page](https://fleet.flisk.si/privacy).
 - **Questions on the Ask page.** The question goes to Learn, and with matching passages from the Flisk docs to the model on inference.flisk.si. Do not put secrets in a question. To limit questions per visitor, Learn keeps a counter under your IP address for about a day.
 

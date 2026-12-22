@@ -9,7 +9,8 @@ const used = (re) => [...new Set(code.match(re))];
 const page = read('PRIVACY.md');
 
 test('PRIVACY.md names every cookie', () => {
-  const cookies = used(/\blearn_[a-z]+\b/g);
+  // The session cookies are named by flisk-session.js from the site's slug: __Host-flisk_<slug> and __Host-flisk_<slug>_state.
+  const cookies = [...used(/\blearn_[a-z]+\b/g), ...(code.includes("slug: 'learn'") ? ['__Host-flisk_learn', '__Host-flisk_learn_state'] : [])];
   expect(cookies.length).toBeGreaterThan(2);
   for (const c of cookies) expect(page).toContain(`\`${c}\``);
 });

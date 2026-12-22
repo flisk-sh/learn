@@ -17,6 +17,7 @@ run_worker_first = ["/api/*", "/auth/*", "/healthz"]
 
 [vars]
 PUBLIC_ORIGIN = "https://learn.flisk.si"
+# The public half of login.flisk.si's signing key (https://login.flisk.si/key). Not a secret.
 LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 FLEET_URL = "https://fleet.flisk.si"
 INFERENCE_URL = "https://inference.flisk.si/v1/chat/completions"
@@ -30,11 +31,9 @@ binding = "INFERENCE"
 service = "flisk-inference"
 
 # Secrets (wrangler secret put <NAME>):
-#   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET  a GitHub OAuth app whose callback is https://learn.flisk.si/auth/callback
-#   SESSION_SECRET                          any long random string; signs the sign-in cookie
+#   SESSION_SECRET                          any long random string; signs this site's session cookie
 #   FS1_KEY_<time>                          signs learn's calls to Fleet; set and replaced by flisk-sh/secrets, never by hand
 #   INFERENCE_KEY                           a key from inference.flisk.si for written answers
-# Without the GitHub and Fleet secrets the pages still work; a lab says computers are not set up.
-
-# Sign-in through login.flisk.si (flisk-sh/login): LOGIN_PUBLIC_KEY (login.flisk.si/key) replaces the GitHub app and its
-# two secrets above; only SESSION_SECRET is still needed. LOGIN_ORIGIN defaults to https://login.flisk.si.
+# Without the Fleet secrets the pages still work; a lab says computers are not set up.
+# People sign in through login.flisk.si (flisk-sh/login): LOGIN_PUBLIC_KEY above is all Learn needs of it. LOGIN_ORIGIN defaults to
+# https://login.flisk.si.
