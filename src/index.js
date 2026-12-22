@@ -3,7 +3,7 @@
 import { verifyLoginToken } from './login-token.js';
 import { githubAuthorizeUrl, githubLogin } from './auth.js';
 import { answerMessages, askModel, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
-import { fleetClient } from './fleet.js';
+import { fleetClient, fleetReady } from './fleet.js';
 import { inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
 import { clearSession, makeSession, nameCookie, readSession, sameOrigin } from './session.js';
@@ -68,7 +68,7 @@ async function ask(request, env, { fetchImpl, cache }) {
 
 // Everything Practice does on a computer. The learner is signed in; Fleet checks that the computer is theirs.
 async function practice(path, request, env, login, fetchImpl) {
-  if (!env.FLEET_SERVICE_SECRET) return json(503, { error: 'Computers are not set up on this site yet.' });
+  if (!fleetReady(env)) return json(503, { error: 'Computers are not set up on this site yet.' });
   const fleet = fleetClient(env, login, fetchImpl);
   const body = await readJson(request);
   if (!body) return json(400, { error: 'bad request' });
