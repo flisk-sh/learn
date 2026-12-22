@@ -1,6 +1,6 @@
 # 0005. Two longer books: the Extended Edition and the Product Guide
 
-Status: Proposed (2026-12-22). Adds to [0004](0004-flisk-handbook.md), which stays as it is.
+Status: Accepted (2026-12-22). Adds to [0004](0004-flisk-handbook.md), which stays as it is.
 
 ## In short
 
