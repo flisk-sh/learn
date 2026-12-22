@@ -3,7 +3,7 @@
 //   LEARN_DEV_MODEL=off     no written answers (shows the passages)
 //   LEARN_DEV_SIGNED_OUT=1  as a visitor who has not signed in
 import { handle } from '../src/index.js';
-import { nameCookie } from '../src/session.js';
+import { nameCookie } from '../src/name-cookie.js';
 import { build } from './build.mjs';
 
 const PORT = Number(process.env.PORT) || 8894;

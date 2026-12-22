@@ -5,7 +5,7 @@ One place to learn Flisk and AI engineering, in three steps:
 | Step | What it is | Needs |
 | --- | --- | --- |
 | **Course** | Short lessons to read. The Flisk Ecosystem track prepares you for the exam. | Nothing |
-| **Lab** | Work on a computer. A step passes when its command exits with 0 there. | GitHub sign-in and a Fleet provider, or your own computer |
+| **Lab** | Work on a computer. A step passes when its command exits with 0 there. | Sign-in (through login.flisk.si) and a Fleet provider, or your own computer |
 | **Exam** | A practice exam with a reason and a source for each answer. The real exam is not open yet. | Nothing |
 
 [Ask](https://learn.flisk.si/ask) answers a question from the Flisk docs and names the pages.
