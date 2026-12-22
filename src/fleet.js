@@ -1,6 +1,5 @@
 // Fleet (fleet.flisk.si) on behalf of a signed-in learner. Every call is signed for that learner and one action (a JWT,
-// flisk-sh/connectors ADR 0129), so a computer always belongs to the learner, never to the site. Until flisk-sh/secrets has
-// given learn a key, the shared FLEET_SERVICE_SECRET is used instead.
+// flisk-sh/connectors ADR 0129), so a computer always belongs to the learner, never to the site.
 import { newestKey, signServiceJwt } from './service-jwt.js';
 
 const ROUTES = {
@@ -14,11 +13,10 @@ const ROUTES = {
 };
 
 // Can this site call Fleet at all?
-export const fleetReady = (env) => Boolean(newestKey(env) || env.FLEET_SERVICE_SECRET);
+export const fleetReady = (env) => Boolean(newestKey(env));
 
 async function proof(env, base, login, action) {
   const key = newestKey(env);
-  if (!key) return { authorization: `Bearer ${env.FLEET_SERVICE_SECRET}`, 'x-on-behalf-of': login };
   const token = await signServiceJwt({ iss: 'learn', kid: key.kid, aud: new URL(base).origin, login, action, why: 'person' }, key.privateKey, Date.now() / 1000);
   return { authorization: `Bearer ${token}` };
 }

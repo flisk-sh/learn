@@ -1,0 +1,61 @@
+# Runs the labs' own commands on the solutions in solutions/. Why: docs/adr/0006-every-lab-has-a-tested-solution.md
+name: Labs
+
+on:
+  pull_request:
+    paths: [content/labs/**, solutions/**, scripts/test-labs.mjs, .github/workflows/labs.yml]
+  schedule:
+    - cron: "41 4 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: labs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  labs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A model on the runner takes the place of a hosted one, so no key is needed. The test is about the commands, not the answers.
+    env:
+      BASE_URL: http://localhost:11434/v1
+      OPENROUTER_API_KEY: not-a-key
+      MODEL: qwen2.5:1.5b
+      LAB_MODEL: smollm2:135m
+      HOSTED_MODELS: qwen2.5:1.5b,smollm2:135m
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - name: Install uv
+        run: pipx install uv
+      - name: Choose the labs that changed, or all of them
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          ids=
+          if [ -n "$BASE" ] && git diff --quiet "$BASE...HEAD" -- scripts/test-labs.mjs .github/workflows/labs.yml; then
+            ids=$(git diff --name-only "$BASE...HEAD" -- content/labs solutions | sed -E 's#^(content/labs|solutions)/([^/]+).*#\2#; s#\.yaml$##' | sort -u)
+          fi
+          echo "IDS=$(echo $ids)" >> "$GITHUB_ENV"
+          files=$(for id in $ids; do echo "content/labs/$id.yaml"; done)
+          if grep -qs OPENROUTER ${files:-content/labs/*.yaml}; then echo "NEEDS_MODEL=yes" >> "$GITHUB_ENV"; fi
+      - name: Start a small model
+        if: env.NEEDS_MODEL == 'yes'
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+          curl -s --retry 20 --retry-all-errors --retry-delay 1 http://localhost:11434/api/version
+          for model in "$MODEL" "$LAB_MODEL"; do docker exec ollama ollama pull "$model" 2>/dev/null; done
+      # As on a cloud computer (SETUP in src/labs.js): npm installs into the home folder, because /usr/local belongs to root.
+      - name: Install flisk
+        run: |
+          echo "npm_config_prefix=$HOME/.npm-global" >> "$GITHUB_ENV"
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+          npm_config_prefix=$HOME/.npm-global npm install -g --ignore-scripts @flisk-sh/flisk@1.4.88
+      - name: Test them
+        run: bun scripts/test-labs.mjs $IDS

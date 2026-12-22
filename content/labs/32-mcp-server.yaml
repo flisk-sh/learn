@@ -16,25 +16,26 @@ steps:
   - id: server
     task: "Write a server with two tools: lookup_parcel and list_claims"
     explain: The server runs as a child process and talks over standard input and output.
-    cmd: npx @modelcontextprotocol/inspector uv run --with mcp server.py
-    expect: The inspector opens and lists both tools with a description and typed arguments.
+    cmd: npx -y @modelcontextprotocol/inspector --cli uv run --with mcp server.py --method tools/list
+    expect: The inspector lists both tools with a description and typed arguments. Leave out --cli and --method on your own computer to click through them in a browser.
     files:
       - server.py
   - id: errors
     task: Call lookup_parcel with an id that does not exist
-    cmd: npx @modelcontextprotocol/inspector uv run --with mcp server.py
+    cmd: npx -y @modelcontextprotocol/inspector --cli uv run --with mcp server.py --method tools/call --tool-name lookup_parcel --tool-arg parcel_id=P999
     expect: The tool returns a plain sentence saying the parcel was not found. No stack trace reaches the caller.
     files:
       - server.py
   - id: connect
     task: Add the server to your coding agent and ask about a parcel
+    check: hand
     cmd: claude mcp add parcel -- uv run --with mcp server.py && claude mcp list
     expect: The server is listed as connected, and the agent answers a parcel question by calling your tool. Other agents have their own add command.
     files: []
   - id: http
     task: Serve the same tools over HTTP so a remote assistant can reach them
     explain: Local process for tools on your machine, HTTP for tools shared by a team. Flisk scaffolds the second kind with flisk resource <name> --type mcp.
-    cmd: npx @modelcontextprotocol/inspector
-    expect: With the server started in HTTP mode, the inspector connects by URL and shows the same two tools.
+    cmd: "(uv run --with mcp server.py --http >server.log 2>&1 &); sleep 5; npx -y @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --method tools/list"
+    expect: The inspector connects by URL and shows the same two tools. The server keeps running; stop it with pkill -f server.py.
     files:
       - server.py

@@ -1,6 +1,6 @@
 # 0003. Flisk certification: a free exam on the whole ecosystem
 
-Status: Accepted (2026-12-22). Builds on [0001](0001-one-learning-site.md) and [0002](0002-courses-follow-datacamp.md).
+Status: Accepted (2026-12-22). Builds on [0001](0001-one-learning-site.md) and [0002](0002-courses-follow-datacamp.md). Its "Steps" table is replaced by [0007](0007-exam-without-the-invitation.md).
 
 ## In short
 

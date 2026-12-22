@@ -1,6 +1,6 @@
 // The labs as the Worker carries them: content/labs/*.yaml and content/parts.yaml turned into src/data/labs.json.
 // Run after a lab changes: bun scripts/labs-data.mjs   (test/content.test.js fails when the file is stale)
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const yaml = (path) => Bun.YAML.parse(readFileSync(at(path), 'utf8'));
@@ -12,7 +12,7 @@ export function labsData() {
     const lab = yaml(`content/labs/${file}`);
     labs[lab.id] = {
       id: lab.id, title: lab.title, level: lab.level, minutes: lab.duration_min, goal: lab.goal, build: lab.build || '',
-      needs: lab.needs || [], docs: lab.docs || [],
+      needs: lab.needs || [], docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
       steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [] })),
     };
   }

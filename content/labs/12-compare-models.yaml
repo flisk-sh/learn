@@ -25,6 +25,7 @@ steps:
       - prompts.jsonl
   - id: bench
     task: "Write bench.py: every prompt on one local and two hosted models, timed"
+    explain: "Put the two hosted models in HOSTED_MODELS, separated by a comma."
     cmd: uv run --with openai bench.py && column -s, -t results.csv | head -20
     expect: 15 rows, each with model, prompt number, seconds, tokens in, tokens out and cost.
     files:

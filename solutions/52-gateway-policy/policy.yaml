@@ -1,0 +1,16 @@
+# Read from top to bottom. The first rule that matches decides. If no rule matches, the call is denied.
+- name: everyone-can-look-up
+  tool: lookup_parcel
+  decision: allow
+- name: support-cannot-pay
+  role: support
+  tool: refund
+  decision: deny
+- name: large-refund-needs-a-person
+  tool: refund
+  over: 100
+  decision: ask
+- name: small-refund
+  role: finance
+  tool: refund
+  decision: allow
