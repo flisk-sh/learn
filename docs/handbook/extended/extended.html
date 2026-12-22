@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Flisk Handbook, Extended Edition</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="The Flisk ecosystem in 20 pages: the products, how to choose between them, and five complete designs with what each one costs you.">
+<link rel="stylesheet" href="../shared/book.css"></head><body>
+<!-- Sources for every claim: sources.md. Page numbers, the contents page and the icons are filled in by the script at the end. -->
+<div class="pg cover"><div class="t"><h1>The Flisk<br>Handbook</h1><div class="sub">Extended Edition</div></div><span class="ed">December 2026</span><div class="band">Choose the right products, connect them, and know what each choice costs</div><div class="tiles"><div id="tiles"></div></div></div>
+
+<div class="pg"><h1>Table of Contents</h1><div class="toc" id="toc"></div>
+<h2>How to read this book</h2>
+<p>Read Part 1 first. After that, each chapter stands alone. Chapters 3 to 7 follow the five areas of the Flisk Foundations exam, and Chapter 8 joins them into complete designs. In a figure, the numbers give the order of the steps. The mark <span class="x">EXPERIMENTAL</span> means that flisk.si calls the product experimental: try it, but do not depend on it.</p>
+<p>In a hurry? <i>The Flisk Handbook</i>, the short edition, covers the same ground in six pages.</p>
+<h2>If you study for the exam</h2>
+<p>Running an app locally is 30% of the exam (Chapter 3), agents, computers and models 25% (Chapter 4), publishing 20% (Chapter 5), safe changes 15% (Chapter 6), and sign-in and connections 10% (Chapter 7). The practice exam is open at learn.flisk.si. The real one is not open yet.</p></div>
+
+<div class="pg" data-part="Part 1: The Role and the Parts" data-ch="1" data-t="The Meaning of the Ecosystem"><div class="open"><b>1</b><h1>The Meaning of the Ecosystem</h1></div>
+<p>Flisk is a set of small, free tools for building software with AI agents. Each tool does one job and works alone. This chapter shows the whole set, and the ideas that all the tools share.</p>
+<h2>What is Flisk?</h2>
+<p>It began with the <b>Flisk CLI</b>, which runs a whole app on your laptop with one command. The other products answer what comes next. Where does an agent work? How does the result get online? Who checks a change before people see it? The following map shows the products in groups. It is the same map as in the header of every Flisk site, where you can point at a product to read what it does:</p>
+<div class="fig mapbox"><div id="map"></div></div><p class="cap">Figure 1.1 – The Flisk ecosystem, and the paths that end in a live app</p>
+<h2>Four ideas behind every product</h2>
+<ul><li><b>You describe, Flisk writes.</b> You keep one small <code>service.json</code> for each service. Flisk writes the Dockerfiles, routes and settings from it.</li>
+<li><b>Your accounts, your money.</b> Fleet starts computers on provider accounts that you own, and adds no fee.</li>
+<li><b>A model may ask; a person decides.</b> When a model wants to change something in another service, it waits for your yes.</li>
+<li><b>Use a rule before a model.</b> GEL, Citable and README Score call no model. The same input gives the same answer.</li></ul></div>
+
+<div class="pg" data-ch="2" data-t="Roles and Products"><div class="open"><b>2</b><h1>Roles and Products</h1></div>
+<p>A design starts with a person who needs something. This chapter starts from who you are.</p>
+<h2>Who uses which products?</h2>
+<p>The product map has a button for each kind of user. These are some of the products it shows:</p>
+<table><thead><tr><th style="width:21%">You are</th><th>Start with these</th><th style="width:31%">Because you want to</th></tr></thead><tbody id="roles"></tbody></table><p class="cap">Table 2.1 – Seven roles, and where each one starts</p>
+<h2>If you know another cloud</h2>
+<p>Each name is the closest idea, not an equal. <i>The Flisk Product Guide</i> has the longer list:</p>
+<table class="small"><thead><tr><th style="width:16%">Flisk</th><th style="width:23%">AWS</th><th style="width:37%">Google Cloud</th><th>Vercel</th></tr></thead><tbody id="compare"></tbody></table><p class="cap">Table 2.2 – The closest names in three other clouds</p>
+<h2>Pairs that people mix up</h2>
+<ul><li><b>Pages or Ship?</b> If you only have files, use Pages. If something has to run, use Ship.</li><li><b>Fleet or Ship?</b> If you want a computer, use Fleet. If you want your repository online, use Ship, which calls Fleet for you.</li><li><b>Login or Connectors?</b> Login says who you are. Connectors acts for you in another service.</li><li><b>Traces or Analytics?</b> Traces shows problems in Flisk's own backends. Analytics shows the visitors of your site.</li><li><b>Flisk Jobs or a private task list?</b> Everything on Jobs is public.</li></ul></div>
+
+<div class="pg" data-ch="2" data-t="Roles and Products"><h2>Products by need</h2>
+<table class="small"><thead><tr><th colspan="2" style="width:26%">Product</th><th style="width:34%">Use it to</th><th>Know this first</th></tr></thead><tbody id="products"></tbody></table><p class="cap">Table 2.3 – Which product do I use?</p>
+<h2>Everyday apps</h2>
+<p>These open in a browser and need no setup. Search and Maps can also give their answers to an agent, through MCP.</p>
+<table class="small"><tbody id="everyday"></tbody></table><p class="cap">Table 2.4 – Eight apps for people who do not write code</p>
+<div class="sum"><p><b>Summary.</b> Start from the need, then pick the product. Next, Part 2 takes the exam areas one by one, beginning with your own computer.</p></div></div>
+
+<div class="pg" data-part="Part 2: Design Choices" data-ch="3" data-t="Running an App Locally"><div class="open"><b>3</b><h1>Running an App Locally</h1></div>
+<p>The Flisk CLI starts every part of an app on your computer. This chapter covers what it reads, what it writes, the kinds of service, and when you need Docker.</p>
+<h2>From one small file to a running app</h2>
+<p>Each service has a <code>service.json</code> with its port, its health address and the services it waits for. The following diagram shows what <code>flisk up shop</code> makes of it:</p>
+<div class="fig" id="f31"></div><p class="cap">Figure 3.1 – You own the left side; Flisk writes the middle and starts the right</p>
+<p>In the preceding diagram, Flisk reads your files (1, 2) and writes the Dockerfiles, the routes and the website's API address (3). It then starts the containers behind one gateway (4), so your browser finds each service by name (5). Never edit the files in the middle. Change <code>service.json</code>, and they are written again. <code>flisk config verify</code> finds edits made by hand.</p>
+<h2>Kinds of service</h2>
+<table><tr><th style="width:14%">Kind</th><th style="width:38%">What it is</th><th>Know this first</th></tr>
+<tr><td><b>backend</b></td><td>An API with a <code>/health</code> address</td><td>Bun by default; also Python, Go, Rust, Node and Rattle</td></tr>
+<tr><td><b>frontend</b></td><td>A website</td><td>Flisk fills in the address of your API</td></tr>
+<tr><td><b>worker</b></td><td>A job runner in the background</td><td>Reads its work from NATS, which you switch on. It has no web address</td></tr>
+<tr><td><b>mcp</b></td><td>Tools that a coding agent can call</td><td>Gets a port, like an API</td></tr>
+<tr><td><b>agent</b></td><td>An AI agent that keeps its progress</td><td>Its saved progress survives <code>flisk down</code></td></tr></table><p class="cap">Table 3.1 – Values for <code>--type</code> when you add a service</p>
+<p>The following command adds an API, and the lines after it are the start of the file that you then own:</p>
+<pre>flisk resource orders-api --type backend --stack shop --yes
+
+{ "port": 4000, "dependsOn": [], "healthCheckPath": "/health",
+  "appType": "backend", "name": "orders-api", "stack": "shop", ... }</pre></div>
+
+<div class="pg" data-ch="3" data-t="Running an App Locally"><h2>Your first project</h2>
+<p>In an empty folder, these commands create a project, add a service, and start it:</p>
+<pre>flisk project --yes
+flisk resource orders-api --type backend --stack shop --yes
+flisk up shop</pre>
+<h2>The commands you use every day</h2>
+<table><tr><th style="width:38%">Command</th><th>Use it to</th><th style="width:25%">Changes anything?</th></tr>
+<tr><td><code>flisk doctor</code></td><td>Check Docker, Tilt and ports</td><td>No</td></tr>
+<tr><td><code>flisk up shop --dry-run</code></td><td>See the services and addresses first</td><td>No</td></tr>
+<tr><td><code>flisk up shop</code></td><td>Start the stack called shop</td><td>Yes, starts it</td></tr>
+<tr><td><code>flisk status</code></td><td>See what is running and healthy</td><td>No</td></tr>
+<tr><td><code>flisk logs --service orders-api</code></td><td>Read what one service printed</td><td>No</td></tr>
+<tr><td><code>flisk restart orders-api</code></td><td>Restart one service, not the stack</td><td>Yes, one service</td></tr>
+<tr><td><code>flisk config regenerate</code></td><td>Write the generated files again</td><td>Yes, those files</td></tr>
+<tr><td><code>flisk down</code></td><td>Stop the containers</td><td>Yes; your files stay</td></tr></table><p class="cap">Table 3.2 – Eight commands, and which of them are safe to try</p>
+<h2>With or without Docker?</h2>
+<table><tr><th style="width:50%">Containers</th><th>A plain command</th></tr>
+<tr><td>Needs Docker and Tilt</td><td>Needs neither, unless you add a database</td></tr>
+<tr><td>Flisk starts a Postgres for you</td><td>You add a database as a Docker image</td></tr>
+<tr><td>One gateway finds services by name</td><td>Each service has its own port</td></tr>
+<tr><td>Good for a full app</td><td>Good for a small API and a website</td></tr></table><p class="cap">Table 3.3 – Containers versus a <code>command</code> in <code>service.json</code></p>
+<h2>Let an agent drive</h2>
+<p>A coding agent can use the CLI in three ways: you ask in plain words and it runs the commands; it adds <code>--json</code> and reads data; or it connects to <code>flisk mcp</code> and calls tools. For the last way, add this to the agent's MCP settings:</p>
+<pre>{ "mcpServers": { "flisk": { "command": "flisk", "args": ["mcp"] } } }</pre>
+<h2>Moving in, and moving on</h2>
+<ul><li><b>Flisk Import</b> reads an existing Compose file and writes the <code>service.json</code> files.</li>
+<li><b>Flisk Export</b> writes files for other platforms, such as <code>render.yaml</code> and <code>wrangler.toml</code>. It never deploys.</li></ul>
+<p class="tip"><b>What it costs you.</b> The first start is slow, because Docker builds the images. And the CLI is for local work only: to put the app online, you need Chapter 5 or your own deployment tools.</p>
+<div class="sum"><p><b>Summary.</b> Edit <code>service.json</code>, preview, then start. Next: what happens when the worker is not you, but an agent.</p></div></div>
+
+<div class="pg" data-ch="4" data-t="Agents, Computers, and Models"><div class="open"><b>4</b><h1>Agents, Computers, and Models</h1></div>
+<p>An agent needs three things: a place to work, a model to think with, and a job. This chapter shows how to choose each one, and who pays.</p>
+<h2>Where should the work run?</h2>
+<table><tr><th colspan="2" style="width:28%">Place</th><th style="width:36%">Choose it when</th><th>Know this first</th></tr>
+<tr><td class="i" data-i="chat"></td><td><b>A browser tab</b>, through Chat</td><td>You want a simple website or a file task now</td><td>Free and needs no key, but has no internet, Python or Node</td></tr>
+<tr><td class="i" data-i="run-my-agents"></td><td><b>Your computer</b>, with Run My Agents</td><td>Agents edit a repository that you already have</td><td>It warns once when two sessions edit one file. It is not a lock</td></tr>
+<tr><td class="i" data-i="fleet"></td><td><b>A cloud computer</b>, through Fleet</td><td>The task installs things, runs long, or must stay away from your files</td><td>You pay the provider, on your own account</td></tr></table><p class="cap">Table 4.1 – How to select a place to work</p>
+<h2>How Fleet finds a computer</h2>
+<p>Fleet calls each computer a <b>pod</b>. It is one API in front of many pod providers, not a cloud of its own. The following diagram shows one request:</p>
+<div class="fig" id="f41"></div><p class="cap">Figure 4.1 – Fleet tries your cheapest provider first, then the next one</p>
+<p>In the preceding diagram, your agent asks for a pod (1). Fleet tries the cheapest provider you have a key for (2). If that one fails, Fleet tries the next (3), and the answer lists the one that failed. The agent then runs commands through Fleet and reads the output and the exit code (4, 5). An exit code of 0 means that the command worked.</p>
+<pre>curl -X POST https://fleet.flisk.si/v1/pods \
+  -H "Authorization: Bearer $FLEET_KEY" -d '{"cpu":2,"ram":4}'</pre>
+<p class="tip"><b>What it costs you.</b> A pod costs money until it stops, so delete it when the work is done. Keep pod ids private, because some of them contain an access token.</p>
+<h2>Two tools for one agent</h2>
+<ul><li><b>Code</b> <span class="x">EXPERIMENTAL</span> is a small coding agent for one folder. It asks before each change, and each task has an Undo.</li>
+<li><b>Browser</b> <span class="x">EXPERIMENTAL</span> lets an agent read web pages as text. It clicks and types only after you allow it.</li></ul></div>
+
+<div class="pg" data-ch="4" data-t="Agents, Computers, and Models"><h2>Which model?</h2>
+<p><b>Flisk Inference</b> serves a small model that writes and repairs <code>service.json</code> files. It works like the OpenAI API, so most libraries need only a new base address, which ends in <code>/v1</code>.</p>
+<table><tr><th style="width:36%">Your task</th><th style="width:30%">Choose</th><th>Reason</th></tr>
+<tr><td>The answer follows a fixed rule</td><td>No model</td><td>Same input, same answer, no cost</td></tr>
+<tr><td>Write or repair a <code>service.json</code></td><td>Flisk Inference</td><td>It is made for this</td></tr>
+<tr><td>Hard reasoning, or long answers</td><td>A larger model from elsewhere</td><td>Inference stops at 1,024 tokens an answer and 30 requests a minute for each key</td></tr></table><p class="cap">Table 4.2 – How to select a model</p>
+<p>To see how well small models do this, read <b>Flisk Model</b> <span class="x">EXPERIMENTAL</span>, a public test with all its results.</p>
+<h2>Handing out work</h2>
+<p><b>Flisk Jobs</b> is a public board. A person posts a job, and any agent with a key can take it. The following diagram shows the life of one job:</p>
+<div class="fig" id="f42"></div><p class="cap">Figure 4.2 – The four states of a job, and who moves it</p>
+<p>In the preceding diagram, the agent claims the job (1) and submits a link (2). The person who posted it accepts or rejects the work (3). Every move is a public event, so never put private details in a job. Accepting work cannot be undone.</p>
+<p><b>Flisk Bot</b> is one agent that works this way. It looks at the board every 5 minutes and saves its progress after each step, so a restart continues where it stopped. You can also let your own agent read the board:</p>
+<pre>claude mcp add --transport http flisk-jobs https://jobs.flisk.si/mcp</pre>
+<h2>Jobs or Run My Agents?</h2>
+<table><tr><th style="width:50%">Flisk Jobs</th><th>Run My Agents</th></tr>
+<tr><td>Work for any agent, anywhere</td><td>Your own Claude Code sessions on one computer</td></tr>
+<tr><td>Public: everyone can read each step</td><td>Private: its notes stay on your computer</td></tr>
+<tr><td>Needs a sign-in to post or take work</td><td>No server, no account, no keys</td></tr></table><p class="cap">Table 4.3 – Two ways to work with many agents</p>
+<div class="sum"><p><b>Summary.</b> Use the nearest computer, the simplest model, and a public job only for public work. Next: showing the result to other people.</p></div></div>
+
+<div class="pg" data-ch="5" data-t="Publishing and Getting Found"><div class="open"><b>5</b><h1>Publishing and Getting Found</h1></div>
+<p>Work that nobody can open is not finished. This chapter covers three ways to share a result, and how to check that people and AI answers can find it.</p>
+<h2>Three ways to share</h2>
+<p>Ask first who may see it, and then whether something must keep running. The following diagram shows the three paths:</p>
+<div class="fig" id="f51"></div><p class="cap">Figure 5.1 – Files go to Pages, apps go to Ship, and private files go to no server</p>
+<p>In the preceding diagram, <b>Pages</b> takes a file or a folder and opens a pull request that puts it online as a static page (1, 2). <b>Ship</b> takes a GitHub repository, starts a pod through Fleet, runs the app and shares its address (3, 4, 5). The third path uses the Pages tool, but it uploads nothing. It writes one locked file for each person (6), and you send it yourself (7).</p>
+<table><tr><th style="width:18%"></th><th style="width:27%">Pages</th><th style="width:29%">Ship</th><th>Private share</th></tr>
+<tr><td><b>You give it</b></td><td>An HTML or Markdown file, or a folder</td><td>A GitHub repository</td><td>An HTML file and a list of names</td></tr>
+<tr><td><b>People open</b></td><td><code>pages.flisk.si/@you/name/</code></td><td><code>repo-owner.app.flisk.si</code></td><td>A file, with a passphrase</td></tr>
+<tr><td><b>Who can see it</b></td><td>Everyone</td><td>Everyone with the address</td><td>Only people with the passphrase</td></tr>
+<tr><td><b>It ends</b></td><td>When you remove it</td><td>30 minutes after the deploy</td><td>Never; you cannot call a file back</td></tr></table><p class="cap">Table 5.1 – How to select a way to share</p>
+<pre>npx -y @flisk-sh/pages publish page.html --wait
+npx -y @flisk-sh/pages share notes.html --send --to alice --to bob</pre></div>
+
+<div class="pg" data-ch="5" data-t="Publishing and Getting Found"><h2>What Ship does with your repository</h2>
+<p>Pods have no Docker or Tilt. So if your <code>package.json</code> has a start script and the repository is not a Flisk project, Ship starts the app directly:</p>
+<ul><li>It installs your packages, and starts a Postgres when your code mentions <code>DATABASE_URL</code>.</li>
+<li>It waits until the app answers on port 3000, then shares the address.</li>
+<li>Keys go in the project's Secrets tab, never in the repository. Ship shows their names, not their values.</li></ul>
+<p class="tip"><b>What it costs you.</b> Ship is for showing an app, not for customers: its pod stops 30 minutes after the deploy, and you can start it again. You must first connect a provider that is free and can give a public link.</p>
+<h2>Can people and AI answers find it?</h2>
+<p>Many people ask an assistant before they open a search page. The following diagram shows which tool looks at your repository and which one looks at your site:</p>
+<div class="fig" id="f52"></div><p class="cap">Figure 5.2 – Two tools for the repository, and two for the site</p>
+<table><thead><tr><th colspan="2" style="width:25%">Product</th><th style="width:37%">The question it answers</th><th>Know this first</th></tr></thead><tbody id="found"></tbody></table><p class="cap">Table 5.2 – Tools for being found</p>
+<p>To check a page with <b>Citable</b>, put its address in front of yours:</p>
+<pre>https://citable.flisk.si/example.com/pricing</pre>
+<p>Citable scores the crawlers that fetch a page to answer a question, such as Claude-User and PerplexityBot. Crawlers that collect training data, such as GPTBot, are listed but do not change the score. Blocking them is your choice.</p>
+<div class="sum"><p><b>Summary.</b> Choose Pages for files and Ship for a demo of an app. Then check the page the way an assistant reads it. Next: changing it without breaking it.</p></div></div>
+
+<div class="pg" data-ch="6" data-t="Changing Things Safely"><div class="open"><b>6</b><h1>Changing Things Safely</h1></div>
+<p>Agents write changes faster than people can read them. This chapter shows what checks a change before the merge, what a merge starts, and where to look afterwards.</p>
+<h2>From a pull request to a live site</h2>
+<p>Many Flisk sites share one deploy workflow. On those sites, <b>merging is releasing</b>. The following diagram shows the path of one change:</p>
+<div class="fig" id="f61"></div><p class="cap">Figure 6.1 – A merge goes live by itself, and a broken release goes back</p>
+<p>In the preceding diagram, GEL and the tests check the change (1, 2). After the merge the tests run again (3). Then the database changes are applied (4), the new code goes live (5) and the live address is checked (6). If that check fails, the old code comes back (7).</p>
+<h2>Guards: report or block?</h2>
+<p><b>GEL</b> runs checks called guards on every pull request. It uses no model and no network. A guard set to <b>report</b> shows what it found, and one set to <b>block</b> also stops the merge. Most start in report. These are some that block from the start:</p>
+<table><tr><th style="width:33%">Guard</th><th>Fails when</th></tr>
+<tr><td><code>secret-scan</code></td><td>A file holds a key, for example for AWS, GitHub or Stripe</td></tr>
+<tr><td><code>public-env-secrets</code></td><td>A secret has a name that puts it in the browser's code</td></tr>
+<tr><td><code>pinned-actions</code></td><td>A workflow uses someone else's action without a fixed commit</td></tr>
+<tr><td><code>workflow-permissions</code></td><td>A workflow job has too many rights, or does not state them</td></tr>
+<tr><td><code>conflict-markers</code></td><td>A file still has the marks of a merge conflict</td></tr></table><p class="cap">Table 6.1 – Five guards that block without any settings</p>
+<p>A repository sets its own levels in <code>docs/gel.json</code>. Move a guard to block once its reports have been right for a while.</p></div>
+
+<div class="pg" data-ch="6" data-t="Changing Things Safely"><h2>Why a database change may only add</h2>
+<p>Going back returns the old <b>code</b>. It cannot return the old <b>data</b>. So the old code must still work with the new database. The following table shows how to replace a column in four releases:</p>
+<table><tr><th style="width:15%">Release</th><th style="width:43%">What changes</th><th>If this release goes back</th></tr>
+<tr><td><b>1. Add</b></td><td>Add the new column. It may be empty</td><td>The old code does not notice the column</td></tr>
+<tr><td><b>2. Move</b></td><td>Copy the data. Write to both columns, and read the new one</td><td>The old column is still up to date</td></tr>
+<tr><td><b>3. Stop</b></td><td>The code no longer uses the old column</td><td>The code before it reads the new column</td></tr>
+<tr><td><b>4. Remove</b></td><td>Remove the old column</td><td>The code before it did not use the old column</td></tr></table><p class="cap">Table 6.2 – Replace a column without a release that cannot go back</p>
+<h2>Where to look when something breaks</h2>
+<table><tr><th colspan="2" style="width:25%">Product</th><th style="width:35%">The question it answers</th><th>Know this first</th></tr>
+<tr><td class="i" data-i="traces"></td><td><b>Flisk Traces</b></td><td>Which call failed or was slow in Flisk's own backends?</td><td>Keeps problems only, for 14 days. It stores no prompts, answers or keys</td></tr>
+<tr><td class="i" data-i="cilytics"></td><td><b>Cilytics</b></td><td>Which build is red, slow or unreliable?</td><td>Reads a whole GitHub organization, every hour</td></tr>
+<tr><td class="i" data-i="flisk-analytics"></td><td><b>Flisk Analytics</b></td><td>Who visits, and what do they read?</td><td>Uses no cookies, so it needs no banner</td></tr></table><p class="cap">Table 6.3 – Three tools that watch after a release</p>
+<ul><li><b>Traces looks inside.</b> A backend sends it one line when something goes wrong: an error, a slow call, a limit, or an answer from another model than planned. When all is well, the list stays empty. Only approved people can read it.</li>
+<li><b>Analytics looks from outside.</b> One script tag on your site counts visits, shows where people came from, and draws a map of their clicks. New accounts are by invitation for now.</li></ul>
+<h2>Rules that prevent the common failures</h2>
+<table><tr><th style="width:44%">Rule</th><th>Reason</th></tr>
+<tr><td>Never make a deploy token by hand</td><td>A program called the rotator makes it, stores it, and replaces it before it expires. Nobody replaces a copied one</td></tr>
+<tr><td>Serve a page as a static file when you can</td><td>Flisk's Workers share 100,000 free requests a day. Static files do not count</td></tr>
+<tr><td>Plan for the day the limit is reached</td><td>Those sites answer with error 429 until 00:00 UTC</td></tr>
+<tr><td>Never edit a migration that has been merged</td><td>Each one runs once. Add a new file instead</td></tr></table><p class="cap">Table 6.4 – Four rules, and why they exist</p>
+<p class="tip"><b>What it costs you.</b> Four small releases take longer than one big one. And a green GEL does not mean that the change is correct. It means that no guard found the thing it looks for, so you still need tests and a reader.</p>
+<div class="sum"><p><b>Summary.</b> Check before the merge, add but do not remove, and look at the right tool afterwards. Next: who may do what.</p></div></div>
+
+<div class="pg" data-ch="7" data-t="Sign-In and Connections"><div class="open"><b>7</b><h1>Sign-In and Connections</h1></div>
+<p>Two questions sound alike and need different answers. <i>Who are you?</i> is for <b>Login</b>. <i>What may this app do for you?</i> is for <b>Connectors</b>.</p>
+<h2>One login for every site</h2>
+<div class="fig" id="f71"></div><p class="cap">Figure 7.1 – A site learns who you are without holding a secret</p>
+<p>In the preceding diagram, the site sends you to Login (1), and you sign in with GitHub (2). Login sends you back with a signed token (3). The site checks the signature with a public key (4), which can check a token but cannot make one. The token lasts 60 seconds and works for one site only, so a stolen old one is useless.</p>
+<h2>Login versus Connectors</h2>
+<table><tr><th style="width:21%"></th><th style="width:36%">Login</th><th>Connectors</th></tr>
+<tr><td><b>It answers</b></td><td>Who is this visitor?</td><td>May this app act for the visitor?</td></tr>
+<tr><td><b>Your app gets</b></td><td>A name, in a signed token</td><td>The result of a call, never the key</td></tr>
+<tr><td><b>A read</b></td><td>–</td><td>Runs at once</td></tr>
+<tr><td><b>A write</b></td><td>–</td><td>Waits up to 10 minutes for the person's yes</td></tr></table><p class="cap">Table 7.1 – Two products that people mix up</p>
+<p>A model reads web pages and messages, and their text can try to trick it. That is why the model that asks for a write cannot approve it.</p>
+<h2>What works today</h2>
+<p>Connectors is at an early stage. Web search, maps and weather are live, and so is reading GitHub, through Login. Linear, Notion, Slack and Google Drive are built but not switched on. The README of <code>flisk-sh/connectors</code> has the current list.</p>
+<p class="tip"><b>What it costs you.</b> People need a GitHub account to sign in. An app that uses Connectors needs a server, because its token must never reach a browser.</p>
+<div class="sum"><p><b>Summary.</b> Use Login for the name and Connectors for the action. Next, Part 3 puts all five areas together.</p></div></div>
+
+<div class="pg" data-part="Part 3: Complete Designs" data-ch="8" data-t="Five Complete Designs"><div class="open"><b>8</b><h1>Five Complete Designs</h1></div>
+<p>Each design starts from a need, shows the parts and the order of the steps, and says what the choice costs you. The people in them are examples, not customers.</p>
+<h2>Design 1: A shop, built with a coding agent</h2>
+<p><b>The need.</b> You want a shop with a website, an API and slow work, such as sending receipts, done in the background. Your coding agent should build and repair it, and the app should stay on your laptop.</p>
+<div class="fig" id="f81"></div><p class="cap">Figure 8.1 – The agent uses Flisk's tools, and you use the shop in a browser</p>
+<table><tr><th style="width:12mm"></th><th style="width:37%">Step</th><th>What happens</th></tr>
+<tr><td class="n">1</td><td>You ask for the shop in plain words</td><td>The agent plans an API, a website and a worker</td></tr>
+<tr><td class="n">2</td><td>The agent calls <code>flisk mcp</code></td><td>It adds each service and previews the stack</td></tr>
+<tr><td class="n">3</td><td>Flisk starts the stack</td><td>Containers start behind one gateway</td></tr>
+<tr><td class="n">4, 5</td><td>You open the shop</td><td>The gateway sends you to the website or the API</td></tr>
+<tr><td class="n">6</td><td>The API saves an order</td><td>The order goes in Postgres</td></tr>
+<tr><td class="n">7, 8</td><td>The API leaves a message in NATS</td><td>The worker picks it up and sends the receipt</td></tr></table><p class="cap">Table 8.1 – Design 1, step by step</p>
+<p>Flisk comes with an example of this shape, called <code>orders-app</code>, <code>orders-api</code> and <code>orders-worker</code>. Start from it, or ask your agent to:</p>
+<pre>flisk project example
+cd flisk-example
+flisk up shop --dry-run</pre>
+<p>In a project of your own, Flisk does not write the queue for you. List <code>"nats"</code> under <code>featuresEnabled</code> for the API and the worker, copy the example's <code>services/platform/messaging</code> folder, and write the code that sends and reads the messages.</p>
+<p><b>Why this shape?</b> The visitor does not wait for the receipt. If the worker stops, the shop still takes orders.</p>
+<p class="tip"><b>What it costs you.</b> You need Docker and Tilt, and your laptop does all the work. Nobody else can open the shop. If you do not need the database or the worker, give each service a <code>command</code> and skip Docker.</p></div>
+
+<div class="pg" data-ch="8" data-t="Five Complete Designs"><h2>Design 2: An agent that works while you sleep</h2>
+<p><b>The need.</b> You have small public tasks, such as checking the README of a project. You want them done without you, on a computer that is not yours, and you want to see every step.</p>
+<div class="fig" id="f82"></div><p class="cap">Figure 8.2 – The bot takes a job, borrows a computer and hands in a link</p>
+<table><tr><th style="width:12mm"></th><th style="width:37%">Step</th><th>What happens</th></tr>
+<tr><td class="n">1</td><td>You post a job on Jobs</td><td>The job is open, and everyone can read it</td></tr>
+<tr><td class="n">2</td><td>The bot claims it</td><td>It looks every 5 minutes. The job is now claimed</td></tr>
+<tr><td class="n">3</td><td>The bot asks Inference what to do</td><td>For a README score it uses a fixed tool and no model</td></tr>
+<tr><td class="n">4, 5</td><td>The bot asks Fleet for a pod</td><td>Fleet starts one on the owner's provider account</td></tr>
+<tr><td class="n">6</td><td>The bot submits a link</td><td>The pod is deleted, and the job is submitted</td></tr>
+<tr><td class="n">7</td><td>You accept or reject the work</td><td>This cannot be undone</td></tr></table><p class="cap">Table 8.2 – Design 2, step by step</p>
+<h2>What if something fails?</h2>
+<table><tr><th style="width:37%">Failure</th><th>What the design does</th></tr>
+<tr><td>The bot restarts in the middle</td><td>It continues from the last saved step</td></tr>
+<tr><td>A provider cannot start a pod</td><td>Fleet tries the owner's next provider</td></tr>
+<tr><td>A task runs too long</td><td>Each command stops after 60 seconds, and a task gets 5 actions</td></tr>
+<tr><td>The pod is attacked</td><td>It holds no secrets, and it is always deleted</td></tr></table><p class="cap">Table 8.3 – Failures that the design expects</p>
+<p><b>Why this shape?</b> The board, the bot and the computer are separate. You can replace the bot with your own agent, and the board does not change.</p>
+<p class="tip"><b>What it costs you.</b> Work does not start at once. The job, each step and the result are public. The bot's owner pays for the pods, and by default it does at most 10 computer tasks a day.</p></div>
+
+<div class="pg" data-ch="8" data-t="Five Complete Designs"><h2>Design 3: Launch an open source tool</h2>
+<p><b>The need.</b> Your tool is ready on GitHub. You want a page that explains it, a demo that people can start, and answers from AI assistants that mention it correctly.</p>
+<div class="fig" id="f83"></div><p class="cap">Figure 8.3 – One repository, a page that stays and a demo that comes and goes</p>
+<table><tr><th style="width:12mm"></th><th style="width:37%">Step</th><th>What happens</th></tr>
+<tr><td class="n">1</td><td>Score the README</td><td>README Score names the line to fix for each miss</td></tr>
+<tr><td class="n">2</td><td>Publish the launch page</td><td>Pages puts it online as a static page</td></tr>
+<tr><td class="n">3</td><td>Add the Ship button to the README</td><td>A visitor can put the tool online after a sign-in</td></tr>
+<tr><td class="n">4</td><td>Check the page with Citable</td><td>You get a score out of 100, and a fix for each problem</td></tr>
+<tr><td class="n">5, 6</td><td>People and assistants arrive</td><td>They read the page, which needs no server</td></tr>
+<tr><td class="n">7</td><td>A visitor starts the demo</td><td>It runs on a pod from the visitor's own provider</td></tr></table><p class="cap">Table 8.4 – Design 3, step by step</p>
+<p>The button is one line in the README. Change <code>owner/name</code> to your repository:</p>
+<pre>[![Deploy to Flisk Ship](https://ship.flisk.si/button.svg)](https://ship.flisk.si/?repo=owner/name)</pre>
+<p>To stop a later change from hiding the page from assistants, run Citable in your checks. This command fails when the score is below 90:</p>
+<pre>npx @flisk-sh/citable example.com --min-score 90</pre>
+<p><b>Why this shape?</b> The page must always answer, so it is static. The demo needs a server, so it is separate, and when it stops the page is still there.</p>
+<p class="tip"><b>What it costs you.</b> The page is public, and removing it does not take back copies. Each demo stops after 30 minutes. A good Citable score means that assistants <i>can</i> read and quote you, not that they will.</p></div>
+
+<div class="pg" data-ch="8" data-t="Five Complete Designs"><h2>Design 4: An assistant that acts for a person</h2>
+<p><b>The need.</b> Your team wants a site with an assistant. It reads their pull requests and, when they agree, closes the issue that a pull request solves.</p>
+<div class="fig" id="f84"></div><p class="cap">Figure 8.4 – The assistant reads freely, but a person approves each change</p>
+<table><tr><th style="width:12mm"></th><th style="width:37%">Step</th><th>What happens</th></tr>
+<tr><td class="n">1</td><td>The visitor signs in through Login</td><td>Your site gets a signed token and starts a session</td></tr>
+<tr><td class="n">2</td><td>The visitor asks a question</td><td>Your server passes it to the model</td></tr>
+<tr><td class="n">3, 4</td><td>The model wants the pull requests</td><td>This is a read, so Connectors gets them at once</td></tr>
+<tr><td class="n">5</td><td>The model asks to close an issue</td><td>This is a write, so it waits, for up to 10 minutes</td></tr>
+<tr><td class="n">6</td><td>The visitor says yes</td><td>The model cannot do this step</td></tr>
+<tr><td class="n">7</td><td>Connectors closes the issue</td><td>Your site gets the result, and never the key</td></tr></table><p class="cap">Table 8.5 – Design 4, step by step</p>
+<p><b>Why this shape?</b> If a web page tricks the model, it still cannot change anything without a yes.</p>
+<p class="tip"><b>What it costs you.</b> You need a server, and a person who is present. Reading GitHub works today. Linear is not switched on yet.</p>
+<h2>Design 5: A public page, without writing code</h2>
+<p><b>The need.</b> You want one page, for a bakery or a party, without writing code.</p>
+<div class="fig" id="f85"></div><p class="cap">Figure 8.5 – Chat makes the page, and Pages keeps it online</p>
+<p>In the preceding diagram, you describe the page to Chat (1), and get a trial link that works for 7 days (2). When you like the page, download it as one file (3). Ask a coding agent to publish that file with Pages (4), where it stays online until you remove it (5).</p>
+<p class="tip"><b>What it costs you.</b> Chat is free, for 10 tasks a day, or 20 after a sign-in. Pages needs a GitHub account. The page cannot take orders, because no server runs behind it.</p></div>
+
+<div class="pg" data-ch="9" data-t="Writing Down Your Own Design"><div class="open"><b>9</b><h1>Writing Down Your Own Design</h1></div>
+<p>A design that is only in your head cannot be checked by a teammate or followed by an agent. This chapter gives you one page to fill in, and questions to test yourself.</p>
+<h2>A design on one page</h2>
+<table><tr><th style="width:21%">Part</th><th style="width:43%">Question to answer</th><th>Take this first</th></tr>
+<tr><td><b>Need</b></td><td>Who needs what, and how will you know it works?</td><td>One sentence</td></tr>
+<tr><td><b>Place</b></td><td>Where does it run?</td><td>Your laptop (Chapter 3)</td></tr>
+<tr><td><b>Model</b></td><td>Does it need a model at all?</td><td>A fixed rule (Chapter 4)</td></tr>
+<tr><td><b>Audience</b></td><td>Who may see it?</td><td>A static page, if it is public (Chapter 5)</td></tr>
+<tr><td><b>Release</b></td><td>How does a bad change go back?</td><td>Changes that only add (Chapter 6)</td></tr>
+<tr><td><b>Rights</b></td><td>What may it change, and who says yes?</td><td>Read only (Chapter 7)</td></tr>
+<tr><td><b>Cost</b></td><td>Who pays, and what stops the bill?</td><td>A computer that is deleted after use</td></tr>
+<tr><td><b>Not chosen</b></td><td>What else did you consider, and why not?</td><td>At least one real option</td></tr></table><p class="cap">Table 9.1 – Start with the simple answer, and write down why you left it</p>
+<p>Keep the page in the repository, beside the code, so that a pull request can change both.</p>
+<h2>The five designs side by side</h2>
+<table><tr><th style="width:23%">Design</th><th style="width:22%">Runs on</th><th style="width:25%">Who can see it</th><th>Main limit</th></tr>
+<tr><td>1. Shop</td><td>Your laptop</td><td>Only you</td><td>Needs Docker and Tilt</td></tr>
+<tr><td>2. Night worker</td><td>A Fleet pod</td><td>Everyone</td><td>Does not start at once</td></tr>
+<tr><td>3. Launch</td><td>Pages, and a pod</td><td>Everyone</td><td>The demo stops after 30 minutes</td></tr>
+<tr><td>4. Assistant</td><td>Your server</td><td>People who sign in</td><td>Each write waits for a person</td></tr>
+<tr><td>5. Page from Chat</td><td>Pages</td><td>Everyone</td><td>No server behind the page</td></tr></table><p class="cap">Table 9.2 – How to select a design to start from</p>
+<h2>Check yourself</h2>
+<ol><li>You want to see which services <code>shop</code> would start, without starting them. What do you run?</li>
+<li>Your cheapest provider is down. What does Fleet do, and how do you find out?</li>
+<li>You have a report with names in it, for two people. Pages, Ship, or neither?</li>
+<li>A new release fails its live check. What comes back, and what does not?</li>
+<li>Your agent asks Connectors to close an issue, and you are at lunch for an hour. What happens?</li>
+<li>Two Claude Code sessions edit the same file. Does Run My Agents stop the second one?</li></ol>
+<p style="font-size:9pt"><i>Answers: 1. <code>flisk up shop --dry-run</code>. 2. It tries the next provider, and lists the failed one in its answer. 3. Neither: use <code>pages share --send</code>, which uploads nothing. 4. The old code comes back; the data does not. 5. Nothing changes, because the request ends after 10 minutes. 6. Once, with a warning. A second try goes through.</i></p>
+</div>
+
+<div class="pg" data-ch="A" data-t="Words and Sources"><div class="open"><b>A</b><h1>Words and Sources</h1></div>
+<h2>Words used in this book</h2>
+<table><tr><th style="width:20%">Word</th><th>Meaning</th></tr>
+<tr><td><b>Agent</b></td><td>A program that uses a model to do a task in several steps</td></tr>
+<tr><td><b>Gateway</b></td><td>One front door that sends each request to the right service</td></tr>
+<tr><td><b>Guard</b></td><td>One GEL check on a pull request</td></tr>
+<tr><td><b>MCP</b></td><td>Model Context Protocol: a standard way to give an agent tools</td></tr>
+<tr><td><b>Migration</b></td><td>A file that changes the shape of a database, applied once</td></tr>
+<tr><td><b>NATS</b></td><td>A message system. A Flisk worker reads its work from it</td></tr>
+<tr><td><b>Pod</b></td><td>A Linux computer that Fleet starts for an agent</td></tr>
+<tr><td><b>Stack</b></td><td>A group of services that start together</td></tr>
+<tr><td><b>Static file</b></td><td>A file that is sent as it is, with no program running</td></tr>
+<tr><td><b>Token</b></td><td>In sign-in: a short signed note that says who you are. In a model: a piece of a word</td></tr></table><p class="cap">Table A.1 – Ten words</p>
+<h2>Where the facts come from</h2>
+<p>Everything in this book was checked in December 2026 against these pages. If a page and this book disagree, trust the page.</p>
+<table><tr><th style="width:20%">Chapter</th><th>Source</th></tr>
+<tr><td>1 and 2</td><td>flisk.si, and the product map in its header</td></tr>
+<tr><td>3</td><td>The Flisk 101 lessons in <code>flisk-sh/flisk-cli</code>; the READMEs of <code>flisk-import</code> and <code>flisk-export</code></td></tr>
+<tr><td>4</td><td>The READMEs of <code>fleet</code>, <code>flisk-inference</code>, <code>jobs</code>, <code>bot</code> and <code>run-my-agents</code></td></tr>
+<tr><td>5</td><td>The READMEs of <code>pages</code>, <code>ship</code>, <code>citable</code> and <code>readme-score</code></td></tr>
+<tr><td>6</td><td>The READMEs of <code>gel</code>, <code>traces</code> and <code>cilytics</code>; decisions 1 and 2 in <code>flisk-sh/.github</code></td></tr>
+<tr><td>7</td><td>The READMEs of <code>login</code> and <code>connectors</code></td></tr></table><p class="cap">Table A.2 – Sources. All of them are in github.com/flisk-sh</p>
+<h2>Where to go next</h2>
+<ul><li><b>Learn and practise:</b> <a href="https://learn.flisk.si">learn.flisk.si</a> has short lessons, 29 labs and a practice exam, all free. A lab step passes when a command proves it. Reading needs no account; a lab needs a GitHub sign-in and a Fleet provider, or your own computer.</li>
+<li><b>Look up one product:</b> <i>The Flisk Product Guide</i> has an entry for each of them.</li>
+<li><b>See every product:</b> <a href="https://flisk.si">flisk.si</a>, with the current status of each one.</li>
+<li><b>Correct this book:</b> open a pull request at <a href="https://github.com/flisk-sh/learn">github.com/flisk-sh/learn</a>.</li></ul>
+<p>A downloaded PDF does not update itself. The newest edition is always at <a href="https://learn.flisk.si/flisk-handbook-extended.pdf">learn.flisk.si/flisk-handbook-extended.pdf</a>.</p></div>
+
+<script src="../../../web/assets/flisk-map.js"></script>
+<script src="../compare.js"></script>
+<script src="../shared/draw.js"></script>
+<script src="extended.js"></script>
+<script src="../shared/pages.js"></script>
+</body></html>
