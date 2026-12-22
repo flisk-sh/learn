@@ -40,7 +40,15 @@ const wanted = (f) => {
   return f.endsWith('.md') && (rel.length === 1 ? !SKIP_TOP.test(rel[0]) : KEEP_DIRS.includes(rel[0]));
 };
 const anchor = (h) => h.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
-const plain = (md) => md.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+const stripHtmlComments = (input) => {
+  let prev, cur = input;
+  do {
+    prev = cur;
+    cur = cur.replace(/<!--[\s\S]*?-->/g, '');
+  } while (cur !== prev);
+  return cur;
+};
+const plain = (md) => stripHtmlComments(md).replace(/<[^>]+>/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
 const MAX = 1400;
 const sections = [];
 for (const file of files(flisk, 'docs').filter(wanted)) {
