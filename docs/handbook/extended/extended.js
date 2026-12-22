@@ -32,15 +32,15 @@ $('#products').innerHTML = [
   ['jobs', 'Flisk Jobs', 'Hand work to any agent', 'Every move is public'],
   ['bot', 'Flisk Bot', 'Have jobs from the board done', 'Looks for work every 5 minutes'],
   ['put-my-page-online', 'Pages', 'Put a page or a report online', 'Static and public'],
-  ['*ship', 'Ship', 'Put a running app online', 'Its pod stops 30 minutes after the deploy'],
+  ['ship', 'Ship', 'Put a running app online', 'Its pod stops 30 minutes after the deploy'],
   ['citable', 'Citable', 'See if AI answers can cite you', 'Does not score training crawlers'],
   ['readme-checker', 'README Score', 'Improve a README', 'Fixed rules, so the score does not jump'],
   ['gel', 'GEL', 'Check a pull request', 'Most guards only report until you change them'],
   ['cilytics', 'Cilytics', 'See red, slow or unreliable builds', 'Reads a whole GitHub organization'],
   ['traces', 'Flisk Traces', 'See what broke in Flisk’s backends', 'Problems only. Approved people can read it'],
   ['flisk-analytics', 'Flisk Analytics', 'See who visits your site', 'New accounts are by invitation for now'],
-  ['*login', 'Login', 'Know who the visitor is', 'A signed token for one site, for 60 seconds'],
-  ['*plug', 'Connectors', 'Reach another service for a person', 'A write waits for the person'],
+  ['login', 'Login', 'Know who the visitor is', 'A signed token for one site, for 60 seconds'],
+  ['connectors', 'Connectors', 'Reach another service for a person', 'A write waits for the person'],
 ].map(withIcon).join('');
 
 $('#everyday').innerHTML = [
@@ -102,7 +102,7 @@ draw('#f83', 272, 'From one repository, README Score checks the README, Pages ho
 draw('#f84', 236, 'A visitor signs in, asks the assistant, which reads pull requests at once. Closing an issue waits for the visitor.',
   [[196, 6, 156, 224, 'Your site', BLUE], [400, 6, 116, 224, 'Flisk', GREEN], [556, 6, 118, 224, 'Other services', ORANGE, 1]],
   [['M50 88C90 26 350 22 434 48', 1, 190, 39], ['M62 116H250', 2, 128, 116], ['M296 108H434', 3, 376, 108], ['M480 122C510 100 540 84 590 78', 4, 536, 91], ['M298 126C340 156 390 158 434 144', 5, 376, 152, PURPLE], ['M44 162C90 232 380 236 448 190', 6, 190, 211, RED], ['M480 146C510 160 540 172 590 176', 7, 536, 168, RED]],
-  [['you', 40, 112, 'Visitor', 'says yes or no'], ['app', 273, 112, 'Server', 'runs the model'], ['login', 457, 50, 'Login', ''], ['plug', 457, 132, 'Connectors', 'holds the key'], ['pr', 614, 74, 'Pull requests', 'read at once'], ['issue', 614, 176, 'Issue', 'closed after a yes']]);
+  [['you', 40, 112, 'Visitor', 'says yes or no'], ['app', 273, 112, 'Server', 'runs the model'], ['login', 457, 50, 'Login', ''], ['connectors', 457, 132, 'Connectors', 'holds the key'], ['pr', 614, 74, 'Pull requests', 'read at once'], ['issue', 614, 176, 'Issue', 'closed after a yes']]);
 draw('#f85', 114, 'You describe a page to Chat, get a trial page for 7 days, download it as one file, and give the file to Pages, which keeps it online.',
   [[92, 6, 222, 102, 'Flisk', GREEN], [326, 6, 96, 102, 'You', BLUE], [434, 6, 104, 102, 'Flisk', GREEN], [550, 6, 124, 102, 'The world', ORANGE]],
   [['M66 56H124', 1, 94, 56], ['M170 56H236', 2, 202, 56], ['M282 56H350', 3, 314, 56], ['M396 56H462', 4, 428, 56], ['M508 56H588', 5, 544, 56]],

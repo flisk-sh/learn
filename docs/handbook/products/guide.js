@@ -1,7 +1,7 @@
 // Lays the entries of products.js out on pages: a chapter opens with a figure and a table, and entries fill the page and the next ones.
 const X = '<span class="x">EXPERIMENTAL</span>', all = CHAPTERS.flatMap((c) => c.items), by = Object.fromEntries(all.map((p) => [p.name, p]));
 const chip = (name) => { if (!by[name]) throw Error(`no product called ${name}`); return `<span>${cellIcon(by[name].icon)}${name}</span>`; };
-const pic = all.filter((p) => p.icon[0] !== '*').map((p) => p.icon);
+const pic = all.map((p) => p.icon);
 $('#tiles').innerHTML = Array.from({ length: 144 }, (_, i) => `<img src="${I(pic[(i * 7 + Math.floor(i / 12) * 5) % pic.length])}" alt="">`).join('');
 
 // A command may wrap between words, but not inside one: "--wait" stays whole.
@@ -37,6 +37,6 @@ CHAPTERS.forEach((c, i) => {
 const pageOf = (name) => [...document.querySelectorAll('.pg')].indexOf(document.querySelector(`.ent[data-name="${name}"]`).closest('.pg'));
 $('#index').innerHTML = `<table>${[...all].sort((a, b) => a.name.replace('Flisk ', '').localeCompare(b.name.replace('Flisk ', ''))).map((p) => `<tr><td class="i">${cellIcon(p.icon)}</td><td><a href="#p${pageOf(p.name)}"><b>${p.name}</b></a></td><td>${pageOf(p.name)}</td><td>${p.src.join(', ')}</td></tr>`).join('')}</table>`;
 
-// The names of the other clouds come from ../compare.js, which the handbooks use too. Platform waits until platform.flisk.si is live and has an entry.
+// The names of the other clouds come from ../compare.js, which the handbooks use too.
 $('#checked').textContent = FLISK_COMPARE.checked;
-$('#compare').innerHTML = FLISK_COMPARE.rows.filter((r) => r.id !== 'platform').map((r) => [r, by[r.name] || by[`Flisk ${r.name}`]]).map(([r, p]) => `<tr><td class="i">${cellIcon(p.icon)}</td><td><b>${p.name}</b></td>${[r.aws, r.google, r.vercel].map((v) => `<td>${v || 'None'}</td>`).join('')}</tr>`).join('');
+$('#compare').innerHTML = FLISK_COMPARE.rows.map((r) => [r, by[r.name] || by[`Flisk ${r.name}`]]).map(([r, p]) => `<tr><td class="i">${cellIcon(p.icon)}</td><td><b>${p.name}</b></td>${[r.aws, r.google, r.vercel].map((v) => `<td>${v || 'None'}</td>`).join('')}</tr>`).join('');

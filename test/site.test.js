@@ -1,5 +1,5 @@
 // The built site: every page and file of dist/, made in memory by scripts/build.mjs.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 import { items as guideEntries, mapProducts, problems } from '../docs/handbook/products/check.mjs';
 import { build } from '../scripts/build.mjs';
@@ -140,6 +140,21 @@ describe('files', () => {
     expect(guideEntries.length).toBeGreaterThanOrEqual(Object.keys(mapProducts()).length);
     expect(Buffer.from(files.get('flisk-product-guide.pdf')).toString('latin1')).toMatch(/\/Count 28\n/);
     expect(Buffer.from(files.get('flisk-product-guide-cover.png')).toString('latin1', 1, 4)).toBe('PNG');
+  });
+
+  test('every book uses the official product icons (ADR 8)', () => {
+    const icons = new Set(readdirSync(new URL('../web/assets/icons/', import.meta.url)).map((f) => f.replace('.svg', '')));
+    for (const f of ['handbook.html', 'extended/extended.js', 'products/figures.js']) {
+      const js = readFileSync(new URL(`../docs/handbook/${f}`, import.meta.url), 'utf8');
+      const code = f.endsWith('.html') ? js : `${readFileSync(new URL('../docs/handbook/shared/draw.js', import.meta.url), 'utf8')}\n${js}`;
+      const plain = new Set([...code.slice(code.indexOf('const G = {'), code.indexOf('const TINT')).matchAll(/^  (\w+): /gm)].map((m) => m[1]));
+      expect(plain.size).toBeGreaterThan(5);
+      expect([...plain].filter((k) => icons.has(k))).toEqual([]); // a plain drawing must not stand in for a product
+      const used = [...js.matchAll(/\['([\w*-]+)', -?\d+, -?\d+, '/g)].map((m) => m[1]);
+      expect(used.length).toBeGreaterThan(5);
+      expect(used.filter((k) => !plain.has(k) && !icons.has(k))).toEqual([]);
+    }
+    for (const p of ['ship', 'login', 'connectors']) expect(icons.has(p)).toBe(true);
   });
   test('the footer links all three books', () => {
     const footer = /<footer>.*<\/footer>/s.exec(pages.get('/'))[0];

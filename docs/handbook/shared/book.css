@@ -25,7 +25,7 @@ td.n{white-space:nowrap;text-align:center;font-weight:700}
 .ed{position:absolute;right:20mm;top:14mm;color:#c9cfcc;font-weight:600;font-size:11pt}
 .tiles{height:144mm;background:#d3d6d4;overflow:hidden;position:relative}
 #tiles{position:absolute;left:-60mm;right:-60mm;bottom:-22mm;display:grid;grid-template-columns:repeat(12,1fr);gap:4mm;transform:perspective(420mm) rotateX(38deg);transform-origin:50% 100%}
-#tiles img{width:100%;aspect-ratio:1;border-radius:22%;box-shadow:0 1.6mm 2.6mm #0006}
+#tiles img{box-sizing:border-box;width:100%;aspect-ratio:1;padding:9%;border-radius:27%;background:linear-gradient(#fff,#e9edf5);box-shadow:0 1.6mm 2.6mm #0006}
 .mapbox{background:#101014;padding:3mm;color:#ececf1}.mapbox .fm-ps,.mapbox .fm-pc{display:none}
 .toc .part{font:700 11pt Arial,Helvetica,sans-serif;color:#137a3a;margin:6.5mm 0 1mm}
 .toc a.c{display:flex;align-items:baseline;gap:2mm;font-weight:700;font-size:11pt;margin-top:2.6mm}.toc a.c::after{content:'';order:1;flex:1;border-bottom:1pt dotted #777}.toc a.c b{order:2}
