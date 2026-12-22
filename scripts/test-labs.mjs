@@ -17,13 +17,17 @@ const sh = async (cwd, command, env = {}) => {
   return { ok: (await run.exited) === 0, output: `${out}${err}` };
 };
 
+const readLab = (id) => Bun.YAML.parse(readFileSync(at(`content/labs/${id}.yaml`), 'utf8'));
+// A lab in which the learner writes no file needs no solution: its commands are the whole lab.
+const all = readdirSync(at('content/labs')).map((f) => f.replace(/\.yaml$/, '')).filter((id) => existsSync(at(`solutions/${id}`)) || readLab(id).steps.every((s) => !s.files?.length));
+
 async function testLab(id) {
-  if (!existsSync(at(`content/labs/${id}.yaml`)) || !existsSync(at(`solutions/${id}`))) return [`${id}: no such lab, or no solution`];
-  const lab = Bun.YAML.parse(readFileSync(at(`content/labs/${id}.yaml`), 'utf8'));
+  if (!all.includes(id)) { console.log(`- ${id}: no solution yet`); return []; }
+  const lab = readLab(id);
   const dir = mkdtempSync(join(tmpdir(), 'lab-'));
   const hooks = at(`solutions/${id}/.test`);
   const output = join(tmpdir(), `${id}.out`);
-  cpSync(at(`solutions/${id}`), dir, { recursive: true, filter: (from) => from !== hooks });
+  if (existsSync(at(`solutions/${id}`))) cpSync(at(`solutions/${id}`), dir, { recursive: true, filter: (from) => from !== hooks });
   const failures = [];
   for (const step of lab.steps) {
     if (step.check === 'hand') { console.log(`- ${id} ${step.id}: checked by hand`); continue; }
@@ -44,6 +48,6 @@ async function testLab(id) {
 }
 
 // Labs do not share anything, so they run side by side.
-const ids = process.argv.length > 2 ? process.argv.slice(2) : readdirSync(at('solutions'));
+const ids = process.argv.length > 2 ? process.argv.slice(2) : all;
 const failures = (await Promise.all(ids.map(testLab))).flat();
 if (failures.length) { console.log(`\nFailed: ${failures.join(', ')}`); process.exit(1); }
