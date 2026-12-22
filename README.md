@@ -10,7 +10,7 @@ One place to learn Flisk and AI engineering, in three steps:
 
 [Ask](https://learn.flisk.si/ask) answers a question from the Flisk docs and names the pages.
 
-Why it is built this way: [docs/adr](docs/adr).
+Why it is built this way: [docs/adr](docs/adr). What comes next: [docs/plan.md](docs/plan.md).
 
 ## Run it
 
