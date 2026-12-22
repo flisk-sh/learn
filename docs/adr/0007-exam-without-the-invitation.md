@@ -24,7 +24,7 @@ The lessons for weak areas come after step 3, when real results show which areas
 
 In a Cloudflare D1 database that belongs to the Learn Worker, on the free plan. The rules of ADR 3 (3 days between attempts, valid for 12 months) need a record per person, and a cookie could be deleted to get round them.
 
-- One row per attempt: GitHub login, date, exam version, score per area. No answers and no email address.
+- One row per attempt: GitHub id (the number, because a name can pass to someone else), GitHub login, date, exam version, score per area. No answers and no email address.
 - A person can see and delete their rows. `PRIVACY.md` says so before the exam opens. Deleting a pass removes the badge. The date of the last attempt stays for 3 days, so deleting does not allow an early retake.
 - If the database does not answer, the exam says it is closed. The lessons, labs and practice exam do not use it.
 
