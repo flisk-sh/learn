@@ -4,6 +4,7 @@ minutes: 6
 icons: [chat, flisk-cli]
 sources:
   - [Connectors, https://github.com/flisk-sh/connectors#readme]
+  - [Outside agents, https://github.com/flisk-sh/connectors/blob/main/docs/adr/0128-outside-agents-sign-in.md]
   - [Writes need approval, https://github.com/flisk-sh/connectors/blob/main/docs/adr/0005-write-and-spend-need-approval.md]
 ---
 Login says **who you are**. Connectors lets a Flisk app **do something for you** in another service, such as reading a pull request.
@@ -16,6 +17,12 @@ The app never sees your key for that service. It asks the connectors gateway, an
 - A **write** waits. The gateway makes a pending action, and you say yes or no. It expires after 10 minutes.
 
 The model that asked for the action **cannot approve it**. This matters because a model reads text from web pages and messages, and that text can try to trick it. A person has to agree before anything changes.
+
+So a program that runs with nobody watching can read, but not write. That is on purpose.
+
+## Agents that use your connections
+
+Your [Flisk Account](https://account.flisk.si) page lists the agents that you let in, each with its own **Disconnect** button. Signing out of a site does not stop them: it ends only your own visit.
 
 ## What works today
 

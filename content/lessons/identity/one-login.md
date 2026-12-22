@@ -9,7 +9,7 @@ A Flisk site has no GitHub app and no password list of its own. It sends the vis
 
 1. The site sends the visitor to `login.flisk.si/start` with the address to come back to.
 2. The visitor signs in with GitHub.
-3. Login sends them back with a **signed token**: who they are, and which site it is for.
+3. Login sends them back with a **signed token** in the address of your page: who they are, and which site it is for. There is no code that your server has to exchange.
 4. The site checks the signature with Login's **public** key.
 
 ## Why this is safe
@@ -19,6 +19,16 @@ A Flisk site has no GitHub app and no password list of its own. It sends the vis
 - **It is made for one site.** A token for Chat is refused by Learn.
 
 After that, the site keeps its own session, so the visitor does not sign in on every page.
+
+## What the token tells you, and what it does not
+
+It holds the GitHub name and the GitHub **id number**. Store the number: a person can change the name, and someone else can take it.
+
+It holds no email address. If your site needs one, ask the person.
+
+Your site may suggest an account with `login_hint`. That is only a suggestion to GitHub. Who signed in is what the token says.
+
+Signing in gives your site no access to GitHub. For that, see [the next lesson](/courses/identity/connectors).
 
 ## A common mistake
 
