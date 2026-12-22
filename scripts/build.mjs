@@ -63,7 +63,8 @@ ${courses.map((c) => `- [${c.title}](${site.SITE}/courses/${c.id}): ${c.text}`).
 
 - [Labs](${site.SITE}/labs): hands-on work, checked by a command
 - [Practice exam](${site.SITE}/exam): every answer is explained
-- [Flisk Foundations](${site.SITE}/certification): what the exam covers. The real exam is not open yet.
+- [Flisk Foundations](${site.SITE}/certification): what the exam covers
+- [Take the exam](${site.SITE}/exam/foundations): 40 questions, 60 minutes, with a GitHub sign-in
 - [Ask the docs](${site.SITE}/ask)
 `;
 const SECURITY_TXT = `Contact: https://github.com/flisk-sh/learn/security/advisories/new
@@ -85,7 +86,7 @@ export function build() {
   const exam = JSON.parse(text('content/exam/foundations-practice-1.json'));
   const pages = new Map([
     ['/', site.home({ tracks, courses, lessonCount: courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items)).filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
-    ['/privacy', site.privacyPage(markdown(text('PRIVACY.md')))], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/ask', site.askPage()],
+    ['/privacy', site.privacyPage(markdown(text('PRIVACY.md')))], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage()], ['/ask', site.askPage()],
   ]);
   for (const c of courses) {
     pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track)));

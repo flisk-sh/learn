@@ -96,3 +96,37 @@ test('a computer that stopped on its own is let go, and a new one opens and take
   await expect(panel.getByText('interviews/anna.md (saved)')).toBeVisible();
   expect(saved).toEqual([{ computer: 'upstash_new', lab: '50-discovery', path: 'interviews/anna.md', content: '20 claims a day' }]);
 });
+
+test('the real exam: a closed page loses nothing, and the result can be deleted', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
+  await page.goto('/exam/foundations');
+  await expect(page.getByRole('link', { name: 'Sign in with GitHub to start' })).toBeVisible();
+  await page.goto('http://localhost:8897/exam/foundations');
+  page.on('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Start the exam' }).click();
+  for (let i = 1; i <= 40; i += 1) {
+    await expect(page.getByText(`Question ${i} of 40`)).toBeVisible();
+    // The local run has made-up questions whose right options say so.
+    for (const box of await page.locator('label.opt', { hasText: 'right' }).all()) await box.locator('input').check();
+    if (i === 20) {
+      await page.reload();
+      await expect(page.getByText('Question 20 of 40')).toBeVisible();
+      await expect(page.locator('label.opt input:checked').first()).toBeVisible();
+    }
+    await page.getByRole('button', { name: i < 40 ? 'Next' : 'Review and send' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'You answered every question' })).toBeVisible();
+  // No connection: the answers stay, and can be sent again.
+  await page.route('**/api/exam/finish', (r) => r.abort());
+  await page.getByRole('button', { name: 'Send my answers' }).click();
+  await expect(page.getByRole('heading', { name: 'Your answers are not sent yet' })).toBeVisible();
+  await page.unroute('**/api/exam/finish');
+  await page.getByRole('button', { name: 'Send again' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'You passed' })).toBeVisible();
+  await expect(page.getByText('40 of 40 right')).toBeVisible();
+  await page.getByRole('button', { name: 'See all my results' }).click();
+  await expect(page.getByText(/You can start your next exam on/)).toBeVisible();
+  await page.getByRole('button', { name: 'Delete my results' }).click();
+  await expect(page.getByText('Your results are deleted.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start the exam' })).toHaveCount(0);
+});

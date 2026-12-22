@@ -147,13 +147,24 @@ ${lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id)
 // ---- exam
 export const certPage = (exam) => layout({
   path: '/certification', nav: '/certification', title: 'Flisk Foundations exam | Flisk Learn', description: 'What the Flisk Foundations exam covers, and a practice exam you can take now.',
-  body: `<div class="hero"><div class="w"><div><div class="k">Certification</div><h1>${esc(exam.exam)}</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><div class="go"><a class="b p" href="/exam">Take the practice exam</a></div><div class="tags"><span>40 questions</span><span>60 minutes</span><span>Pass at 70%</span><span>Free</span></div></div><div class="sign"><h3>The real exam is not open yet</h3><p style="margin:8px 0 0">The practice exam is ready now. It shows your weak areas and the course for each one.</p></div></div></div>
+  body: `<div class="hero"><div class="w"><div><div class="k">Certification</div><h1>${esc(exam.exam)}</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><div class="go"><a class="b p" href="/exam/foundations">Take the exam</a><a class="b white" href="/exam">Practise first</a></div><div class="tags"><span>40 questions</span><span>60 minutes</span><span>Pass at 70%</span><span>Free</span></div></div><div class="sign"><h3>Practise first</h3><p style="margin:8px 0 0">The practice exam needs no sign-in. It shows your weak areas and the course for each one.</p></div></div></div>
 <section class="s"><div class="w slim"><h2>What is in it</h2><div class="c">${exam.domains.map((d) => `<div class="row"><a href="/courses/${d.id}"><b>${esc(d.title)}</b></a><span>${d.weight}%</span></div><div class="bar"><i style="width:${Math.round(d.weight / 30 * 100)}%"></i></div>`).join('')}</div></div></section>`,
 });
 
 export const examPage = (exam) => layout({
   path: '/exam', nav: '/certification', title: 'Practice exam 1 | Flisk Learn', description: `${exam.questions.length} practice questions on the Flisk ecosystem. Every answer is explained.`,
   body: `<section class="s"><div class="w slim" data-exam><h1>Practice exam 1</h1><p>${exam.questions.length} questions across five areas. No sign-in, and your answers stay in this browser.</p><noscript><p><b>The practice exam needs JavaScript.</b></p></noscript><div class="grid" style="margin:24px 0"><article class="c"><h3>Review</h3><p>See why after each answer. No clock.</p><button class="p" data-mode="review">Start review</button></article><article class="c"><h3>Timed</h3><p>30 minutes. Answers are explained at the end.</p><button data-mode="timed">Start timed</button></article></div><h3>Or one area, in review mode</h3><div class="tabs" style="margin-top:12px">${exam.domains.map((d) => `<button class="sm" data-mode="${d.id}">${esc(d.title)}</button>`).join('')}</div></div></section>`,
+});
+
+const RULE_LIST = [
+  ['40 questions in 60 minutes', 'The clock keeps running when you close the page. Your answers stay in this browser until you send them.'],
+  ['Pass with 28 right answers', 'That is 70%. A question with two right answers counts only when you choose both. A wrong answer costs nothing.'],
+  ['Open book', 'You may read the docs. Nobody watches, and your result says so.'],
+  ['One try every 3 days', 'The 3 days start when you press Start. The next exam has other questions.'],
+];
+export const realExamPage = () => layout({
+  path: '/exam/foundations', nav: '/certification', title: 'Take the Flisk Foundations exam | Flisk Learn', description: 'The Flisk Foundations exam: 40 questions, 60 minutes, pass at 70%. Free, with a GitHub sign-in.',
+  body: `<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="/privacy">Privacy</a></p></div></section>`,
 });
 
 // ---- ask

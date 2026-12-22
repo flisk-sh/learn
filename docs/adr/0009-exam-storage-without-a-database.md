@@ -11,14 +11,14 @@ ADR 7 puts the attempts in a new Cloudflare D1 database. The free plan allows 10
 ### 1. Attempts: one Durable Object for each person
 
 - It is found by the GitHub number, so a new name changes nothing.
-- It holds what ADR 7 lists: GitHub login, date, exam version, score per area. While an exam is open, it also holds which questions the person got and when the exam started. That part is deleted when the exam is graded.
+- It holds what ADR 7 lists: GitHub login, date, exam version, score per area. While an exam is open, it also holds which questions the person got and when the exam started. That part is deleted when the exam is graded. The ids of the questions stay, so that the next exam has others.
 - It answers one request at a time and always with the newest value. So nobody can start two exams at once or get round the 3 days.
 - A person can see and delete their rows, as in ADR 7. `PRIVACY.md` says so before the exam opens.
 
 ### 2. Questions: Workers KV, written by the private repository
 
 - A workflow in the private repository checks the questions and writes the approved ones to KV as one value. Learn can only be deployed from its public repository, so it never needs access to the private one.
-- KV can return the old questions for a short while after a change. That does no harm: an exam names the version of the questions that it started with, and the last version is kept too.
+- KV can return the old questions for a short while after a change. That does no harm: an exam that has started keeps its own copy of its questions.
 - The right answers stay in the Worker. The browser gets the questions and options in a random order, and after the exam only the score for each area.
 
 ### 3. When something does not answer

@@ -82,8 +82,9 @@ describe('pages', () => {
       expect(html).toContain('You pass when:');
     }
   });
-  test('the real exam is not offered as open', () => {
-    expect(pages.get('/certification')).toContain('The real exam is not open yet');
+  test('the real exam and the practice exam are both one press away', () => {
+    expect(pages.get('/certification')).toContain('href="/exam/foundations"');
+    expect(pages.get('/certification')).toContain('href="/exam"');
   });
   test('the exam page has a file with every question', () => {
     expect(JSON.parse(text('exam.json')).questions).toHaveLength(exam.questions.length);

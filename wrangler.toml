@@ -30,6 +30,19 @@ LEARN_AI_PER_DAY = "60"
 binding = "INFERENCE"
 service = "flisk-inference"
 
+# The exam (ADR 9). Each person's attempts are in one Durable Object; the questions are written to KV by flisk-sh/learn-exam.
+[[durable_objects.bindings]]
+name = "EXAM"
+class_name = "ExamRecord"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ExamRecord"]
+
+[[kv_namespaces]]
+binding = "EXAM_QUESTIONS"
+id = "1fc8e8c2360e48c2af6d74611c82ee16"
+
 # Secrets (wrangler secret put <NAME>):
 #   SESSION_SECRET                          any long random string; signs this site's session cookie
 #   FS1_KEY_<time>                          signs learn's calls to Fleet; set and replaced by flisk-sh/secrets, never by hand

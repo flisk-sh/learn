@@ -5,6 +5,7 @@
 import { handle } from '../src/index.js';
 import { nameCookie } from '../src/name-cookie.js';
 import { build } from './build.mjs';
+import { memoryExam } from './memory-exam.mjs';
 
 const PORT = Number(process.env.PORT) || 8894;
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -60,7 +61,9 @@ const fetchImpl = async (url, init = {}) => {
 const counts = new Map();
 const cache = { match: async (req) => (counts.has(req.url) ? new Response(counts.get(req.url)) : undefined), put: async (req, res) => { counts.set(req.url, await res.text()); } };
 
+const { EXAM, EXAM_QUESTIONS } = memoryExam(); // made-up questions: the right options say so
 const env = {
+  EXAM, EXAM_QUESTIONS,
   PUBLIC_ORIGIN: `http://localhost:${PORT}`,
   FLEET_URL: 'http://fleet.local',
   [`FS1_KEY_${'0'.repeat(12)}`]: Buffer.from(await crypto.subtle.exportKey('pkcs8', (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])).privateKey)).toString('base64url'), // throwaway key; the pretend Fleet does not check it
