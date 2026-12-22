@@ -16,7 +16,7 @@ docs:
 steps:
   - id: gate
     task: Route every tool call through one function that knows who is calling, which tool and with what
-    cmd: uv run pytest tests/test_gateway.py -q
+    cmd: uv run --with pytest --with pyyaml python -m pytest tests/test_gateway.py -q
     expect: A test passes showing that no tool can be reached without going through the gateway.
     files:
       - gateway.py
@@ -24,14 +24,14 @@ steps:
   - id: rules
     task: "Write three rules: support staff cannot pay, refunds over 100 need a person, everyone can look up a parcel"
     explain: Rules in a file can be read and signed off by someone who does not read code. Larger teams use a policy language such as Cedar for the same job.
-    cmd: uv run pytest tests/test_policy.py -q
+    cmd: uv run --with pytest --with pyyaml python -m pytest tests/test_policy.py -q
     expect: Tests pass for one allow, one deny and one needs-approval case.
     files:
       - policy.yaml
       - tests/test_policy.py
   - id: default
     task: Call a tool that no rule mentions
-    cmd: uv run pytest tests/test_policy.py -q -k unknown
+    cmd: uv run --with pytest --with pyyaml python -m pytest tests/test_policy.py -q -k unknown
     expect: It is denied. Anything not allowed by a rule is refused.
     files:
       - tests/test_policy.py
