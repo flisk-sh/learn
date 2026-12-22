@@ -22,11 +22,11 @@ steps:
     files: []
   - id: speed
     task: Time both on one prompt
-    cmd: M=${LAB_MODEL:-llama3.2:3b}-instruct; ollama run $M-q4_K_M --verbose "Write a haiku about parcels"; ollama stop $M-q4_K_M; ollama run $M-q8_0 --verbose "Write a haiku about parcels"
-    expect: After each answer, a block of timings with an eval rate in tokens per second. Note the two rates. The stop between the runs frees the first model; a small machine cannot hold both.
+    cmd: M=${LAB_MODEL:-llama3.2:3b}-instruct; ollama run $M-q4_K_M --verbose "Write a haiku about parcels"; ollama ps; ollama stop $M-q4_K_M; ollama run $M-q8_0 --verbose "Write a haiku about parcels"
+    expect: After each answer, a block of timings with an eval rate in tokens per second. Note the two rates, and the memory of the first model from the list between them. The stop between the runs frees the first model; a small machine cannot hold both.
     files: []
   - id: memory
-    task: See what is loaded and how much memory it takes
+    task: See how much memory the second model takes
     cmd: ollama ps
     expect: The loaded model with its size in memory and whether it runs on the GPU.
     files: []

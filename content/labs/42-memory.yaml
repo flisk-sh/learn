@@ -23,6 +23,7 @@ steps:
     files: []
   - id: tools
     task: "Write assistant.py: your harness with two more tools, remember(fact) and recall(question)"
+    explain: "A small model may forget to call recall. Let the program call it once with the message, and put the result in the system prompt."
     cmd: ollama pull nomic-embed-text && uv run --with openai --with qdrant-client --with requests assistant.py --customer ana "Remember that I prefer deliveries after 6pm"
     expect: It confirms the fact was stored, and the collections list now has one entry.
     files:
