@@ -47,7 +47,9 @@ async function testLab(id) {
   return failures;
 }
 
-// Labs do not share anything, so they run side by side.
+// Labs run side by side, after the ones that install something for the whole computer: those change a program while others use it.
 const ids = process.argv.length > 2 ? process.argv.slice(2) : all;
-const failures = (await Promise.all(ids.map(testLab))).flat();
+const installs = (id) => all.includes(id) && readLab(id).steps.some((s) => s.cmd.includes('npm install -g'));
+const failures = [];
+for (const group of [ids.filter(installs), ids.filter((id) => !installs(id))]) failures.push(...(await Promise.all(group.map(testLab))).flat());
 if (failures.length) { console.log(`\nFailed: ${failures.join(', ')}`); process.exit(1); }
