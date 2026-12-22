@@ -272,7 +272,7 @@ void (async () => {
       }
       return out;
     };
-    const WHY = { off: 'Written answers are off right now.', budget: "Today's written answers are used up.", down: 'The model did not answer.', none: 'The model found no full answer.' };
+    const WHY = { off: 'Written answers are off right now.', budget: "Today's written answers are used up.", down: 'The model did not answer.', key: 'The model did not answer.', none: 'The model found no full answer.' };
     const show = (box, data) => {
       box.replaceChildren();
       if (data.error) { box.append(el('p', '', data.error)); return; }

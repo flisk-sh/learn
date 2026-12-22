@@ -189,6 +189,13 @@ describe('POST /api/ask', () => {
     const none = await post('/api/ask', { question }, { env: modelEnv, fetchImpl: model('NOT COVERED') });
     expect(none.body.why).toBe('none');
   });
+  test('a refused key and a used-up allowance are told apart from a model that is down', async () => {
+    const why = async (status) => (await post('/api/ask', { question }, { env: modelEnv, fetchImpl: model('', status) })).body.why;
+    expect(await why(401)).toBe('key');
+    expect(await why(403)).toBe('key');
+    expect(await why(429)).toBe('budget');
+    expect(await why(500)).toBe('down');
+  });
   test('past the day budget the answer is the passages, and the model is not called', async () => {
     const cache = memoryCache();
     let calls = 0;

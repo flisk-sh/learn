@@ -63,15 +63,18 @@ def log(message, tokens=0):
 def run_tool(tools, name, arguments, confirm):
     """Every mistake and every refusal goes back to the model as text."""
     try:
-        function, _, _, needs_a_person = tools[name]
-        if needs_a_person and not confirm(f"Run {name}({arguments})?"):
+        function, _, known, needs_a_person = tools[name]
+        # Models invent extra arguments. Only the ones that the tool has get through.
+        chosen = {key: value for key, value in json.loads(arguments or "{}").items() if key in known}
+        if needs_a_person and not confirm(f"Run {name}({json.dumps(chosen)})?"):
             return "refused: the user said no"
-        return str(function(**json.loads(arguments or "{}")))
+        return str(function(**chosen))
     except Exception as error:
         return f"error: {type(error).__name__}: {error}"
 
 
-def run(task, tools=None, confirm=yes, max_turns=8, max_tokens=20_000, system=None):
+def run(task, tools=None, confirm=yes, max_turns=8, max_tokens=20_000, system=None, meter=None):
+    """Give a dict as meter to get the tokens and the cost of the run in it."""
     tools = tools or TOOLS
     client = OpenAI(base_url=os.environ.get("BASE_URL", "https://openrouter.ai/api/v1"), api_key=os.environ["OPENROUTER_API_KEY"])
     messages = [{"role": "system", "content": system or Path("SYSTEM.md").read_text()}, {"role": "user", "content": task}]
@@ -81,6 +84,9 @@ def run(task, tools=None, confirm=yes, max_turns=8, max_tokens=20_000, system=No
     for _ in range(max_turns):
         reply = client.chat.completions.create(model=os.environ["MODEL"], messages=messages, tools=schemas(tools))
         spent += reply.usage.total_tokens
+        if meter is not None:
+            meter["tokens"] = spent
+            meter["cost"] = meter.get("cost", 0) + (getattr(reply.usage, "cost", None) or 0)
         message = reply.choices[0].message.model_dump(exclude_none=True)
         messages.append(message)
         log(message, reply.usage.total_tokens)
