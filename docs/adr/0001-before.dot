@@ -1,0 +1,11 @@
+digraph before { graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.75, ranksep=1.3, fontname="Helvetica", fontsize=20, labelloc=t]; node [shape=box, style="rounded,filled", fillcolor="#f4f6f4", color="#9aa79f", fontname="Helvetica", fontsize=14, margin="0.18,0.12"]; edge [fontname="Helvetica", fontsize=12, color="#55625a"]; label="Before: two sites, one set of labs, copied by hand";
+ L [label="A learner", shape=ellipse, fillcolor="white"];
+ P [label=<<b>practice.flisk.si</b><br/>"Practice &amp; Learn AI"<br/>29 labs, static pages<br/>repo: flisk-labs>];
+ N [label=<<b>learn.flisk.si</b><br/>"Flisk Learn"<br/>Learn · Practice · Exam<br/>repo: learn, a Worker>];
+ D [label=<<b>Flisk 101</b><br/>13 lessons in the CLI docs>];
+ X [label="Exam tab:\nnot built", style="rounded,dashed", color="#b3261e", fontcolor="#b3261e"];
+ K [label="Computer (Fleet)"]; M [label="Model (Inference)"];
+ L -> P; L -> N; L -> D;
+ P -> N [label=<<table border="0" cellborder="0"><tr><td width="165"></td><td align="left">same 29 labs,<br align="left"/>copied by a script<br align="left"/>that no longer runs<br align="left"/></td></tr></table>>, color="#b3261e", fontcolor="#b3261e", penwidth=2, constraint=false];
+ P -> K [label="learner pastes\na fleet key"]; N -> K [label="signed in"]; N -> M; N -> X [style=dashed, color="#b3261e"];
+ {rank=same; P; N; D} }

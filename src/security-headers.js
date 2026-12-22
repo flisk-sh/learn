@@ -13,6 +13,9 @@ const DEFAULTS = {
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
 };
 
+// The same headers for the static pages, written to dist/_headers.
+export const SECURITY_HEADERS = { ...DEFAULTS, 'content-security-policy': DEFAULT_CSP };
+
 export function withSecurityHeaders(response, { permissionsPolicy } = {}) {
   // A WebSocket upgrade carries the socket on the Response itself; leave it untouched.
   if (response.status === 101 || response.webSocket) return response;
