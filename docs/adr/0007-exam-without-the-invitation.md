@@ -22,7 +22,7 @@ The lessons for weak areas come after step 3, when real results show which areas
 
 ### 2. Where attempts are kept
 
-[ADR 9](0009-exam-storage-without-a-database.md) proposes another place.
+[ADR 9](0009-exam-storage-without-a-database.md) replaces this section: a Durable Object and Workers KV.
 
 In a Cloudflare D1 database that belongs to the Learn Worker, on the free plan. The rules of ADR 3 (3 days between attempts, valid for 12 months) need a record per person, and a cookie could be deleted to get round them.
 

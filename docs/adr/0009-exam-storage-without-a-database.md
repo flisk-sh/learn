@@ -1,6 +1,6 @@
 # 0009. The exam keeps its attempts without a new database
 
-Status: Proposed (2026-12-23). Replaces section 2 of [0007](0007-exam-without-the-invitation.md), and how the questions reach the Worker in [0003](0003-flisk-certification.md). The rest of both stays.
+Status: Accepted (2026-12-23). Replaces section 2 of [0007](0007-exam-without-the-invitation.md), and how the questions reach the Worker in [0003](0003-flisk-certification.md). The rest of both stays.
 
 ## In short
 
