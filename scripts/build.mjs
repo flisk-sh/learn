@@ -85,7 +85,7 @@ export function build() {
   const exam = JSON.parse(text('content/exam/foundations-practice-1.json'));
   const pages = new Map([
     ['/', site.home({ tracks, courses, lessonCount: courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items)).filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
-    ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/ask', site.askPage()],
+    ['/privacy', site.privacyPage(markdown(text('PRIVACY.md')))], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/ask', site.askPage()],
   ]);
   for (const c of courses) {
     pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track)));
