@@ -7,7 +7,7 @@ mode: guide
 goal: Record every model call and tool call of a run so you can see where the time and money went.
 build: A local tracing dashboard showing one run of your harness, step by step, with cost.
 needs:
-  - Docker
+  - Docker, so use your own computer. A Fleet computer does not have it
   - Python 3.11 or newer and uv
   - Lab 30 done
 docs:

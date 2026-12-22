@@ -8,7 +8,7 @@ goal: Build a claim flow that saves its place after every step, pauses for a hum
 build: "claim_flow.py: intake, decide, approve, pay, with its state in Postgres."
 needs:
   - Python 3.11 or newer and uv
-  - Docker
+  - Docker, so use your own computer. A Fleet computer does not have it
   - An OpenRouter key (free models are enough)
   - The learn-pg container from lab 20
 docs:

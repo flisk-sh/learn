@@ -9,7 +9,7 @@ build: "search.py: finds the right sentence even when it shares no words with th
 needs:
   - Python 3.11 or newer and uv
   - Ollama
-  - Docker
+  - Docker, so use your own computer. A Fleet computer does not have it
 docs:
   - label: Ollama docs
     url: https://docs.ollama.com
