@@ -24,9 +24,9 @@ courses:
       - title: Build something
         items: [101/03-add-an-api, 101/04-add-a-website, lab:03-backend, 101/05-preview-then-start, 101/06-see-it-run]
       - title: Change it and keep it healthy
-        items: [101/07-change-code-see-it-live, 101/08-logs-restart-dashboard, 101/09-generated-files-and-drift, 101/10-change-a-service-json]
+        items: [101/07-change-code-see-it-live, 101/08-logs-restart-dashboard, 101/09-generated-files-and-drift, 101/10-change-a-service-json, run/read-what-flisk-says]
       - title: Go further
-        items: [101/11-more-kinds-of-service, 101/12-work-with-an-ai-agent, 101/13-stop-clean-up-next]
+        items: [run/without-docker-and-env, 101/11-more-kinds-of-service, 101/12-work-with-an-ai-agent, 101/13-stop-clean-up-next]
   - id: agents
     track: ecosystem
     area: agents
@@ -38,7 +38,7 @@ courses:
     before: Nothing to install. A GitHub account if you want to try Fleet.
     chapters:
       - title: Put an agent to work
-        items: [agents/pick-where-it-runs, agents/a-computer-from-fleet, agents/models-and-jobs]
+        items: [agents/pick-where-it-runs, agents/a-computer-from-fleet, agents/keys-and-pod-ids, agents/models-and-jobs]
   - id: publish
     track: ecosystem
     area: publish
@@ -50,7 +50,7 @@ courses:
     before: Node.js, and the GitHub CLI if you want to publish an HTML page.
     chapters:
       - title: From your computer to other people
-        items: [publish/pages-or-ship, publish/share-privately, publish/can-ai-cite-you]
+        items: [publish/pages-or-ship, publish/share-privately, publish/can-ai-cite-you, publish/let-a-workflow-do-it]
   - id: change
     track: ecosystem
     area: change
@@ -62,7 +62,7 @@ courses:
     before: You have opened a pull request before.
     chapters:
       - title: Before, during and after a merge
-        items: [change/checks-before-a-merge, change/merging-is-releasing, change/when-something-breaks]
+        items: [change/checks-before-a-merge, change/what-a-green-check-means, change/merging-is-releasing, change/when-something-breaks]
   - id: identity
     track: ecosystem
     area: identity

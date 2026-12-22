@@ -14,7 +14,7 @@ Every guard has a level:
 - **report** shows the finding. The pull request can still merge.
 - **block** fails the check until the finding is fixed.
 
-Most guards start in `report`. A few block with no settings, such as `secret-scan`. A repository sets its own levels in `docs/gel.json`.
+Most guards start in `report`. A few block with no settings, such as `secret-scan`. A repository sets its own levels in `docs/gel.json`. One setting there surprises people: see [the next lesson](/courses/change/what-a-green-check-means).
 
 A finding in `report` is still worth reading. It is often the first sign of a guard that will block later.
 
