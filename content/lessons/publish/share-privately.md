@@ -15,6 +15,12 @@ npx -y @flisk-sh/pages share interview.html --send --to alice --to bob
 
 This writes one file for each person. Each file is encrypted and opens itself in a browser with a passphrase. Nothing is uploaded to pages.flisk.si, GitHub or any other server.
 
+The passphrase is shown once and saved nowhere. If somebody loses it, make a new file. The file alone tells a thief very little: it holds no names, and its size is only roughly the size of the page.
+
+## Without --send it is not private
+
+`pages share` without `--send` publishes a **locked** page. The text is encrypted, but it sits on a public git branch, where anyone can get the encrypted page and see its size. The key is in the link. A leaked link opens the page for ever, and you cannot take it back. Use it for convenience, never for something sensitive.
+
 ## Two rules
 
 1. Send the file and the passphrase by **different channels**, for example the file by email and the passphrase by phone.

@@ -11,7 +11,9 @@ Many Flisk sites are Cloudflare Workers that share one deploy workflow. There, a
 1. The tests run. If they fail, nothing is deployed.
 2. New database migrations are applied.
 3. The Worker is deployed.
-4. The live address is checked. If it is broken, the old version comes back.
+4. The live address is checked. If it worked before and is broken now, the old version comes back.
+
+The run stays **red** after that, although the site works again. Your change is not live, and red is how GitHub tells you.
 
 ## Why a database change may only add
 

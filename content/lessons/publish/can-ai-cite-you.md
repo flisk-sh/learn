@@ -25,7 +25,9 @@ You get a score out of 100 and a fix for each problem.
 
 Training crawlers, such as `GPTBot`, are listed but not scored. Blocking them is your choice, and it does not lower the result.
 
-Citable uses rules and never calls a model.
+Citable uses rules and never calls a model. It does not write the fix for you either: its buttons hand the list to your own assistant, such as ChatGPT or Claude.
+
+A link to a report holds only the address of the page. The report itself is kept for about an hour. After that, the same link makes a new check. Save a result that you want to keep.
 
 ## Try it
 

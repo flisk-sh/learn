@@ -18,6 +18,10 @@ Three products look at what happens after a change. Each answers a different que
 
 It keeps errors, wrong routes, slow calls and reached limits. When all is well it records nothing, so an empty list is good news.
 
+## How Cilytics counts
+
+The **pass rate** compares passed runs with failed ones. Cancelled and skipped runs are left out, because they say nothing about the code. So a workflow that is often cancelled can still show 100%.
+
 ## A limit to design around
 
 Flisk's Workers share **100,000 free requests a day**. When they are used up, those sites answer with error 429 until 00:00 UTC.

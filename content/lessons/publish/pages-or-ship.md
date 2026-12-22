@@ -20,6 +20,13 @@ Ask one question: **does something have to keep running?**
 
 That last line surprises people. Ship shows an app to someone; it is not where you keep one running for customers.
 
+The time counts from the deploy, not from the last visitor.
+
+## Secrets and names on Ship
+
+- **A secret reaches the app at deploy.** Save it in the project's Secrets tab, then deploy again. The running app keeps the old value until then. Ship never shows a value again, not even to you.
+- **A project can have a short name**, such as `my-app.flisk.sh`. When you change it, the old name sends visitors to the new one for 30 days and then stops. Update your links before that.
+
 ## Put a page online
 
 ```bash
