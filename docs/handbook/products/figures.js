@@ -3,7 +3,7 @@ const FIGURES = [
   (id) => draw(id, 230, 'You open Search. A place opens in Maps. Both pass a harder question to Chat. Translate, Library and Videos can also be search engines in your browser.',
     [[150, 6, 350, 122, 'One question', GREEN], [150, 138, 350, 80, 'Also from the address bar', BLUE, 1]],
     [['M66 60H194', 1, 122, 60], ['M242 60H330', 2, 286, 60], ['M377 60H562', 3, 470, 60], ['M44 108V180H194', 4, 110, 180]],
-    [['you', 42, 60, 'You', 'in a browser'], ['search', 218, 60, 'Search', 'pages and places'], ['maps', 353, 60, 'Maps', 'the way there'], ['chat', 588, 60, 'Chat', 'harder questions'], ['translate', 218, 178, 'Translate', ''], ['library', 324, 178, 'Library', ''], ['videos', 430, 178, 'Videos', ''], ['browser', 588, 178, 'Browser', 'reads for an agent']]),
+    [['you', 42, 60, 'You', 'in a browser'], ['search', 218, 60, 'Search', 'pages and places'], ['maps', 353, 60, 'Maps', 'the way there'], ['chat', 588, 60, 'Chat', 'harder questions'], ['translate', 218, 178, 'Translate', ''], ['library', 324, 178, 'Library', ''], ['videos', 430, 178, 'Videos', ''], ['flisk-browser', 588, 178, 'Browser', 'reads for an agent']]),
   (id) => draw(id, 232, 'You ask Chat, or post a job that Flisk Bot takes. Both use Flisk Inference, and Fleet when they need a computer. Flisk Model tests the model.',
     [[130, 6, 262, 220, 'Works for you', GREEN], [420, 6, 114, 220, 'Used by both', BLUE]],
     [['M66 98C90 66 120 58 214 58', 1, 122, 70], ['M66 122C84 162 100 168 154 168', 2, 100, 160], ['M200 168H296', 3, 248, 168], ['M262 58H452', 4, 340, 58], ['M344 156C390 120 420 96 452 78', 0], ['M262 74C340 110 400 140 452 158', 5, 330, 104], ['M344 172H452', 0], ['M584 58H502', 6, 548, 58]],

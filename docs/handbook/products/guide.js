@@ -1,7 +1,7 @@
 // Lays the entries of products.js out on pages: a chapter opens with a figure and a table, and entries fill the page and the next ones.
 const X = '<span class="x">EXPERIMENTAL</span>', all = CHAPTERS.flatMap((c) => c.items), by = Object.fromEntries(all.map((p) => [p.name, p]));
 const chip = (name) => { if (!by[name]) throw Error(`no product called ${name}`); return `<span>${cellIcon(by[name].icon)}${name}</span>`; };
-const pic = all.filter((p) => p.icon[0] !== '*').map((p) => p.icon);
+const pic = all.map((p) => p.icon);
 $('#tiles').innerHTML = Array.from({ length: 144 }, (_, i) => `<img src="${I(pic[(i * 7 + Math.floor(i / 12) * 5) % pic.length])}" alt="">`).join('');
 
 // A command may wrap between words, but not inside one: "--wait" stays whole.
