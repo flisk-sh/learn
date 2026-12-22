@@ -33,7 +33,9 @@ bun test test
 | A lesson | `content/lessons/<course>/<lesson>.md` | |
 | A lab | `content/labs/<lab>.yaml` (the AI Engineering order is in `content/parts.yaml`) | `bun scripts/labs-data.mjs` |
 | A practice question | `content/exam/foundations-practice-1.json`. The right answers come first in `options`; the page shuffles them | |
-| The handbook | `docs/handbook/handbook.html` | `sh docs/handbook/build.sh` |
+| The short handbook | `docs/handbook/handbook.html` | `sh docs/handbook/build.sh` |
+| The Extended Edition | `docs/handbook/extended/` (add a source to `sources.md`) | `sh docs/handbook/extended/build.sh` |
+| The Product Guide | `docs/handbook/products/products.js`. Every product on the map needs an entry, with its source | `sh docs/handbook/products/build.sh` |
 | A page's layout | `src/site.js`, `web/app.css`, `web/app.js` | `bun scripts/render-next-cta.mjs` |
 
 Some content belongs to other repositories. Change it there, then bring it in:

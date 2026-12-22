@@ -106,7 +106,9 @@ export function build() {
     const path = `${f.parentPath}/${f.name}`;
     files.set(path.slice(path.lastIndexOf('/web/') + 5), readFileSync(path));
   }
-  for (const f of ['flisk-handbook.pdf', 'flisk-handbook-cover.png']) files.set(f, readFileSync(at(`docs/handbook/${f}`)));
+  for (const book of ['flisk-handbook', 'flisk-handbook-extended', 'flisk-product-guide']) {
+    for (const f of [`${book}.pdf`, `${book}-cover.png`]) files.set(f, readFileSync(at(`docs/handbook/${f}`)));
+  }
   return { files, pages, courses, exam };
 }
 

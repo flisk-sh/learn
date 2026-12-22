@@ -1,5 +1,7 @@
 // The built site: every page and file of dist/, made in memory by scripts/build.mjs.
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
+import { items as guideEntries, mapProducts, problems } from '../docs/handbook/products/check.mjs';
 import { build } from '../scripts/build.mjs';
 import { labsData, labsJson } from '../scripts/labs-data.mjs';
 
@@ -122,5 +124,25 @@ describe('files', () => {
   test('the handbook and its cover are published', () => {
     expect(Buffer.from(files.get('flisk-handbook.pdf')).toString('latin1', 0, 5)).toBe('%PDF-');
     expect(Buffer.from(files.get('flisk-handbook-cover.png')).toString('latin1', 1, 4)).toBe('PNG');
+  });
+  test('the extended handbook has 20 pages, is linked beside the short one, and shows only icons that exist', () => {
+    expect(Buffer.from(files.get('flisk-handbook-extended.pdf')).toString('latin1')).toMatch(/\/Count 20\n/);
+    expect(Buffer.from(files.get('flisk-handbook-extended-cover.png')).toString('latin1', 1, 4)).toBe('PNG');
+    for (const href of ['/flisk-handbook.pdf', '/flisk-handbook-extended.pdf']) expect(pages.get('/')).toContain(`href="${href}"`);
+    const html = readFileSync(new URL('../docs/handbook/extended/extended.html', import.meta.url), 'utf8');
+    expect(html.match(/class="pg/g)).toHaveLength(20);
+    const icons = [...html.matchAll(/data-i="([^"]+)"/g)].map((m) => m[1]);
+    expect(icons.length).toBeGreaterThan(0);
+    for (const icon of icons) expect(files.has(`assets/icons/${icon}.svg`), icon).toBe(true);
+  });
+  test('the product guide has an entry for every product on the map, and the PDF is the one that was built', () => {
+    expect(problems()).toEqual([]);
+    expect(guideEntries.length).toBeGreaterThanOrEqual(Object.keys(mapProducts()).length);
+    expect(Buffer.from(files.get('flisk-product-guide.pdf')).toString('latin1')).toMatch(/\/Count 28\n/);
+    expect(Buffer.from(files.get('flisk-product-guide-cover.png')).toString('latin1', 1, 4)).toBe('PNG');
+  });
+  test('the footer links all three books', () => {
+    const footer = /<footer>.*<\/footer>/s.exec(pages.get('/'))[0];
+    for (const book of ['flisk-handbook', 'flisk-handbook-extended', 'flisk-product-guide']) expect(footer).toContain(`<a href="/${book}.pdf">`);
   });
 });
