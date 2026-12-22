@@ -6,6 +6,8 @@ duration_min: 50
 mode: guide
 goal: Package your assistant so it runs the same anywhere, keep secrets out of the package, and work out what a request costs.
 build: A container image of your assistant with a health check, and a cost per request you measured.
+continues: [30-harness]
+after: [22-rag-evals, 42-memory, 43-durable]
 needs:
   - Docker, so use your own computer. A Fleet computer does not have it
   - Python 3.11 or newer and uv
@@ -16,16 +18,17 @@ docs:
 steps:
   - id: serve
     task: "Put the harness behind two HTTP routes: /health and /ask"
-    cmd: curl -s localhost:8080/health
+    cmd: (uv run --with openai app.py >app.log 2>&1 &); sleep 5; curl -s localhost:8080/health
     expect: '{"status":"ok"} from the server running on your machine.'
     files:
       - app.py
   - id: image
     task: Write a Dockerfile and run the image with keys passed in at start
-    cmd: docker build -t parcel-desk . && docker run -d --name pd -p 8080:8080 --env-file .env parcel-desk && sleep 3 && curl -s localhost:8080/health
+    cmd: pkill -f app.py; docker build -t parcel-desk . && docker run -d --name pd -p 8080:8080 --env-file .env parcel-desk && sleep 3 && curl -s localhost:8080/health
     expect: The same health answer, now from the container.
     files:
       - Dockerfile
+      - requirements.txt
       - .dockerignore
   - id: secrets
     task: Check that no key is inside the image

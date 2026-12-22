@@ -26,6 +26,14 @@ jobs:
       MODEL: qwen2.5:1.5b
       LAB_MODEL: smollm2:135m
       HOSTED_MODELS: qwen2.5:1.5b,smollm2:135m
+      # Lab 41: Langfuse makes this account when it starts, on the runner only.
+      LANGFUSE_HOST: http://localhost:3000
+      LANGFUSE_PUBLIC_KEY: pk-lf-test
+      LANGFUSE_SECRET_KEY: sk-lf-test
+      LANGFUSE_INIT_ORG_ID: test
+      LANGFUSE_INIT_PROJECT_ID: test
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-test
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

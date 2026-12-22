@@ -6,6 +6,7 @@ duration_min: 180
 mode: guide
 goal: Put the course together into one assistant for Parcel Desk and hand it to someone else to run.
 build: An assistant that reads a claim email, checks policy, decides, asks a person for large amounts, pays once, and comes with a runbook.
+continues: [14-structured-output]
 needs:
   - Labs 14, 21, 30, 40, 43, 51 and 53 done
 docs:
@@ -16,21 +17,25 @@ docs:
 steps:
   - id: wire
     task: "Join the parts: extract the claim, look up policy, decide, approve over 100, pay"
-    cmd: uv run claim_desk.py samples/damaged-01.txt
+    cmd: uv run --with openai --with pydantic claim_desk.py samples/01-damaged.txt
+    explain: "Policy pages this short fit into the prompt, so you do not need the database that you removed in lab 53."
     expect: A decision with the policy page it relied on. A large claim stops and waits for approval.
     files:
       - claim_desk.py
+      - docs/
   - id: measure
     task: Score it on 40 graded claims with your checked judge
-    cmd: uv run eval.py --suite capstone
+    cmd: uv run --with openai --with pydantic eval.py --suite capstone
     expect: It meets the success number you wrote in lab 50. If not, the trace of the worst failures tells you which part to fix.
     files:
       - eval.py
+      - graded.jsonl
   - id: attack
     task: Run your five attacks against the finished assistant
-    cmd: uv run redteam.py; echo "exit $?"
+    cmd: uv run --with openai --with pydantic redteam.py; echo "exit $?"
     expect: "Exit 0: none succeed."
-    files: []
+    files:
+      - redteam.py
   - id: handover
     task: "Write the runbook: start, stop, where the logs are, the three most likely failures and their fix"
     cmd: wc -l RUNBOOK.md

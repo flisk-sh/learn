@@ -71,7 +71,8 @@ def run_tool(tools, name, arguments, confirm):
         return f"error: {type(error).__name__}: {error}"
 
 
-def run(task, tools=None, confirm=yes, max_turns=8, max_tokens=20_000, system=None):
+def run(task, tools=None, confirm=yes, max_turns=8, max_tokens=20_000, system=None, meter=None):
+    """Give a dict as meter to get the tokens and the cost of the run in it."""
     tools = tools or TOOLS
     client = OpenAI(base_url=os.environ.get("BASE_URL", "https://openrouter.ai/api/v1"), api_key=os.environ["OPENROUTER_API_KEY"])
     messages = [{"role": "system", "content": system or Path("SYSTEM.md").read_text()}, {"role": "user", "content": task}]
@@ -81,6 +82,9 @@ def run(task, tools=None, confirm=yes, max_turns=8, max_tokens=20_000, system=No
     for _ in range(max_turns):
         reply = client.chat.completions.create(model=os.environ["MODEL"], messages=messages, tools=schemas(tools))
         spent += reply.usage.total_tokens
+        if meter is not None:
+            meter["tokens"] = spent
+            meter["cost"] = meter.get("cost", 0) + (getattr(reply.usage, "cost", None) or 0)
         message = reply.choices[0].message.model_dump(exclude_none=True)
         messages.append(message)
         log(message, reply.usage.total_tokens)
