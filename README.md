@@ -50,7 +50,7 @@ That covers the Flisk 101 lessons (`content/101`), the docs behind Ask, the prod
 
 `scripts/build.mjs` turns the content into static files in `dist/`. Static files do not use Flisk's shared limit of 100,000 Worker requests a day, so reading and the practice exam should keep working when it is used up. The Worker (`src/index.js`) runs only for `/api/*`, `/auth/*` and `/healthz`.
 
-A merge to `main` deploys. `wrangler.toml` lists the address, the Inference binding and the secrets. Calls to Fleet are signed with `FS1_KEY_<time>`, which flisk-sh/secrets makes and replaces. `FLEET_SERVICE_SECRET` is used only while there is no such key.
+A merge to `main` deploys. `wrangler.toml` lists the address, the Inference binding and the secrets. Calls to Fleet are signed with `FS1_KEY_<time>`, which flisk-sh/secrets makes and replaces.
 
 ## Limits to know
 

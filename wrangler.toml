@@ -33,7 +33,6 @@ service = "flisk-inference"
 #   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET  a GitHub OAuth app whose callback is https://learn.flisk.si/auth/callback
 #   SESSION_SECRET                          any long random string; signs the sign-in cookie
 #   FS1_KEY_<time>                          signs learn's calls to Fleet; set and replaced by flisk-sh/secrets, never by hand
-#   FLEET_SERVICE_SECRET                    used only while there is no FS1_KEY_<time>
 #   INFERENCE_KEY                           a key from inference.flisk.si for written answers
 # Without the GitHub and Fleet secrets the pages still work; a lab says computers are not set up.
 
