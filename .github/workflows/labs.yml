@@ -56,6 +56,6 @@ jobs:
         run: |
           echo "npm_config_prefix=$HOME/.npm-global" >> "$GITHUB_ENV"
           echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
-          npm_config_prefix=$HOME/.npm-global npm install -g --ignore-scripts @flisk-sh/flisk
+          npm_config_prefix=$HOME/.npm-global npm install -g --ignore-scripts @flisk-sh/flisk@1.4.88
       - name: Test them
         run: bun scripts/test-labs.mjs $IDS
