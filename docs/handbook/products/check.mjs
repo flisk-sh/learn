@@ -20,7 +20,7 @@ export function problems() {
     if (p.map && !mapProducts()[p.map]) out.push(`${p.name}: ${p.map} is not on the map any more`);
     for (const f of ['icon', 'url', 'does', 'use', 'other', 'ex', 'limit']) if (!p[f]) out.push(`${p.name} has no ${f}`);
     if (!p.src?.length) out.push(`${p.name} has no source`);
-    if (p.icon[0] !== '*' && !existsSync(new URL(`icons/${p.icon}.svg`, web))) out.push(`${p.name}: no icon ${p.icon}`);
+    if (!existsSync(new URL(`icons/${p.icon}.svg`, web))) out.push(`${p.name}: no icon ${p.icon}`);
     for (const w of p.with) if (!names.has(w)) out.push(`${p.name} works with ${w}, which has no entry`);
   }
   return out;

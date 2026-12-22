@@ -50,7 +50,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 `;
 }
 
-const signCard = `<div class="sign" data-signcard><h3>Get a computer for the labs</h3><a class="b p" href="${SIGN_IN}" data-signin>Start free with GitHub</a><p>No card. Free to start. You can read, and take the practice exam, without signing in.</p></div>`;
+const signCard = `<div class="sign" data-signcard><h3><a href="${SIGN_IN}" data-signin>Get a computer for the labs</a></h3><a class="b p" href="${SIGN_IN}" data-signin>Start free with GitHub</a><p>No card. Free to start. You can read, and take the practice exam, without signing in.</p></div>`;
 
 // ---- one course
 export const itemPath = (course, item) => (item.lab ? `/labs/${item.lab.id}` : `/courses/${course.id}/${item.slug}`);

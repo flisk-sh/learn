@@ -1,5 +1,5 @@
 // The closest idea in three other clouds, one row per Flisk product. The handbook prints it, and platform.flisk.si shows it
-// (flisk-sh/console scripts/sync-content.mjs reads this file), so change a name here and nowhere else.
+// (flisk-sh/platform scripts/sync-content.mjs reads this file), so change a name here and nowhere else.
 // Everything after the "=" is JSON. null means we found no honest match. Names were checked on each vendor's own site on `checked`.
 globalThis.FLISK_COMPARE = {
   "checked": "2026-12-22",

@@ -5,9 +5,6 @@ const I = (n) => `../../../web/assets/icons/${n}.svg`, $ = (s) => document.query
 // Parts without a product icon get a plain drawing (32 x 32) in the same tile shape.
 const S = 'fill="none" stroke="#fff" stroke-width="2.4"';
 const G = {
-  ship: '<path d="M6 22h20l-3 5H9zM15 5v14H8zM17 9l7 10h-7z" fill="#fff"/>',
-  login: `<circle cx="12" cy="16" r="5" ${S}/><path d="M17 16h10m-3 0v5" ${S}/>`,
-  plug: `<path d="M12 5v6m8-6v6M9 11h14v4a7 7 0 0 1-14 0zM16 22v5" ${S}/>`,
   db: `<ellipse cx="16" cy="9" rx="9" ry="3.6" ${S}/><path d="M7 9v14c0 2 4 3.6 9 3.6s9-1.6 9-3.6V9M7 16c0 2 4 3.6 9 3.6s9-1.6 9-3.6" ${S}/>`,
   api: `<path d="M12 9l-7 7 7 7m8-14l7 7-7 7" ${S}/>`,
   web: `<rect x="5" y="7" width="22" height="18" rx="2" ${S}/><path d="M5 12.5h22" ${S}/>`,
@@ -26,7 +23,7 @@ const G = {
   bell: `<path d="M8 22V15a8 8 0 0 1 16 0v7l2 2H6zM13 27h6" ${S}/>`,
   mail: `<rect x="4" y="8" width="24" height="16" rx="2" ${S}/><path d="M5 10l11 8 11-8" ${S}/>`,
 };
-const TINT = { ship: '#137a3a', login: '#0b5bd3', plug: '#7c3aed', db: '#2f5f8f', door: '#b45309', back: '#b3261e', stop: '#b3261e', lock: '#7c3aed', bell: '#b45309' };
+const TINT = { db: '#2f5f8f', door: '#b45309', back: '#b3261e', stop: '#b3261e', lock: '#7c3aed', bell: '#b45309' };
 const tile = (k) => `<rect width="40" height="40" rx="9" fill="${TINT[k] || '#33443a'}"/><g transform="translate(4 4)">${G[k]}</g>`;
 
 // node: [icon or drawing, x, y, name, note]; x,y is the middle of the 40-unit tile.
@@ -37,5 +34,5 @@ const box = ([x, y, w, h, name, color, dash]) => `<rect x="${x}" y="${y}" width=
 const line = ([d, n, x, y, c = '#222']) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.5" marker-end="url(#a)"/>${n ? `<circle cx="${x}" cy="${y}" r="8" fill="#fff" stroke="${c}" stroke-width="1.2"/><text x="${x}" y="${y + 3.6}" text-anchor="middle" font-size="10" font-weight="700" fill="${c}">${n}</text>` : ''}`;
 const draw = (id, h, label, boxes, lines, nodes) => { $(id).innerHTML = `<svg viewBox="0 0 680 ${h}" role="img" aria-label="${label}"><defs><marker id="a${id.slice(1)}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0l10 5-10 5z" fill="context-stroke"/></marker></defs>${boxes.map(box).join('')}${lines.map((l) => line(l).replace('url(#a)', `url(#a${id.slice(1)})`)).join('')}${nodes.map(node).join('')}</svg>`; };
 const BLUE = '#2f5f8f', ORANGE = '#b45309', GREEN = '#137a3a', RED = '#b3261e', PURPLE = '#7c3aed';
-// A table cell icon: a product icon, or a drawing when the name starts with *.
-const cellIcon = (i) => (i[0] === '*' ? `<svg viewBox="0 0 40 40">${tile(i.slice(1))}</svg>` : `<img src="${I(i)}" alt="">`);
+// A table cell icon: always the product's official icon (docs/adr/0008).
+const cellIcon = (i) => `<img src="${I(i)}" alt="">`;
