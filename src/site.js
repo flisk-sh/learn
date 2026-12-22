@@ -118,6 +118,7 @@ export const labPage = (course, item) => {
 <div class="do"><p class="m"><a href="/courses/${course.id}">${esc(course.title)}</a> · Lab · ${esc(level(lab.level))} · ${lab.minutes} min</p><h1 style="font-size:clamp(30px,4vw,40px)">${esc(lab.title)}</h1><p>${esc(lab.goal)}</p>
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
 ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+${lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id) => `<a href="/labs/${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(' and ')}:</p><div class="codebox"><pre><code>${esc(lab.continues.map((id) => `cp -r ../${id}/. .`).join(' && '))}</code></pre></div>` : ''}
 <ol class="steps">${lab.steps.map((s, i) => `
 <li class="c" data-step="${esc(s.id)}"><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
 <div class="codebox"><pre><code>${esc(s.cmd)}</code></pre></div>

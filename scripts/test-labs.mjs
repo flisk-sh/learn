@@ -2,6 +2,7 @@
 // The commands come from content/labs, so a command that does not work for a learner fails here too. See docs/adr/0006.
 //
 // A step with "check: hand" is left out: it needs something that a test machine does not have.
+// "continues: [lab]" means that a lab starts with the files of an earlier one. "after: [lab]" means only that the earlier one must have run.
 // solutions/<lab>/.test/before-<step>.sh runs before a step, for what a learner does by hand (such as breaking a file).
 // solutions/<lab>/.test/after-<step>.sh must succeed after it. It reads the step's output from the file $OUTPUT.
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,13 +22,22 @@ const readLab = (id) => Bun.YAML.parse(readFileSync(at(`content/labs/${id}.yaml`
 // A lab in which the learner writes no file needs no solution: its commands are the whole lab.
 const all = readdirSync(at('content/labs')).map((f) => f.replace(/\.yaml$/, '')).filter((id) => existsSync(at(`solutions/${id}`)) || readLab(id).steps.every((s) => !s.files?.length));
 
+// Every lab whose files a lab starts with, the oldest first.
+const history = (id) => (readLab(id).continues || []).flatMap((from) => [...history(from), from]);
+// What has to be finished before a lab can run. Lab 1 installs flisk and lab 10 installs Ollama, for the whole computer.
+const earlier = (id) => {
+  const { continues = [], after = [], needs = [], steps } = readLab(id);
+  const ids = [...continues, ...after, ...(needs.includes('Ollama') ? ['10-local-model'] : []), ...(steps.some((s) => s.cmd.startsWith('flisk ')) ? ['01-installed'] : [])];
+  return ids.filter((other) => other !== id);
+};
+
 async function testLab(id) {
   if (!all.includes(id)) { console.log(`- ${id}: no solution yet`); return []; }
   const lab = readLab(id);
   const dir = mkdtempSync(join(tmpdir(), 'lab-'));
   const hooks = at(`solutions/${id}/.test`);
   const output = join(tmpdir(), `${id}.out`);
-  if (existsSync(at(`solutions/${id}`))) cpSync(at(`solutions/${id}`), dir, { recursive: true, filter: (from) => from !== hooks });
+  for (const from of [...history(id), id]) if (existsSync(at(`solutions/${from}`))) cpSync(at(`solutions/${from}`), dir, { recursive: true, filter: (path) => !path.endsWith('/.test') });
   const failures = [];
   for (const step of lab.steps) {
     if (step.check === 'hand') { console.log(`- ${id} ${step.id}: checked by hand`); continue; }
@@ -47,9 +57,12 @@ async function testLab(id) {
   return failures;
 }
 
-// Labs run side by side, after the ones that install something for the whole computer: those change a program while others use it.
-const ids = process.argv.length > 2 ? process.argv.slice(2) : all;
-const installs = (id) => all.includes(id) && readLab(id).steps.some((s) => s.cmd.includes('npm install -g'));
-const failures = [];
-for (const group of [ids.filter(installs), ids.filter((id) => !installs(id))]) failures.push(...(await Promise.all(group.map(testLab))).flat());
+// Labs run side by side. A lab waits for the ones it needs, and those run too when only this lab was asked for.
+const started = new Map();
+const start = (id) => {
+  if (!started.has(id)) started.set(id, (all.includes(id) ? Promise.all(earlier(id).map(start)) : Promise.resolve()).then(() => testLab(id)));
+  return started.get(id);
+};
+(process.argv.length > 2 ? process.argv.slice(2) : all).forEach(start);
+const failures = (await Promise.all(started.values())).flat();
 if (failures.length) { console.log(`\nFailed: ${failures.join(', ')}`); process.exit(1); }

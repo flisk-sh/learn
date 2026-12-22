@@ -24,8 +24,8 @@ steps:
   - id: ask
     task: Add a write_file tool that asks y or n before it runs
     explain: Allow reads without asking. Ask before writes, shell commands and anything that spends money.
-    cmd: uv run --with openai harness.py "Create notes.txt with one line saying hello"
-    expect: "It asks before writing. Answer n: no file appears and the model is told it was refused."
+    cmd: echo n | uv run --with openai harness.py "Create notes.txt with one line saying hello"
+    expect: "It asks before writing. The answer here is n: no file appears and the model is told it was refused. Leave out the echo part to answer yourself."
     files:
       - harness.py
   - id: budget
