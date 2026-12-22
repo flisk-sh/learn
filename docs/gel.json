@@ -17,8 +17,48 @@
     "repo-health": "report",
     "status-declared": "report",
     "dependabot-config": "report",
-    "product-brief": "report"
+    "product-brief": "report",
+    "model-deprecation": "report",
+    "llm-surface": "report",
+    "grasp": "report",
+    "worker-site-hygiene": "report",
+    "package-metadata": "report",
+    "wrangler-observability": "report",
+    "html-a11y-basics": "report",
+    "debug-statements": "report",
+    "env-example-parity": "report",
+    "seo-meta": "report",
+    "site-files": "report",
+    "legal-pages": "report",
+    "repeat-fix": "report",
+    "agent-surface": "report",
+    "crawl-trap": "report",
+    "mcp-server": "report",
+    "os-command-path": "report",
+    "js-regex-backtracking": "report",
+    "conflict-markers": "report",
+    "docker-hardening": "report",
+    "workflow-global-install": "report",
+    "workflow-job-permissions": "report",
+    "bidi-chars": "report",
+    "html-sanitization": "report",
+    "directory-policy": "report",
+    "privacy-page": "report",
+    "hardcoded-ip": "report",
+    "shell-install-scripts": "report",
+    "cleartext-url": "report",
+    "insecure-random": "report",
+    "docker-env-secret": "report",
+    "public-tmp-dir": "report",
+    "sri-integrity": "report",
+    "docker-pip-binary": "report",
+    "vite-client-types": "report",
+    "endowment": "report",
+    "workflow-pipe-to-shell": "report",
+    "shared-files": "report"
   },
+  "status": "active",
+  "owner": "@odykyi",
   "north_star": {
     "metric": "share of signed-in learners who finish one lab on their own computer",
     "baseline": "first measured week after sign-in ships",
@@ -32,7 +72,12 @@
   },
   "next_cta": {
     "rendered": {
-      "result": "bench/next-cta-rendered.json"
+      "result": "docs/bench/next-cta-rendered.json"
     }
+  },
+  "crawl_trap": {
+    "allow": [
+      "/llms.txt"
+    ]
   }
 }

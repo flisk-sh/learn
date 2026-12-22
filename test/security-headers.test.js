@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import worker from '../src/index.js';
+import { build } from '../scripts/build.mjs';
 import { withSecurityHeaders } from '../src/security-headers.js';
 
 const expected = {
@@ -13,10 +14,10 @@ const expected = {
 const check = (res) => { for (const [k, v] of Object.entries(expected)) expect(res.headers.get(k)).toBe(v); };
 
 describe('security headers', () => {
-  test('the home page carries them', async () => {
-    const res = await worker.fetch(new Request('https://learn.flisk.si/'), {});
-    expect(res.status).toBe(200);
-    check(res);
+  test('every static page carries them, through dist/_headers', () => {
+    const file = build().files.get('_headers');
+    expect(file.startsWith('/*\n')).toBe(true);
+    for (const [k, v] of Object.entries(expected)) expect(file).toContain(`  ${k}: ${v}\n`);
   });
   test('a 404 carries them', async () => {
     const res = await worker.fetch(new Request('https://learn.flisk.si/nope'), {});

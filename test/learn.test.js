@@ -47,7 +47,7 @@ describe('the docs', () => {
     const passages = passagesFor('How do I add a backend service?');
     expect(passages.length).toBeGreaterThan(0);
     expect(passages[0].n).toBe(1);
-    expect(passages[0].url).toStartWith('https://github.com/flisk-sh/flisk/blob/main/docs/');
+    expect(passages[0].url).toStartWith('https://github.com/flisk-sh/flisk-cli/blob/main/docs/');
   });
   test('an off-topic question finds nothing', () => {
     expect(passagesFor('best pizza in Naples')).toEqual([]);
@@ -94,103 +94,41 @@ describe('labs', () => {
   test('a lab command runs in the lab folder', () => {
     expect(inLabDir(labById(LAB), 'ls')).toBe(`${SETUP}; mkdir -p labs/${LAB} && cd labs/${LAB} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ls\n)`);
   });
+  // On a real Fleet computer npm's own folder belongs to root, so a lab's npm install -g failed.
+  test('npm install -g writes to a folder the learner owns and the PATH has', () => {
+    expect(SETUP).toContain('npm_config_prefix=$HOME/.npm-global');
+    expect(SETUP).toContain('$HOME/.npm-global/bin');
+  });
   test('file names stay inside the lab folder', () => {
     expect(safeFile('src/app.py')).toBe('src/app.py');
     for (const bad of ['../secret', '/etc/passwd', 'a/../../b', 'a//b', 'a b', '-rf', '']) expect(safeFile(bad)).toBeNull();
   });
 });
 
-describe('pages', () => {
-  test('every mode loads Flisk Analytics in the head', async () => {
-    for (const path of ['/', '/learn', '/practice', '/exam']) {
-      const html = await (await get(path)).text();
-      expect(html.slice(0, html.indexOf('</head>'))).toContain('<script defer data-domain="learn.flisk.si" src="https://flisk.sh/a.js"></script>');
-    }
-  });
-
-  test('each mode has a short plain lead under the headline', async () => {
-    for (const path of ['/', '/learn', '/practice', '/exam']) {
-      const html = await (await get(path)).text();
-      const m = /<h1>[^<]*<\/h1><p>([^<]+)<\/p>/.exec(html);
-      expect(m).not.toBeNull();
-      expect(m[1].split(/\s+/).length).toBeLessThanOrEqual(32);
-    }
-  });
-
-  test('the three modes and a lab page open', async () => {
-    for (const [path, words] of [['/', 'What do you want to learn?'], ['/learn', 'What do you want to learn?'], ['/practice', 'What do you want to practice?'], ['/exam', 'Ready to prove it?']]) {
-      const res = await get(path);
-      expect(res.status).toBe(200);
-      expect(await res.text()).toContain(words);
-    }
-    const res = await get(`/practice/${LAB}`);
-    const text = await res.text();
-    expect(res.status).toBe(200);
-    expect(text).toContain(labById(LAB).title.replace(/&/g, '&amp;'));
-    expect(text).toContain('Check step 1');
-  });
-  test('the switch marks the open mode', async () => {
-    expect(await (await get('/practice')).text()).toContain('<a href="/practice" aria-current="page">Practice</a>');
-  });
-  test('Exam says it is not open yet', async () => {
-    expect(await (await get('/exam')).text()).toContain('not open yet');
-  });
-  test('unknown pages and labs are 404', async () => {
-    for (const path of ['/nope', '/practice/no-such-lab', '/learn/extra', `/practice/${LAB}/more`, '/practice/__proto__']) expect((await get(path)).status).toBe(404);
-  });
-  test('a visitor is asked to sign in on a lab; a signed-in learner gets the open button', async () => {
-    expect(await (await get(`/practice/${LAB}`)).text()).toContain('href="/auth/login">Start free with GitHub</a>');
-    const text = await (await get(`/practice/${LAB}`, baseEnv, { cookie: await signedIn() })).text();
-    expect(text).toContain('data-open>Open a computer</button>');
-    expect(text).toContain('Signed in as <b data-flisk-login>ada</b>');
-  });
-  test('only a signed-in page exposes the login for the org bar, escaped', async () => {
-    expect(await (await get(`/practice/${LAB}`)).text()).not.toContain('data-flisk-login');
-    const res = await get('/practice', baseEnv, { cookie: await signedIn() });
-    expect(res.headers.get('cache-control')).toContain('no-store');
-    expect(await res.text()).toMatch(/<b data-flisk-login>ada<\/b>/);
-  });
-  test('a site without Fleet says computers are not set up', async () => {
-    expect(await (await get(`/practice/${LAB}`, { PUBLIC_ORIGIN: ORIGIN })).text()).toContain('Computers are not set up on this site yet');
-  });
-  test('the page script is valid JavaScript and its data cannot close the script tag', async () => {
-    const text = await (await get(`/practice/${LAB}`)).text();
-    const script = text.slice(text.lastIndexOf('<script>') + 8, text.lastIndexOf('</script>'));
-    expect(script).not.toContain('</script');
-    expect(() => new Function(script)).not.toThrow();
-  });
-  test('the sitemap lists the pages and every lab, and robots.txt points to it', async () => {
-    const xml = await (await get('/sitemap.xml')).text();
-    expect(xml).toContain('<loc>https://learn.flisk.si/</loc>');
-    expect(xml).toContain(`<loc>https://learn.flisk.si/practice/${LAB}</loc>`);
-    expect(await (await get('/robots.txt')).text()).toContain('Sitemap: https://learn.flisk.si/sitemap.xml');
-    expect(await (await get('/')).text()).toContain('property="og:title"');
-  });
-  test('robots.txt keeps crawlers off query strings and the API', async () => {
-    const text = await (await get('/robots.txt')).text();
-    expect(text).toContain('Disallow: /*?');
-    expect(text).toContain('Disallow: /api/');
-  });
-});
-
-describe('the standard sign-in button', () => {
+describe('what the Worker still answers', () => {
   const live = { ...baseEnv, LOGIN_PUBLIC_KEY: 'k' };
-  test('the first screen says Start free with GitHub, with the no-card line and the utm tags', async () => {
-    const text = await (await get('/', live)).text();
-    expect(text).toContain('href="/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key">Start free with GitHub</a>');
-    expect(text).toContain('No card. Free to start.');
-    expect(text).not.toContain('Sign in with GitHub');
-    expect(text.match(/utm_source=learn/g)).toHaveLength(1);
+  test('a page it does not know is a small 404, never cached or indexed', async () => {
+    for (const path of ['/nope', '/auth/nope']) {
+      const res = await get(path);
+      expect(res.status).toBe(404);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(await res.text()).toContain('name="robots" content="noindex"');
+    }
   });
   test('the sign-in route ignores the utm tags', async () => {
     const res = await get('/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key', live);
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).not.toContain('utm_');
   });
-  test('where sign-in is not set up there is no button, only the honest line', async () => {
-    const text = await (await get('/', baseEnv)).text();
-    expect(text).toContain('Sign-in is not set up on this site yet.');
-    expect(text).not.toContain('Start free with GitHub</a>');
+  test('the readable name cookie signs nobody in', async () => {
+    expect((await post('/api/computer', {}, { cookie: 'learn_name=ada' })).status).toBe(401);
+  });
+  test('signing out clears the session and the name', async () => {
+    const res = await handle(new Request(`${ORIGIN}/auth/logout`, { method: 'POST', headers: { origin: ORIGIN } }), baseEnv);
+    expect(res.status).toBe(303);
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.some((c) => c.startsWith('learn_sess=;') && c.includes('Max-Age=0'))).toBe(true);
+    expect(cookies.some((c) => c.startsWith('learn_name=;') && c.includes('Max-Age=0'))).toBe(true);
   });
 });
 
@@ -213,7 +151,7 @@ describe('sign-in', () => {
     expect(wrong.status).toBe(400);
     const right = await handle(new Request(`${ORIGIN}/auth/callback?code=c&state=x`, { headers: { cookie: 'learn_state=x' } }), env, { fetchImpl: github });
     expect(right.status).toBe(302);
-    expect(right.headers.get('location')).toBe('/practice');
+    expect(right.headers.get('location')).toBe('/labs');
     expect(right.headers.get('set-cookie')).toContain('learn_sess=ada.');
   });
   test('a changed cookie is not a session', async () => {
@@ -239,7 +177,7 @@ describe('POST /api/ask', () => {
     expect(body.answer).toBeNull();
     expect(body.why).toBe('off');
     expect(body.passages.length).toBeGreaterThan(0);
-    expect(body.sources[0].url).toStartWith('https://github.com/flisk-sh/flisk/');
+    expect(body.sources[0].url).toStartWith('https://github.com/flisk-sh/flisk-cli/');
   });
   test('a written answer comes back with only the pages it cites', async () => {
     const { body } = await post('/api/ask', { question }, { env: modelEnv, fetchImpl: model('Create the service folder and describe it in service.json, then start the stack. [2]') });
@@ -342,7 +280,8 @@ describe('Practice on a Fleet computer', () => {
     const { body } = await post('/api/check', { computer: 'pod-1', lab: LAB, step: STEP }, { cookie: await signedIn(), fetchImpl: f.fetchImpl });
     expect(body.ok).toBe(false);
     expect(body.output).toBe('no such file');
-    expect(body.expect).toBe(labById(LAB).steps[0].expect);
+    const { expect: wanted } = body;
+    expect(wanted).toBe(labById(LAB).steps[0].expect);
   });
   test('an unknown lab or step is 404 and nothing runs', async () => {
     const f = fleet();
@@ -366,7 +305,7 @@ describe('Practice on a Fleet computer', () => {
     expect(f.calls.at(-1)).toMatchObject({ method: 'PUT', body: { path: `labs/${LAB}/src/app.py`, content: 'print(1)' } });
   });
   test('a file not written yet opens empty', async () => {
-    const f = fleet({ 'GET /v1/pods/pod-1/files': [404, { error: 'no such file' }] });
+    const f = fleet({ 'GET /v1/pods/pod-1/files': [404, { error: 'no such file in the pod: labs/x/app.py' }] });
     const { status, body } = await post('/api/file', { computer: 'pod-1', lab: LAB, path: 'app.py' }, { cookie: await signedIn(), fetchImpl: f.fetchImpl });
     expect(status).toBe(200);
     expect(body).toEqual({ content: '', fresh: true });
@@ -376,6 +315,25 @@ describe('Practice on a Fleet computer', () => {
     const { status, body } = await post('/api/run', { computer: 'pod-9', lab: LAB, command: 'ls' }, { cookie: await signedIn(), fetchImpl: f.fetchImpl });
     expect(status).toBe(410);
     expect(body.gone).toBe(true);
+  });
+  // Fleet's real answer for a computer its provider stopped, expired or deleted (fleet src/route.js).
+  test('a computer the provider no longer has is gone on every route, not a Fleet outage', async () => {
+    const gone = [410, { error: 'this pod is gone: upstash no longer has it (stopped, expired or deleted). Create a new pod' }];
+    const f = fleet({ 'POST /v1/pods/pod-9/run': gone, 'GET /v1/pods/pod-9/files': gone, 'PUT /v1/pods/pod-9/files': gone, 'DELETE /v1/pods/pod-9': gone });
+    const opts = { cookie: await signedIn(), fetchImpl: f.fetchImpl };
+    for (const [path, body] of [['/api/run', { command: 'ls' }], ['/api/check', { step: STEP }], ['/api/file', { path: 'app.py' }], ['/api/file', { path: 'app.py', content: 'x' }]]) {
+      const r = await post(path, { computer: 'pod-9', lab: LAB, ...body }, opts);
+      expect(r.status, path).toBe(410);
+      expect(r.body.gone, path).toBe(true);
+      expect(r.body.error, path).not.toContain('pod');
+    }
+    expect((await post('/api/stop', { computer: 'pod-9' }, opts)).status).toBe(200);
+  });
+  test('every file a lab step names can be opened, or is a folder to add files to', () => {
+    for (const { id } of LAB_CARDS) for (const step of labById(id).steps) for (const f of step.files) {
+      expect(safeFile(f.endsWith('/') ? `${f}one.md` : f), `${id} ${f}`).not.toBeNull();
+    }
+    for (const bad of ['../x', 'a/../x', './x', '.', '..', '/etc/passwd', 'a//b', 'a/']) expect(safeFile(bad), bad).toBeNull();
   });
   test('a computer id that is not an id never reaches Fleet', async () => {
     const f = fleet();
@@ -405,8 +363,10 @@ describe('sign-in through login.flisk.si', async () => {
   test('a good token signs the learner in', async () => {
     const r = await done('x', await signToken(keys.signingKey, { login: 'ada', id: 7, aud: ORIGIN }));
     expect(r.status).toBe(302);
-    expect(r.headers.get('location')).toBe('/practice');
-    expect(r.headers.getSetCookie().join(';')).toContain('learn_sess=ada.');
+    expect(r.headers.get('location')).toBe('/labs');
+    const cookies = r.headers.getSetCookie();
+    expect(cookies.find((c) => c.startsWith('learn_sess=ada.'))).toContain('HttpOnly');
+    expect(cookies.find((c) => c.startsWith('learn_name=ada;'))).not.toContain('HttpOnly');
   });
   test.each([
     ['another site', async () => signToken(keys.signingKey, { login: 'ada', id: 7, aud: 'https://chat.flisk.si' })],
