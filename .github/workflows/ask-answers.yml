@@ -1,0 +1,35 @@
+# Asks learn.flisk.si one real question a day, just after the free model allowance resets at 00:00 UTC.
+# Fails when no written answer can come: the key is refused or missing, or the model is down.
+# Fix for "key": make a key named "learn" on inference.flisk.si, then `wrangler secret put INFERENCE_KEY --name flisk-learn`.
+name: Ask answers
+
+on:
+  schedule:
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ask:
+    if: github.repository == 'flisk-sh/learn'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask one question
+        run: |
+          for try in 1 2 3; do
+            body=$(curl -sS --max-time 40 https://learn.flisk.si/api/ask -H 'origin: https://learn.flisk.si' \
+              -H 'content-type: application/json' -d '{"question":"What is service.json?"}') || body='{}'
+            result=$(jq -r 'if .answer then "answered" else .why // "error" end' <<<"$body" 2>/dev/null || echo error)
+            echo "try $try: $result"
+            case "$result" in
+              answered) exit 0 ;;
+              budget) echo "::warning::The key works, but today's free model allowance is used up."; exit 0 ;;
+              key) echo "::error::inference.flisk.si refuses learn's INFERENCE_KEY. Replace it: see the top of this file."; exit 1 ;;
+              off) echo "::error::INFERENCE_KEY is missing on the flisk-learn Worker."; exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "::error::Ask gave no written answer in three tries ($result)."
+          exit 1

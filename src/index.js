@@ -2,7 +2,7 @@
 // This Worker runs for what needs a server: signing in, the learner's computer, and questions to the docs.
 import { verifyLoginToken } from './login-token.js';
 import { githubAuthorizeUrl, githubLogin } from './auth.js';
-import { answerMessages, askModel, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
+import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
 import { fleetClient, fleetReady } from './fleet.js';
 import { inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
@@ -58,7 +58,7 @@ async function ask(request, env, { fetchImpl, cache }) {
     reply = await askModel(env, answerMessages(question, passages), fetchImpl);
   } catch (err) {
     console.error('[ask] model call failed:', String(err.message).replace(/[\r\n]+/g, ' '));
-    return json(200, { ...read, why: 'down' });
+    return json(200, { ...read, why: failureOf(err) });
   }
   const done = finishAnswer(reply, passages);
   if (!done.text) return json(200, { ...read, why: 'none' });
