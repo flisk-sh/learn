@@ -36,7 +36,7 @@ steps:
       - prompts/candidate.md
   - id: decide
     task: Score the candidate on the held-back 20 and decide
-    cmd: uv run --with openai improve.py --decide && grep -c heldout improver.log
+    cmd: uv run --with openai improve.py --decide && { grep -c heldout improver.log || true; }
     expect: "ACCEPT or REJECT with both scores. The count is 0: the improver never saw the held-back set."
     files:
       - improve.py

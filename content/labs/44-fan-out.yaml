@@ -6,6 +6,7 @@ duration_min: 45
 mode: guide
 goal: Process a batch of claims in parallel with a cap on how many run at once, retries for the ones that fail, and no claim lost.
 build: "fanout.py: 20 claims, at most four at a time, each with a final result."
+continues: [14-structured-output]
 needs:
   - Python 3.11 or newer and uv
   - An OpenRouter key (free models are enough)
