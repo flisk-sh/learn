@@ -22,6 +22,8 @@ The lessons for weak areas come after step 3, when real results show which areas
 
 ### 2. Where attempts are kept
 
+[ADR 9](0009-exam-storage-without-a-database.md) proposes another place.
+
 In a Cloudflare D1 database that belongs to the Learn Worker, on the free plan. The rules of ADR 3 (3 days between attempts, valid for 12 months) need a record per person, and a cookie could be deleted to get round them.
 
 - One row per attempt: GitHub id (the number, because a name can pass to someone else), GitHub login, date, exam version, score per area. No answers and no email address.
