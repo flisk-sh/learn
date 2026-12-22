@@ -146,3 +146,15 @@ describe('files', () => {
     for (const book of ['flisk-handbook', 'flisk-handbook-extended', 'flisk-product-guide']) expect(footer).toContain(`<a href="/${book}.pdf">`);
   });
 });
+
+describe('sign-in card', () => {
+  test('its heading is a sign-in link, like the button below it', () => {
+    const cards = [...pages.values()].map(String).filter((html) => html.includes('data-signcard'));
+    expect(cards.length).toBeGreaterThan(0);
+    for (const html of cards) {
+      const href = html.match(/data-signcard><h3><a href="([^"]+)" data-signin>Get a computer for the labs<\/a><\/h3>/)?.[1];
+      expect(href).toBeTruthy();
+      expect(html).toContain(`<a class="b p" href="${href}" data-signin>`);
+    }
+  });
+});
