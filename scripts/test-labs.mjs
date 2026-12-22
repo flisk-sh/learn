@@ -57,10 +57,20 @@ async function testLab(id) {
   return failures;
 }
 
+// They share one small model, so more labs at a time only wait for each other until a step runs out of time.
+const AT_ONCE = 4;
+let free = AT_ONCE;
+const waiting = [];
+async function inTurn(work) {
+  if (free > 0) free -= 1;
+  else await new Promise((go) => waiting.push(go));
+  try { return await work(); } finally { const next = waiting.shift(); if (next) next(); else free += 1; }
+}
+
 // Labs run side by side. A lab waits for the ones it needs, and those run too when only this lab was asked for.
 const started = new Map();
 const start = (id) => {
-  if (!started.has(id)) started.set(id, (all.includes(id) ? Promise.all(earlier(id).map(start)) : Promise.resolve()).then(() => testLab(id)));
+  if (!started.has(id)) started.set(id, (all.includes(id) ? Promise.all(earlier(id).map(start)) : Promise.resolve()).then(() => inTurn(() => testLab(id))));
   return started.get(id);
 };
 (process.argv.length > 2 ? process.argv.slice(2) : all).forEach(start);

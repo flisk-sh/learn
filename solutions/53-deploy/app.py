@@ -38,4 +38,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("", 8080), Handler).serve_forever()
+    # Plain HTTP on purpose: the platform in front of the container adds HTTPS.
+    ThreadingHTTPServer(("", 8080), Handler).serve_forever()  # NOSONAR

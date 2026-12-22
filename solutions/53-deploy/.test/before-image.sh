@@ -1,2 +1,3 @@
-# From inside a container, the model on this machine has another address.
-printf 'OPENROUTER_API_KEY=%s\nMODEL=%s\nBASE_URL=http://172.17.0.1:11434/v1\n' "$OPENROUTER_API_KEY" "$MODEL" > .env
+# From inside a container, this machine has another address.
+gateway=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+printf 'OPENROUTER_API_KEY=%s\nMODEL=%s\nBASE_URL=%s\n' "$OPENROUTER_API_KEY" "$MODEL" "${BASE_URL/localhost/$gateway}" > .env

@@ -27,7 +27,7 @@ jobs:
       LAB_MODEL: smollm2:135m
       HOSTED_MODELS: qwen2.5:1.5b,smollm2:135m
       # Lab 41: Langfuse makes this account when it starts, on the runner only.
-      LANGFUSE_HOST: http://localhost:3000
+      LANGFUSE_BASE_URL: http://localhost:3000
       LANGFUSE_PUBLIC_KEY: pk-lf-test
       LANGFUSE_SECRET_KEY: sk-lf-test
       LANGFUSE_INIT_ORG_ID: test
@@ -56,7 +56,7 @@ jobs:
       - name: Start a small model
         if: env.NEEDS_MODEL == 'yes'
         run: |
-          docker run -d --name ollama -p 11434:11434 ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+          docker run -d --name ollama -e OLLAMA_MAX_LOADED_MODELS=6 -p 11434:11434 ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
           curl -s --retry 20 --retry-all-errors --retry-delay 1 http://localhost:11434/api/version
           for model in "$MODEL" "$LAB_MODEL"; do docker exec ollama ollama pull "$model" 2>/dev/null; done
       # As on a cloud computer (SETUP in src/labs.js): npm installs into the home folder, because /usr/local belongs to root.

@@ -5,7 +5,9 @@ import memory
 from harness import TEXT, TOOLS, run
 
 RULES = """You talk to one customer of Parcel Desk, a small courier.
-When the customer tells you a wish or a fact about themselves, call remember.
+You forget everything after this answer. Only the tool remember keeps a fact.
+So when the customer tells you a wish or a fact, first call remember, then answer.
+Example: the customer writes "Remember that I have a dog". You call remember with the fact "Has a dog".
 Use what is known about the customer when you answer. Call recall to look for more.
 If nothing is known, say that you do not know."""
 

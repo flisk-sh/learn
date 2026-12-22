@@ -23,7 +23,7 @@ steps:
   - id: health
     task: Check that it answers
     cmd: curl -s --retry 40 --retry-all-errors --retry-delay 5 -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/public/health
-    expect: 200. Open http://localhost:3000, create a local account and a project, and copy its two keys into your environment as LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY, with LANGFUSE_HOST=http://localhost:3000.
+    expect: 200. Open http://localhost:3000, create a local account and a project, and copy its two keys into your environment as LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY, with LANGFUSE_BASE_URL=http://localhost:3000.
     files: []
   - id: instrument
     task: "Write traced.py: your harness with one span per model call and per tool call"

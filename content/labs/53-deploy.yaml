@@ -24,7 +24,8 @@ steps:
       - app.py
   - id: image
     task: Write a Dockerfile and run the image with keys passed in at start
-    cmd: pkill -f app.py; docker build -t parcel-desk . && docker run -d --name pd -p 8080:8080 --env-file .env parcel-desk && sleep 3 && curl -s localhost:8080/health
+    explain: "The first command stops the server of the step before. The brackets keep it from finding, and stopping, itself."
+    cmd: pkill -f "[a]pp.py"; docker build -t parcel-desk . && docker run -d --name pd -p 8080:8080 --env-file .env parcel-desk && sleep 3 && curl -s localhost:8080/health
     expect: The same health answer, now from the container.
     files:
       - Dockerfile
