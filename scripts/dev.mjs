@@ -63,7 +63,7 @@ const cache = { match: async (req) => (counts.has(req.url) ? new Response(counts
 const env = {
   PUBLIC_ORIGIN: `http://localhost:${PORT}`,
   FLEET_URL: 'http://fleet.local',
-  FLEET_SERVICE_SECRET: 'local-run-only',
+  [`FS1_KEY_${'0'.repeat(12)}`]: Buffer.from(await crypto.subtle.exportKey('pkcs8', (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])).privateKey)).toString('base64url'), // throwaway key; the pretend Fleet does not check it
   SESSION_SECRET: 'local-run-only',
   LOGIN_PUBLIC_KEY: 'local-run-only',
   ...(process.env.LEARN_DEV_MODEL === 'off' ? {} : { INFERENCE_URL: 'http://inference.local/v1/chat/completions', INFERENCE_KEY: 'local-run-only' }),

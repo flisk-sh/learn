@@ -11,7 +11,9 @@ const STEP = LAB_CARDS[0].steps[0];
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const memoryCache = () => { const m = new Map(); return { match: async (r) => (m.has(r.url) ? new Response(m.get(r.url)) : undefined), put: async (r, res) => { m.set(r.url, await res.text()); } }; };
 
-const baseEnv = { PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 'test-secret', FLEET_SERVICE_SECRET: 'fleet-secret', FLEET_URL: 'https://fleet.test' };
+const KID = '202612210923';
+const testKey = Buffer.from(await crypto.subtle.exportKey('pkcs8', (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])).privateKey)).toString('base64url');
+const baseEnv = { PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 'test-secret', [`FS1_KEY_${KID}`]: testKey, FLEET_URL: 'https://fleet.test' };
 const get = (path, env = baseEnv, headers = {}) => handle(new Request(`${ORIGIN}${path}`, { headers }), env, { fetchImpl: async () => reply(500, {}), cache: memoryCache() });
 const post = async (path, body, { env = baseEnv, fetchImpl = async () => reply(500, {}), cookie = '', origin = ORIGIN, cache = memoryCache() } = {}) => {
   const res = await handle(new Request(`${ORIGIN}${path}`, { method: 'POST', headers: { origin, cookie, 'content-type': 'application/json' }, body: JSON.stringify(body) }), env, { fetchImpl, cache });
@@ -250,8 +252,8 @@ describe('Practice on a Fleet computer', () => {
     expect(status).toBe(200);
     expect(body).toEqual({ id: 'pod-1', provider: 'e2b' });
     const start = f.calls.find((c) => c.method === 'POST');
-    expect(start.headers.authorization).toBe('Bearer fleet-secret');
-    expect(start.headers['x-on-behalf-of']).toBe('ada');
+    expect(start.headers.authorization).toMatch(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
+    expect(start.headers['x-on-behalf-of']).toBeUndefined();
   });
   test('a check runs the lab\'s own command, whatever the page sends, and passes on exit 0', async () => {
     const f = fleet({ 'POST /v1/pods/pod-1/run': [200, { exitCode: 0, stdout: 'fine', stderr: '' }] });
