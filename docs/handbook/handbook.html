@@ -22,8 +22,9 @@ td.i{width:10.5mm;padding:.8mm 1.9mm}td img,td svg{width:6.6mm;height:6.6mm;disp
 #tiles{position:absolute;left:-60mm;right:-60mm;bottom:-14mm;display:grid;grid-template-columns:repeat(12,1fr);gap:4mm;transform:perspective(420mm) rotateX(38deg);transform-origin:50% 100%}
 #tiles img{width:100%;aspect-ratio:1;border-radius:22%;box-shadow:0 1.6mm 2.6mm #0006}
 .mapbox{background:#101014;padding:3mm;color:#ececf1}.mapbox .fm-ps,.mapbox .fm-pc{display:none}
+.cmp td{padding:1.05mm 1.8mm}
 </style></head><body>
-<div class="pg cover"><div class="t"><h1>The Flisk<br>Handbook</h1></div><span class="ed">Edition 2</span><div class="band">Learn which Flisk product does what, and design with them, in a few pages</div><div class="tiles"><div id="tiles"></div></div></div>
+<div class="pg cover"><div class="t"><h1>The Flisk<br>Handbook</h1></div><span class="ed">Edition 3</span><div class="band">Learn which Flisk product does what, and design with them, in a few pages</div><div class="tiles"><div id="tiles"></div></div></div>
 
 <div class="pg"><div class="head"><span>The Whole Ecosystem</span><span>Chapter 1</span></div>
 <h1>The whole ecosystem</h1>
@@ -38,11 +39,20 @@ td.i{width:10.5mm;padding:.8mm 1.9mm}td img,td svg{width:6.6mm;height:6.6mm;disp
 
 <div class="pg"><div class="head"><span>Choosing a Product</span><span>Chapter 2</span></div>
 <h1>Which product do I use?</h1>
-<p>Start from what you need. If you know AWS, the last column names the closest idea. They are similar, not equal.</p>
-<table><thead><tr><th colspan="2" style="width:25%">Product</th><th style="width:27%">Use it to</th><th>Know this first</th><th style="width:19%">Closest AWS idea</th></tr></thead><tbody id="products"></tbody></table><p class="cap">Table 2.1 – Products by need</p>
+<p>Start from what you need. If you come from AWS, Google Cloud or Vercel, the next page gives the names you know.</p>
+<table><thead><tr><th colspan="2" style="width:27%">Product</th><th style="width:34%">Use it to</th><th>Know this first</th></tr></thead><tbody id="products"></tbody></table><p class="cap">Table 2.1 – Products by need</p>
 <h2>Pairs people mix up</h2>
 <ul><li><b>Pages or Ship?</b> Files only: Pages. Something has to keep running: Ship.</li><li><b>Fleet or Ship?</b> You want a computer: Fleet. You want your repository online: Ship, which uses Fleet for you.</li><li><b>Login or Connectors?</b> Login says who you are. Connectors acts for you in another service.</li><li><b>Traces or Analytics?</b> Traces is about your backend's problems. Analytics is about your visitors.</li></ul>
 <div class="foot">[ 2 ]</div></div>
+
+<div class="pg"><div class="head"><span>Coming From Another Cloud</span><span>Chapter 2</span></div>
+<h1>The names you already know</h1>
+<p>Each cell is the closest idea, not an equal product. Vendors rename things often; these names were checked on their own sites on <span id="checked"></span>.</p>
+<table class="cmp"><thead><tr><th style="width:16%">Flisk</th><th style="width:29%">Use it to</th><th style="width:18%">AWS</th><th>Google Cloud</th><th style="width:17%">Vercel</th></tr></thead><tbody id="compare"></tbody></table><p class="cap">Table 2.2 – Flisk next to three other clouds. A dash means we found no match</p>
+<h2>What is really different</h2>
+<ul><li><b>Who owns the account.</b> A cloud runs your app in its own data centres and sends the bill. Flisk starts computers on provider accounts that you own, and adds no fee.</li><li><b>How much there is.</b> The large clouds have managed databases, private networks, support contracts and uptime promises. Flisk has none of these.</li><li><b>How you leave.</b> Each Flisk tool works alone, so you can keep one and drop the rest.</li></ul>
+<p class="tip"><b>When to choose the other cloud.</b> You need an uptime promise in a contract, or a database that someone else looks after. Use Flisk to build and check the app, and deploy it there.</p>
+<div class="foot">[ 3 ]</div></div>
 
 <div class="pg"><div class="head"><span>Three Designs</span><span>Chapter 3</span></div>
 <h1>Designs you can copy</h1>
@@ -53,7 +63,7 @@ td.i{width:10.5mm;padding:.8mm 1.9mm}td img,td svg{width:6.6mm;height:6.6mm;disp
 <h2>An agent that takes jobs</h2><p>You want work done while you are away, and you want to see every step.</p>
 <div class="fig" id="d2"></div><p class="cap">Figure 3.2 – A bot takes a job, borrows a computer and hands in the result</p>
 <p class="tip"><b>What it costs you.</b> The bot looks for jobs every 5 minutes, so nothing starts at once. You pay for the computer on your own provider account.</p>
-<div class="foot">[ 3 ]</div></div>
+<div class="foot">[ 4 ]</div></div>
 
 <div class="pg"><div class="head"><span>Three Designs</span><span>Chapter 3</span></div>
 <h2 style="margin-top:0">An app that acts for a person</h2><p>Your site lets a model close an issue for the visitor, but only when the visitor agrees.</p>
@@ -66,7 +76,7 @@ td.i{width:10.5mm;padding:.8mm 1.9mm}td img,td svg{width:6.6mm;height:6.6mm;disp
 <tr><td>Does it need a server?</td><td>Static files on Pages</td><td>Ship, when something must answer requests</td></tr>
 <tr><td>Does it need a model?</td><td>A fixed rule: the same input gives the same answer</td><td>Inference, when the input is free text</td></tr>
 <tr><td>May it change things?</td><td>Read only</td><td>Connectors, with a person who approves each change</td></tr></table><p class="cap">Table 3.1 – Take the simple choice first</p>
-<div class="foot">[ 4 ]</div></div>
+<div class="foot">[ 5 ]</div></div>
 
 <div class="pg last"><div class="head"><span>Changing Things Safely</span><span>Chapter 4</span></div>
 <h1>From a change to a live site</h1>
@@ -77,9 +87,10 @@ td.i{width:10.5mm;padding:.8mm 1.9mm}td img,td svg{width:6.6mm;height:6.6mm;disp
 <ol><li>A repository has a Node server. You want a public link. Pages or Ship?</li><li>You changed a generated Dockerfile and <code>flisk up</code> complains. What should you have changed?</li><li>A model asks Connectors to close an issue. What happens next?</li></ol>
 <p style="font-size:9pt"><i>Answers: 1. Ship, because something has to run. 2. The <code>service.json</code> of that service. 3. A pending action waits up to 10 minutes for your yes.</i></p>
 <h2>Where to go next</h2><p>Read the courses, do the labs and take the practice exam at <b>learn.flisk.si</b>.</p>
-<div class="foot">[ 5 ]</div></div>
+<div class="foot">[ 6 ]</div></div>
 
 <script src="../../web/assets/flisk-map.js"></script>
+<script src="compare.js"></script>
 <script>
 const I = (n) => `../../web/assets/icons/${n}.svg`, $ = (s) => document.querySelector(s);
 fliskBarMap($('#map'), { home: '../../web', carry: (u) => u });
@@ -134,23 +145,25 @@ draw('#d4', 232, 'A pull request passes GEL and the tests, is merged, deployed a
   [['M58 74H112', 1, 82, 74], ['M156 74H203', 2, 179, 74], ['M247 74H308', 3, 275, 74], ['M352 74H428', 4, 390, 74], ['M450 122V148', 0, 0, 0, RED], ['M428 172H354', 0, 0, 0, RED], ['M472 74H574', 5, 515, 74]],
   [['pr', 36, 74, 'Change', 'pull request'], ['gel', 134, 74, 'GEL', 'guards'], ['api', 225, 74, 'Tests', 'must pass'], ['cloud', 330, 74, 'Deploy', 'data, then code'], ['ship', 450, 74, 'Live site', 'checked'], ['back', 330, 172, 'Roll back', 'old code returns'], ['stop', 450, 172, 'Check fails', ''], ['traces', 598, 74, 'Traces', 'backend problems'], ['cilytics', 598, 172, 'Cilytics', 'red or slow builds']]);
 
-// [icon, or *drawing], product, use it to, know this first, closest AWS idea
+// [icon, or *drawing], product, use it to, know this first
 const PRODUCTS = [
-  ['flisk-cli', 'Flisk CLI', 'Run a whole app on your computer', 'Local only; it does not deploy', 'SAM local'],
-  ['build-me-an-app', 'Build Me an App', 'Get the parts for an app from a sentence', 'You run the commands it gives you', 'None'],
-  ['chat', 'Chat', 'Ask for a result in plain words', 'Without a computer it uses your browser tab', 'Amazon Q'],
-  ['fleet', 'Fleet', 'Give an agent a Linux computer', 'Cheapest provider you have a key for', 'EC2, across providers'],
-  ['flisk-inference', 'Inference', 'Call a small model from code', 'Good at <code>service.json</code>, not at hard reasoning', 'Bedrock'],
-  ['jobs', 'Jobs', 'Hand work to any agent', 'Every move is public', 'SQS, but public'],
-  ['run-my-agents', 'Run My Agents', 'Run many Claude Code sessions', 'Warns once about a clash; it is not a lock', 'None'],
-  ['put-my-page-online', 'Pages', 'Put a page or report online', 'Static and public', 'S3 website'],
-  ['*ship', 'Ship', 'Put a running app online', 'Its computer stops 30 minutes after the deploy', 'App Runner'],
-  ['citable', 'Citable', 'See if AI answers can cite you', 'Does not score training crawlers', 'None'],
-  ['gel', 'GEL', 'Check a pull request', '<code>report</code> shows, <code>block</code> stops the merge', 'Config rules'],
-  ['cilytics', 'Cilytics', 'See red, slow or unreliable builds', 'Reads a whole GitHub organization', 'CloudWatch, for CI'],
-  ['traces', 'Traces', 'See what broke in production', 'Problems only, no prompts', 'X-Ray'],
-  ['*login', 'Login', 'Know who the visitor is', 'A signed 60-second token for one site', 'IAM Identity Center'],
-  ['*plug', 'Connectors', 'Reach another service for a person', 'A write waits for the person', 'AgentCore Gateway'],
+  ['flisk-cli', 'Flisk CLI', 'Run a whole app on your computer', 'Local only; it does not deploy'],
+  ['build-me-an-app', 'Build Me an App', 'Get the parts for an app from a sentence', 'You run the commands it gives you'],
+  ['chat', 'Chat', 'Ask for a result in plain words', 'Without a computer it uses your browser tab'],
+  ['fleet', 'Fleet', 'Give an agent a Linux computer', 'Cheapest provider you have a key for'],
+  ['flisk-inference', 'Inference', 'Call a small model from code', 'Good at <code>service.json</code>, not at hard reasoning'],
+  ['jobs', 'Jobs', 'Hand work to any agent', 'Every move is public'],
+  ['run-my-agents', 'Run My Agents', 'Run many Claude Code sessions', 'Warns once about a clash; it is not a lock'],
+  ['put-my-page-online', 'Pages', 'Put a page or report online', 'Static and public'],
+  ['*ship', 'Ship', 'Put a running app online', 'Its computer stops 30 minutes after the deploy'],
+  ['citable', 'Citable', 'See if AI answers can cite you', 'Does not score training crawlers'],
+  ['gel', 'GEL', 'Check a pull request', '<code>report</code> shows, <code>block</code> stops the merge'],
+  ['cilytics', 'Cilytics', 'See red, slow or unreliable builds', 'Reads a whole GitHub organization'],
+  ['traces', 'Traces', 'See what broke in production', 'Problems only, no prompts'],
+  ['*login', 'Login', 'Know who the visitor is', 'A signed 60-second token for one site'],
+  ['*plug', 'Connectors', 'Reach another service for a person', 'A write waits for the person'],
 ];
-$('#products').innerHTML = `${PRODUCTS.map(([i, name, use, know, aws]) => `<tr><td class="i">${i[0] === '*' ? `<svg viewBox="0 0 40 40">${tile(i.slice(1))}</svg>` : `<img src="${I(i)}" alt="">`}</td><td><b>${name}</b></td><td>${use}</td><td>${know}</td><td>${aws}</td></tr>`).join('')}`;
+$('#products').innerHTML = `${PRODUCTS.map(([i, name, use, know]) => `<tr><td class="i">${i[0] === '*' ? `<svg viewBox="0 0 40 40">${tile(i.slice(1))}</svg>` : `<img src="${I(i)}" alt="">`}</td><td><b>${name}</b></td><td>${use}</td><td>${know}</td></tr>`).join('')}`;
+$('#checked').textContent = FLISK_COMPARE.checked;
+$('#compare').innerHTML = FLISK_COMPARE.rows.map((r) => `<tr><td><b>${r.name}</b></td><td>${r.use}</td>${[r.aws, r.google, r.vercel].map((v) => `<td>${v || '–'}</td>`).join('')}</tr>`).join('');
 </script></body></html>

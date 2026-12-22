@@ -4,7 +4,7 @@ Status: Accepted (2026-12-22). Study text for [0003](0003-flisk-certification.md
 
 ## In short
 
-One short PDF explains the whole ecosystem: what to use when, how the parts fit, and the rules for changing them. The second edition is written: [flisk-handbook.pdf](../handbook/flisk-handbook.pdf).
+One short PDF explains the whole ecosystem: what to use when, how the parts fit, and the rules for changing them. The third edition is written: [flisk-handbook.pdf](../handbook/flisk-handbook.pdf).
 
 ## Context
 
@@ -14,19 +14,20 @@ The first edition here had no product logos, and its flows were rows of plain bo
 
 ## Decision
 
-1. **A cover and five A4 pages. That is the limit.** To add something, take something out.
+1. **A cover and six A4 pages. That is the limit.** To add something, take something out.
 
    | Page | Question it answers |
    | --- | --- |
    | Cover | |
    | 1 | What is Flisk, and what are its parts? The product map from the Flisk bar |
    | 2 | Which product do I use? A table with each product's icon |
-   | 3, 4 | How do the parts work together? Three designs, each with what it costs you |
-   | 5 | What happens between a change and a live site? |
+   | 3 | What is it called in AWS, Google Cloud and Vercel? |
+   | 4, 5 | How do the parts work together? Three designs, each with what it costs you |
+   | 6 | What happens between a change and a live site? |
 
 2. **Structure and layout only.** The cover has the same three bands: dark with a bold white title, a thin coloured line for the subtitle, a picture. Ours is Flisk green, and the picture is made of our own product icons. No text, photo, figure or example comes from the book. Its name is not used on ours.
-3. **AWS names appear as a comparison**, for readers who know AWS. Each is the closest idea, not an equal.
-4. **The source is one HTML file** in [`docs/handbook/`](../handbook/), printed to PDF by Chrome with `sh docs/handbook/build.sh`. The script fails if the result is not six pages. Icons and the map are the synced files in `web/assets/`, so the book and the site show the same ones.
+3. **AWS, Google Cloud and Vercel names appear as a comparison**, for readers who come from there. Each is the closest idea, not an equal. A dash means we found no honest match. The names live in one file, [`compare.js`](../handbook/compare.js), checked on each vendor's own site. `platform.flisk.si` shows the same file. (Changed on 2026-12-22: edition 2 had only AWS, and one page fewer.)
+4. **The source is one HTML file** in [`docs/handbook/`](../handbook/), printed to PDF by Chrome with `sh docs/handbook/build.sh`. The script fails if the result is not seven pages. Icons and the map are the synced files in `web/assets/`, so the book and the site show the same ones.
 5. **It follows the exam.** When an exam area or a product's purpose changes, the handbook changes in the same pull request.
 6. It is free, and linked from the home page and every footer.
 
