@@ -37,6 +37,6 @@ CHAPTERS.forEach((c, i) => {
 const pageOf = (name) => [...document.querySelectorAll('.pg')].indexOf(document.querySelector(`.ent[data-name="${name}"]`).closest('.pg'));
 $('#index').innerHTML = `<table>${[...all].sort((a, b) => a.name.replace('Flisk ', '').localeCompare(b.name.replace('Flisk ', ''))).map((p) => `<tr><td class="i">${cellIcon(p.icon)}</td><td><a href="#p${pageOf(p.name)}"><b>${p.name}</b></a></td><td>${pageOf(p.name)}</td><td>${p.src.join(', ')}</td></tr>`).join('')}</table>`;
 
-// The names of the other clouds come from ../compare.js, which the handbooks use too. Platform waits until platform.flisk.si is live and has an entry.
+// The names of the other clouds come from ../compare.js, which the handbooks use too.
 $('#checked').textContent = FLISK_COMPARE.checked;
-$('#compare').innerHTML = FLISK_COMPARE.rows.filter((r) => r.id !== 'platform').map((r) => [r, by[r.name] || by[`Flisk ${r.name}`]]).map(([r, p]) => `<tr><td class="i">${cellIcon(p.icon)}</td><td><b>${p.name}</b></td>${[r.aws, r.google, r.vercel].map((v) => `<td>${v || 'None'}</td>`).join('')}</tr>`).join('');
+$('#compare').innerHTML = FLISK_COMPARE.rows.map((r) => [r, by[r.name] || by[`Flisk ${r.name}`]]).map(([r, p]) => `<tr><td class="i">${cellIcon(p.icon)}</td><td><b>${p.name}</b></td>${[r.aws, r.google, r.vercel].map((v) => `<td>${v || 'None'}</td>`).join('')}</tr>`).join('');
