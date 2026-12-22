@@ -48,8 +48,14 @@ jobs:
       - name: Start a small model
         if: env.NEEDS_MODEL == 'yes'
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          curl -s --retry 20 --retry-connrefused --retry-delay 1 http://localhost:11434/api/version
-          ollama pull "$MODEL" && ollama pull "$LAB_MODEL"
+          docker run -d --name ollama -p 11434:11434 ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+          curl -s --retry 20 --retry-all-errors --retry-delay 1 http://localhost:11434/api/version
+          for model in "$MODEL" "$LAB_MODEL"; do docker exec ollama ollama pull "$model" 2>/dev/null; done
+      # As on a cloud computer (SETUP in src/labs.js): npm installs into the home folder, because /usr/local belongs to root.
+      - name: Install flisk
+        run: |
+          echo "npm_config_prefix=$HOME/.npm-global" >> "$GITHUB_ENV"
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+          npm_config_prefix=$HOME/.npm-global npm install -g --ignore-scripts @flisk-sh/flisk
       - name: Test them
         run: bun scripts/test-labs.mjs $IDS
