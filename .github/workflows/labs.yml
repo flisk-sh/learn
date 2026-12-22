@@ -52,11 +52,10 @@ jobs:
           curl -s --retry 20 --retry-all-errors --retry-delay 1 http://localhost:11434/api/version
           for model in "$MODEL" "$LAB_MODEL"; do docker exec ollama ollama pull "$model" 2>/dev/null; done
       # As on a cloud computer (SETUP in src/labs.js): npm installs into the home folder, because /usr/local belongs to root.
-      - name: Install flisk
+      - name: Let npm install programs
         run: |
           echo "npm_config_prefix=$HOME/.npm-global" >> "$GITHUB_ENV"
           echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
-          npm_config_prefix=$HOME/.npm-global npm install -g --ignore-scripts @flisk-sh/flisk
       - name: Test them
         env:
           SHOW: 1

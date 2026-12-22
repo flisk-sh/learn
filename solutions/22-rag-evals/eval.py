@@ -7,7 +7,9 @@ import psycopg
 
 from ingest import DB, embed
 
-rows = [json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines()]
+# Only a file in this folder, whatever path was typed.
+evalset = next(path for path in Path().glob("*.jsonl") if path.name == sys.argv[1])
+rows = [json.loads(line) for line in evalset.read_text().splitlines()]
 label = sys.argv[sys.argv.index("--label") + 1] if "--label" in sys.argv else "before"
 found, ranks = 0, 0.0
 with psycopg.connect(DB) as db:
