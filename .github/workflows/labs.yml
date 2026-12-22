@@ -18,7 +18,7 @@ concurrency:
 jobs:
   labs:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     # A model on the runner takes the place of a hosted one, so no key is needed. The test is about the commands, not the answers.
     env:
       BASE_URL: http://localhost:11434/v1
@@ -26,6 +26,14 @@ jobs:
       MODEL: qwen2.5:1.5b
       LAB_MODEL: smollm2:135m
       HOSTED_MODELS: qwen2.5:1.5b,smollm2:135m
+      # Lab 41: Langfuse makes this account when it starts, on the runner only.
+      LANGFUSE_BASE_URL: http://localhost:3000
+      LANGFUSE_PUBLIC_KEY: pk-lf-test
+      LANGFUSE_SECRET_KEY: sk-lf-test
+      LANGFUSE_INIT_ORG_ID: test
+      LANGFUSE_INIT_PROJECT_ID: test
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-test
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,7 +56,7 @@ jobs:
       - name: Start a small model
         if: env.NEEDS_MODEL == 'yes'
         run: |
-          docker run -d --name ollama -p 11434:11434 ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+          docker run -d --name ollama -e OLLAMA_MAX_LOADED_MODELS=6 -p 11434:11434 ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
           curl -s --retry 20 --retry-all-errors --retry-delay 1 http://localhost:11434/api/version
           for model in "$MODEL" "$LAB_MODEL"; do docker exec ollama ollama pull "$model" 2>/dev/null; done
       # As on a cloud computer (SETUP in src/labs.js): npm installs into the home folder, because /usr/local belongs to root.
