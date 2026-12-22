@@ -19,7 +19,7 @@ jobs:
       - name: Ask one question
         run: |
           for try in 1 2 3; do
-            body=$(curl -sS --max-time 40 https://learn.flisk.si/api/ask -H 'origin: https://learn.flisk.si' \
+            body=$(curl -sS --proto '=https' --max-time 40 https://learn.flisk.si/api/ask -H 'origin: https://learn.flisk.si' \
               -H 'content-type: application/json' -d '{"question":"What is service.json?"}') || body='{}'
             result=$(jq -r 'if .answer then "answered" else .why // "error" end' <<<"$body" 2>/dev/null || echo error)
             echo "try $try: $result"
