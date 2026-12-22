@@ -6,6 +6,7 @@ duration_min: 45
 mode: guide
 goal: Build a question answerer that reads your own documents, names the file each answer came from, and says so when the answer is not there.
 build: ingest.py and ask.py over six pages of Parcel Desk policy.
+after: [20-embeddings]
 needs:
   - Python 3.11 or newer and uv
   - Ollama

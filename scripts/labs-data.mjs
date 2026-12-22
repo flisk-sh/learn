@@ -12,7 +12,7 @@ export function labsData() {
     const lab = yaml(`content/labs/${file}`);
     labs[lab.id] = {
       id: lab.id, title: lab.title, level: lab.level, minutes: lab.duration_min, goal: lab.goal, build: lab.build || '',
-      needs: lab.needs || [], docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
+      needs: lab.needs || [], ...(lab.continues && { continues: lab.continues }), docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
       steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [] })),
     };
   }

@@ -44,7 +44,7 @@ jobs:
           fi
           echo "IDS=$(echo $ids)" >> "$GITHUB_ENV"
           files=$(for id in $ids; do echo "content/labs/$id.yaml"; done)
-          if grep -qs OPENROUTER ${files:-content/labs/*.yaml}; then echo "NEEDS_MODEL=yes" >> "$GITHUB_ENV"; fi
+          if grep -qsE 'OPENROUTER|OpenRouter|Ollama|Lab [0-9]+ done' ${files:-content/labs/*.yaml}; then echo "NEEDS_MODEL=yes" >> "$GITHUB_ENV"; fi
       - name: Start a small model
         if: env.NEEDS_MODEL == 'yes'
         run: |
@@ -58,4 +58,6 @@ jobs:
           echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
           npm_config_prefix=$HOME/.npm-global npm install -g --ignore-scripts @flisk-sh/flisk
       - name: Test them
+        env:
+          SHOW: 1
         run: bun scripts/test-labs.mjs $IDS

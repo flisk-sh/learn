@@ -6,6 +6,7 @@ duration_min: 40
 mode: guide
 goal: Put a number on how often the right page is found, then change one thing and see if the number moves.
 build: evalset.jsonl with 20 questions, eval.py, and a before and after table.
+continues: [21-rag]
 needs:
   - Python 3.11 or newer and uv
   - Lab 21 done
@@ -28,6 +29,7 @@ steps:
       - eval.py
   - id: change
     task: "Change one thing: chunk size, overlap, or a rerank step"
+    explain: "Run ingest.py again after you change it, or you measure the old chunks."
     cmd: uv run --with requests --with "psycopg[binary]" eval.py evalset.jsonl --label after
     expect: The same two numbers for the new setup.
     files:
