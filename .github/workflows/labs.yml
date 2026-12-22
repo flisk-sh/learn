@@ -18,7 +18,7 @@ concurrency:
 jobs:
   labs:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     # A model on the runner takes the place of a hosted one, so no key is needed. The test is about the commands, not the answers.
     env:
       BASE_URL: http://localhost:11434/v1

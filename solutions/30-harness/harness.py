@@ -63,10 +63,12 @@ def log(message, tokens=0):
 def run_tool(tools, name, arguments, confirm):
     """Every mistake and every refusal goes back to the model as text."""
     try:
-        function, _, _, needs_a_person = tools[name]
-        if needs_a_person and not confirm(f"Run {name}({arguments})?"):
+        function, _, known, needs_a_person = tools[name]
+        # Models invent extra arguments. Only the ones that the tool has get through.
+        chosen = {key: value for key, value in json.loads(arguments or "{}").items() if key in known}
+        if needs_a_person and not confirm(f"Run {name}({json.dumps(chosen)})?"):
             return "refused: the user said no"
-        return str(function(**json.loads(arguments or "{}")))
+        return str(function(**chosen))
     except Exception as error:
         return f"error: {type(error).__name__}: {error}"
 

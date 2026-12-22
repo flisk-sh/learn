@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
-const MINUTES = 5;
+const MINUTES = 15; // only stops a step that hangs: the test machine runs the model without a graphics card
 const sh = async (cwd, command, env = {}) => {
   const run = Bun.spawn(['bash', '-c', `${command}\n`], { cwd, stdout: 'pipe', stderr: 'pipe', timeout: MINUTES * 60_000, env: { ...process.env, ...env } });
   const [out, err] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text()]);
