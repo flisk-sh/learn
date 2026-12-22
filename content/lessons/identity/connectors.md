@@ -20,9 +20,21 @@ The model that asked for the action **cannot approve it**. This matters because 
 
 So a program that runs with nobody watching can read, but not write. That is on purpose.
 
+- A **spend** waits too. An action that changes nothing but costs money needs your yes.
+
+One yes is for one action with exactly that content. A second comment needs a second yes. If the content changes while it waits, the gateway refuses it.
+
+## Never with Flisk's own account
+
+Flisk has its own accounts at some services. What you ask for never uses them. When you have not connected a service, the action does not happen until you do.
+
 ## Agents that use your connections
 
 Your [Flisk Account](https://account.flisk.si) page lists the agents that you let in, each with its own **Disconnect** button. Signing out of a site does not stop them: it ends only your own visit.
+
+**Disconnect** works at once: the agent's next use of a tool is refused. **Disconnect all** ends your connections and your agents together.
+
+The page also shows a record of the calls: which action, and when. It leaves out what the agent sent and what it got back.
 
 ## What works today
 
