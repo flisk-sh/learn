@@ -1,6 +1,6 @@
 # 0007. The exam: questions first, no invitation
 
-Status: Proposed (2026-12-22). Replaces the "Steps" table of [0003](0003-flisk-certification.md). The rest of 0003 stays.
+Status: Accepted (2026-12-22). Replaces the "Steps" table of [0003](0003-flisk-certification.md). The rest of 0003 stays.
 
 ## In short
 

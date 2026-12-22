@@ -1,6 +1,6 @@
 # 0006. Every lab has a worked solution, and a test runs it
 
-Status: Proposed (2026-12-22). Adds to [0001](0001-one-learning-site.md).
+Status: Accepted (2026-12-22). Adds to [0001](0001-one-learning-site.md).
 
 ## In short
 
