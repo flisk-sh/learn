@@ -107,11 +107,11 @@ void (async () => {
       $('.row [data-signin]', panel).hidden = Boolean(who);
     };
     state(computer && who ? 'running' : 'off');
-    if (computer && who) say('Your computer from earlier is still open.');
+    if (computer && who) say('This is your computer from earlier. If it has stopped since, your next command will say so.');
     if (!who) say('Sign in to open a computer for this lab. You can also run the commands on your own.');
     // A session that ended, or a computer that is gone, is said once and the panel goes back to its start.
     const lost = (r) => {
-      if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('That computer has stopped, so the command did not run. Open a new one; your passed steps are kept.', true); return true; }
+      if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('That computer has stopped, and its files went with it. Open a new one; your passed steps are kept.', true); return true; }
       if (r.signIn) { state('off'); $('.row [data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
       return false;
     };
@@ -123,7 +123,7 @@ void (async () => {
       if (r.needProvider) { state('off'); $('[data-connect]', panel).hidden = false; $('[data-open]', panel).hidden = true; say(''); return null; }
       if (r.error) { state('off'); if (!lost(r)) say(r.error, true); return null; }
       computer = r.id; store.set('learn:computer', computer);
-      state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It is yours until you stop it.`);
+      state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It stops by itself, usually after an hour, and its files go with it.`);
       return computer;
     };
     $('[data-open]', panel).addEventListener('click', open);
@@ -152,9 +152,12 @@ void (async () => {
       const fileBtn = e.target.closest('[data-file]'), check = e.target.closest('[data-check]');
       if (fileBtn) {
         if (!(await open())) return;
-        const r = await post('/api/file', { computer, lab: LAB, path: fileBtn.dataset.file });
+        // A step can name a folder ("interviews/"): the learner names the file in it, new or already there.
+        const at = fileBtn.dataset.file, name = at.endsWith('/') ? (prompt(`Name of the file in ${at}`, 'one.md') || '').trim() : '';
+        if (at.endsWith('/') && !name) return;
+        const path = at + name, r = await post('/api/file', { computer, lab: LAB, path });
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
-        file = fileBtn.dataset.file;
+        file = path;
         $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
         $('textarea', editor).value = r.content || ''; editor.hidden = false; $('textarea', editor).focus();
       }

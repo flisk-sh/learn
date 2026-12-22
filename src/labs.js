@@ -22,6 +22,6 @@ export const labDir = (lab) => `labs/${lab.id}`;
 // two CPUs can answer with. A learner's .env, loaded after, can still change LAB_MODEL.
 export const SETUP = 'export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH LAB_MODEL=smollm2:135m; { command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; command -v flisk || npm install -g --prefix $HOME/.npm-global @flisk-sh/flisk; } >/dev/null 2>&1';
 export const inLabDir = (lab, command) => `${SETUP}; mkdir -p ${labDir(lab)} && cd ${labDir(lab)} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ${command}\n)`;
-// A file a learner may open or save: a plain relative path inside the lab's folder.
-export const safeFile = (path) => (/^[A-Za-z0-9_][A-Za-z0-9_./-]{0,120}$/.test(String(path)) && !String(path).split('/').some((p) => p === '..' || p === '') ? String(path) : null);
+// A file a learner may open or save: a plain relative path inside the lab's folder. Dot files (.env, .dockerignore) are fine.
+export const safeFile = (path) => (/^[A-Za-z0-9_.][A-Za-z0-9_./-]{0,120}$/.test(String(path)) && !String(path).split('/').some((p) => p === '..' || p === '.' || p === '') ? String(path) : null);
 export const LAB_IDS = Object.keys(data.labs);

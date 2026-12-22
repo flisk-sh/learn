@@ -285,7 +285,7 @@ describe('Practice on a Fleet computer', () => {
     expect(f.calls.at(-1)).toMatchObject({ method: 'PUT', body: { path: `labs/${LAB}/src/app.py`, content: 'print(1)' } });
   });
   test('a file not written yet opens empty', async () => {
-    const f = fleet({ 'GET /v1/pods/pod-1/files': [404, { error: 'no such file' }] });
+    const f = fleet({ 'GET /v1/pods/pod-1/files': [404, { error: 'no such file in the pod: labs/x/app.py' }] });
     const { status, body } = await post('/api/file', { computer: 'pod-1', lab: LAB, path: 'app.py' }, { cookie: await signedIn(), fetchImpl: f.fetchImpl });
     expect(status).toBe(200);
     expect(body).toEqual({ content: '', fresh: true });
@@ -295,6 +295,25 @@ describe('Practice on a Fleet computer', () => {
     const { status, body } = await post('/api/run', { computer: 'pod-9', lab: LAB, command: 'ls' }, { cookie: await signedIn(), fetchImpl: f.fetchImpl });
     expect(status).toBe(410);
     expect(body.gone).toBe(true);
+  });
+  // Fleet's real answer for a computer its provider stopped, expired or deleted (fleet src/route.js).
+  test('a computer the provider no longer has is gone on every route, not a Fleet outage', async () => {
+    const gone = [410, { error: 'this pod is gone: upstash no longer has it (stopped, expired or deleted). Create a new pod' }];
+    const f = fleet({ 'POST /v1/pods/pod-9/run': gone, 'GET /v1/pods/pod-9/files': gone, 'PUT /v1/pods/pod-9/files': gone, 'DELETE /v1/pods/pod-9': gone });
+    const opts = { cookie: await signedIn(), fetchImpl: f.fetchImpl };
+    for (const [path, body] of [['/api/run', { command: 'ls' }], ['/api/check', { step: STEP }], ['/api/file', { path: 'app.py' }], ['/api/file', { path: 'app.py', content: 'x' }]]) {
+      const r = await post(path, { computer: 'pod-9', lab: LAB, ...body }, opts);
+      expect(r.status, path).toBe(410);
+      expect(r.body.gone, path).toBe(true);
+      expect(r.body.error, path).not.toContain('pod');
+    }
+    expect((await post('/api/stop', { computer: 'pod-9' }, opts)).status).toBe(200);
+  });
+  test('every file a lab step names can be opened, or is a folder to add files to', () => {
+    for (const { id } of LAB_CARDS) for (const step of labById(id).steps) for (const f of step.files) {
+      expect(safeFile(f.endsWith('/') ? `${f}one.md` : f), `${id} ${f}`).not.toBeNull();
+    }
+    for (const bad of ['../x', 'a/../x', './x', '.', '..', '/etc/passwd', 'a//b', 'a/']) expect(safeFile(bad), bad).toBeNull();
   });
   test('a computer id that is not an id never reaches Fleet', async () => {
     const f = fleet();

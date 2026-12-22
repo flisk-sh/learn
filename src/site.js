@@ -122,7 +122,7 @@ ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab
 <li class="c" data-step="${esc(s.id)}"><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
 <div class="codebox"><pre><code>${esc(s.cmd)}</code></pre></div>
 <p><b>You pass when:</b> ${esc(s.expect)}</p>
-<div class="row left"><button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">Edit ${esc(f)}</button>`).join('')}</div>
+<div class="row left"><button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
 <pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p></li>`).join('')}
 </ol>
 <p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when".</p>

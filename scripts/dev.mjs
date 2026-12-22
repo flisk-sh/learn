@@ -26,7 +26,7 @@ async function fakeFleet(url, init) {
     return reply(200, { id: pod.id, provider });
   }
   const pod = fleet.pods.get(id);
-  if (!pod) return reply(404, { error: 'pod not found' });
+  if (!pod) return init.method === 'DELETE' ? reply(200, { stopped: true, alreadyGone: true }) : reply(410, { error: 'this pod is gone: dev no longer has it (stopped, expired or deleted). Create a new pod' });
   if (init.method === 'DELETE') { fleet.pods.delete(id); return reply(200, { ok: true }); }
   if (action === 'run') {
     const typed = /set \+a && \( ([\s\S]*)\n\)$/.exec(body.command)?.[1] ?? body.command;
@@ -36,7 +36,7 @@ async function fakeFleet(url, init) {
   if (action === 'files' && init.method === 'PUT') { pod.files.set(body.path, body.content); return reply(200, { ok: true }); }
   if (action === 'files') {
     const path = u.searchParams.get('path');
-    return pod.files.has(path) ? reply(200, { content: pod.files.get(path) }) : reply(404, { error: 'no such file' });
+    return pod.files.has(path) ? reply(200, { content: pod.files.get(path) }) : reply(404, { error: `no such file in the pod: ${path}` });
   }
   return reply(404, { error: 'not found' });
 }
