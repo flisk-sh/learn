@@ -4,6 +4,7 @@ track: deliver
 level: advanced
 duration_min: 60
 mode: guide
+env: [OPENROUTER_API_KEY, MODEL]
 goal: Break your assistant with instructions hidden in the content it reads, then close the hole in the design rather than in the prompt.
 build: redteam.py with five attacks, and an assistant that fails none of them.
 continues: [30-harness]

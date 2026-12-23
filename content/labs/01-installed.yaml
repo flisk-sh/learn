@@ -21,7 +21,8 @@ steps:
     files: []
   - id: doctor
     task: Check your machine
-    explain: flisk doctor checks Docker, Tilt, free ports and the current project. A Fleet computer has no Docker or Tilt, so those lines fail there. That is fine for the next two labs, which only write files. On your own computer, fix what it names before you run flisk up.
-    cmd: flisk doctor | grep -E '✓|✗'
-    expect: A list of checks prints, with ✓ for what is ready and ✗ for what is missing.
+    explain: flisk doctor checks Docker, Tilt, free ports and the current project, and exits with an error when something is missing. This step passes when the report prints, not when every line is ✓. A Fleet computer has no Docker or Tilt by design, so those lines show ✗ there. That is expected, and the next two labs, which only write files, do not need them. On your own computer, fix what it names before you run flisk up.
+    cmd: "if command -v timeout >/dev/null; then timeout 45 flisk doctor; else flisk doctor; fi 2>&1 | grep -E '✓|✗|○|⚠'"
+    expect: A list of checks prints, with ✓ for what is ready and ✗ for what is missing. ✗ lines for Docker and Tilt are expected on a Fleet computer.
+    hint: Nothing printed. Run flisk --version first (step 1). If it prints a version and this still fails, press Check again; flisk doctor can need a second try on a new computer.
     files: []

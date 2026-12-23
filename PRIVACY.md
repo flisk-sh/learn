@@ -11,6 +11,7 @@ Your progress stays in this browser (`localStorage`). It is not sent to us, and 
 | Key | What it holds |
 | --- | --- |
 | `learn:done` | The lab steps you passed |
+| `learn:self` | The lab steps you marked as done yourself, on your own computer |
 | `learn:read` | The lessons you finished |
 | `learn:computer` | The id of the lab computer you have open |
 | `learn:exam` | Your answers while an exam is open; removed when they are sent |

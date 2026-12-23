@@ -3,7 +3,7 @@
 import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
 import { badgeStatus, exam, publicBadges } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
-import { inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
+import { hintFor, inLabDir, isSelfStep, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { nameCookie } from './name-cookie.js';
@@ -112,10 +112,12 @@ async function practice(path, request, env, login, fetchImpl) {
   if (path === '/api/check') {
     const step = stepOf(lab, body.step);
     if (!step?.cmd) return json(404, { error: 'No such step.' });
+    // A step on the learner's own computer is never run here, so it can never come back as passed.
+    if (isSelfStep(step)) return json(409, { error: 'This step is done on your own computer. Run it there, then press "I did this".', own: true });
     const r = await fleet.run(id, inLabDir(lab, step.cmd));
     if (r.error) return failed(r);
-    const exitCode = Number(r.data.exitCode);
-    return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output: outputOf(r.data), expect: step.expect });
+    const exitCode = Number(r.data.exitCode), output = outputOf(r.data);
+    return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output }) }) });
   }
 
   if (path === '/api/run') {

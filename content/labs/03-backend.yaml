@@ -14,7 +14,7 @@ docs:
 steps:
   - id: resource
     task: Add a backend called api
-    explain: A resource is one service. Flisk writes its service.json. Each lab has its own folder, so the first part makes a project when there is none; in your project from Lab 02 it does nothing.
+    explain: A resource is one service. Flisk writes its service.json. Each lab has its own folder, so this lab makes its own project first when its folder has none.
     cmd: "[ -d .flisk ] || flisk project --yes; flisk resource api --type backend --stack pre-alpha --path services/pre-alpha/api --yes"
     expect: Flisk says the api resource was created, and services/pre-alpha/api holds a service.json.
     files: []

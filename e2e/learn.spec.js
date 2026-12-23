@@ -106,7 +106,7 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   page.on('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Start the exam' }).click();
   for (let i = 1; i <= 40; i += 1) {
-    await expect(page.getByText(`Question ${i} of 40`)).toBeVisible();
+    await expect(page.getByText(`Question ${i} of 40`)).toBeVisible({ timeout: 30_000 });
     // The local run has made-up questions whose right options say so.
     for (const box of await page.locator('label.opt', { hasText: 'right' }).all()) await box.locator('input').check();
     if (i === 20) {
@@ -139,7 +139,7 @@ async function passTheExam(page) {
   page.on('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Start the exam' }).click();
   for (let i = 1; i <= 40; i += 1) {
-    await expect(page.getByText(`Question ${i} of 40`)).toBeVisible();
+    await expect(page.getByText(`Question ${i} of 40`)).toBeVisible({ timeout: 30_000 });
     for (const box of await page.locator('label.opt', { hasText: 'right' }).all()) await box.locator('input').check();
     await page.getByRole('button', { name: i < 40 ? 'Next' : 'Review and send' }).click();
   }
@@ -148,8 +148,9 @@ async function passTheExam(page) {
 }
 
 test('the badge panel: private first, public on a click, LinkedIn fields, private again; a page that cannot be checked; an expired badge; a failed delete keeps the results', async ({ page, context }) => {
+  const patient = expect.configure({ timeout: 30_000 }); // one long test on a local server that builds the site for each request
   test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8898' });
   const asked = [];
   let answer = 404;
@@ -160,19 +161,19 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
 
   // Private: it says what becomes public, and nothing was asked of badges.flisk.si or LinkedIn.
   const panel = page.locator('.bpanel');
-  await expect(panel.getByText('Private. Only you can see this result.')).toBeVisible();
-  await expect(panel.getByText('open book, not supervised')).toBeVisible();
-  await expect(panel.getByText('Never your score, your answers or the questions.')).toBeVisible();
+  await patient(panel.getByText('Private. Only you can see this result.')).toBeVisible();
+  await patient(panel.getByText('open book, not supervised')).toBeVisible();
+  await patient(panel.getByText('Never your score, your answers or the questions.')).toBeVisible();
   expect(asked).toEqual([]);
 
   // Make public with the keyboard. The page is not there yet: the words, the link, Check now. Focus lands on Make private.
   await page.getByRole('button', { name: 'Make public' }).focus();
   await page.keyboard.press('Enter');
-  await expect(panel.getByText('Your page is being published. This takes a few hours, sometimes longer.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Make private' })).toBeFocused();
+  await patient(panel.getByText('Your page is being published. This takes a few hours, sometimes longer.')).toBeVisible();
+  await patient(page.getByRole('button', { name: 'Make private' })).toBeFocused();
   const tryLink = panel.getByRole('link', { name: /Try your page/ });
-  await expect(tryLink).toHaveAttribute('href', /^https:\/\/badges\.flisk\.si\/learn\/[0-9A-HJKMNP-TV-Z]{12}\/$/);
-  await expect(tryLink).toHaveAttribute('rel', 'noopener noreferrer');
+  await patient(tryLink).toHaveAttribute('href', /^https:\/\/badges\.flisk\.si\/learn\/[0-9A-HJKMNP-TV-Z]{12}\/$/);
+  await patient(tryLink).toHaveAttribute('rel', 'noopener noreferrer');
   expect(asked).toEqual(['HEAD']); // one question, no timer
   await page.waitForTimeout(1500);
   expect(asked).toEqual(['HEAD']);
@@ -182,7 +183,7 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   // The page goes live: Check now says so, and does not ask Flisk's Worker.
   answer = 200;
   await page.getByRole('button', { name: 'Check now' }).click();
-  await expect(panel.getByText('Your page is live.').first()).toBeVisible();
+  await patient(panel.getByText('Your page is live.').first()).toBeVisible();
   expect(asked).toEqual(['HEAD', 'HEAD']);
 
   // LinkedIn: a plain link with the right dates in UTC, and a Copy button for every field.
@@ -194,60 +195,77 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   expect(Number(url.searchParams.get('issueYear'))).toBe(passed.getUTCFullYear());
   expect(Number(url.searchParams.get('issueMonth'))).toBe(passed.getUTCMonth() + 1);
   expect(Number(url.searchParams.get('expirationYear'))).toBeGreaterThanOrEqual(passed.getUTCFullYear());
-  await expect(add).toHaveAttribute('rel', 'noopener noreferrer');
-  await expect(panel.getByText('LinkedIn may open an empty form')).toBeVisible();
+  await patient(add).toHaveAttribute('rel', 'noopener noreferrer');
+  await patient(panel.getByText('LinkedIn may open an empty form')).toBeVisible();
   for (const [name, value] of [['name', 'Flisk Foundations'], ['issuing organization', 'Flisk'], ['credential id', code], ['credential url', `https://badges.flisk.si/learn/${code}/`]]) {
     await panel.getByRole('button', { name: `Copy ${name}` }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
-    await expect(panel.getByRole('status')).toHaveText(/copied\./);
+    await patient(panel.getByRole('status')).toHaveText(/copied\./);
   }
-  await expect(panel.getByRole('textbox', { name: 'Issue date' })).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
-  await expect(panel.getByRole('textbox', { name: 'Expiration date' })).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
+  await patient(panel.getByRole('textbox', { name: 'Issue date' })).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
+  await patient(panel.getByRole('textbox', { name: 'Expiration date' })).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
   const share = panel.getByRole('link', { name: /Post on LinkedIn/ });
   expect(new URL(await share.getAttribute('href')).searchParams.get('url')).toBe(`https://badges.flisk.si/learn/${code}/`);
-  await expect(share).toHaveAttribute('rel', 'noopener noreferrer');
-  await expect(panel.getByRole('textbox', { name: 'Suggested post' })).toHaveValue(/open book, not supervised/);
+  await patient(share).toHaveAttribute('rel', 'noopener noreferrer');
+  await patient(panel.getByRole('textbox', { name: 'Suggested post' })).toHaveValue(/open book, not supervised/);
   expect(linkedin).toEqual([]); // nothing is sent to LinkedIn until the person presses a link
 
   // "See all my results" shows the same state, then Make private takes it down at once.
   await page.getByRole('button', { name: 'See all my results' }).click();
-  await expect(page.getByRole('button', { name: 'Make private' })).toBeVisible();
+  await patient(page.getByRole('button', { name: 'Make private' })).toBeVisible();
   await page.getByRole('button', { name: 'Make private' }).click();
-  await expect(page.getByRole('button', { name: 'Make public' })).toBeFocused();
+  await patient(page.getByRole('button', { name: 'Make public' })).toBeFocused();
   expect((await page.request.get(`http://localhost:8898/api/badge/${code}`)).status()).toBe(404);
   expect(await (await page.request.get('http://localhost:8898/api/badges/public.json')).json()).toEqual({ badges: [] });
   await page.reload();
-  await expect(page.locator('.bpanel').getByText('Private. Only you can see this result.')).toBeVisible();
+  await patient(page.locator('.bpanel').getByText('Private. Only you can see this result.')).toBeVisible();
 
   // A browser that cannot ask GitHub says so, and nothing stays greyed.
   const blind = await context.newPage();
   await blind.route('https://badges.flisk.si/**', (r) => r.abort());
   await blind.goto('http://localhost:8898/exam/foundations');
   await blind.getByRole('button', { name: 'Make public' }).click();
-  await expect(blind.locator('.bpanel').getByText(/This browser could not check/)).toBeVisible();
-  await expect(blind.getByRole('button', { name: 'Check now' })).toBeEnabled();
-  await expect(blind.getByRole('link', { name: /Add to LinkedIn profile/ })).toBeVisible();
+  await patient(blind.locator('.bpanel').getByText(/This browser could not check/)).toBeVisible();
+  await patient(blind.getByRole('button', { name: 'Check now' })).toBeEnabled();
+  await patient(blind.getByRole('link', { name: /Add to LinkedIn profile/ })).toBeVisible();
   await blind.getByRole('button', { name: 'Make private' }).click();
-  await expect(blind.getByRole('button', { name: 'Make public' })).toBeVisible();
+  await patient(blind.getByRole('button', { name: 'Make public' })).toBeVisible();
   await blind.close();
 
   // Thirteen months later, in this browser only: the badge expired and cannot be made public.
   const late = await context.newPage();
   await late.clock.install({ time: Date.now() + 400 * 864e5 });
   await late.goto('http://localhost:8898/exam/foundations');
-  await expect(late.locator('.bpanel').getByText(/This badge expired on .* cannot be made public/)).toBeVisible();
-  await expect(late.getByRole('button', { name: 'Make public' })).toHaveCount(0);
+  await patient(late.locator('.bpanel').getByText(/This badge expired on .* cannot be made public/)).toBeVisible();
+  await patient(late.getByRole('button', { name: 'Make public' })).toHaveCount(0);
   await late.close();
 
   // A delete that fails keeps the results and the button, and says why.
   await page.route('**/api/exam/delete', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'We could not take your badge page down, so nothing was deleted. Try again in a minute.', badgeFailed: true }) }));
   await page.getByRole('button', { name: 'Delete my results' }).click();
-  await expect(page.getByRole('alert')).toContainText('nothing was deleted');
-  await expect(page.getByRole('button', { name: 'Delete my results' })).toBeEnabled();
-  await expect(page.getByText('40 of 40')).toBeVisible();
+  await patient(page.getByRole('alert')).toContainText('nothing was deleted');
+  await patient(page.getByRole('button', { name: 'Delete my results' })).toBeEnabled();
+  await patient(page.getByText('40 of 40')).toBeVisible();
   await page.unroute('**/api/exam/delete');
   await page.getByRole('button', { name: 'Delete my results' }).click();
-  await expect(page.getByText('Your results are deleted.')).toBeVisible();
+  await patient(page.getByText('Your results are deleted.')).toBeVisible();
+});
+
+// docs/adr/0010: a step on your own computer is marked by the learner, kept apart from a checked step, and old progress stays valid.
+test('a step for your own computer is marked by the learner and shown as not checked', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('learn:done')) localStorage.setItem('learn:done', JSON.stringify({ '20-embeddings': ['embed', 'search'] })); });
+  await page.goto('/labs/20-embeddings');
+  const step = page.locator('[data-step="db"]');
+  await expect(step.getByText('Runs on your own computer, not on the Fleet computer.')).toBeVisible();
+  await expect(step.locator('[data-check]')).toHaveCount(0);
+  await expect(page.locator('[data-step="embed"]')).toHaveAttribute('data-done', '1');
+  await step.getByRole('button', { name: 'I did this on my computer' }).click();
+  await expect(step.getByText('Marked done by you. The site did not check this step.')).toBeVisible();
+  await expect(step).toHaveAttribute('data-byself', '1');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:self')))).toEqual({ '20-embeddings': ['db'] });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:done')))).toEqual({ '20-embeddings': ['embed', 'search'] });
+  await step.getByRole('button', { name: 'Done by you. Undo' }).click();
+  await expect(step).not.toHaveAttribute('data-byself', '1');
 });
 
 test('a course names the handbook page, and the link opens the PDF at that page', async ({ page }) => {

@@ -1,6 +1,7 @@
 // The pages of learn.flisk.si, built once into static files (scripts/build.mjs). Nothing here runs in the Worker, so
 // reading, the labs and the practice exam stay up when the shared daily request limit is used up. What depends on the
 // visitor (sign-in, progress, the computer) is added in the browser by web/app.js.
+import { isSelfStep } from './lab-steps.js';
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const SITE = 'https://learn.flisk.si';
 export const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#04120a"/><path fill="#22c55e" d="M18 4 8 18h6l-1 10 11-14h-7z"/></svg>';
@@ -45,7 +46,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav"><div class="w"><a class="l" href="/"><svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path fill="#22c55e" d="M11 0 0 14h7l-2 10L18 9h-8z"/></svg>Flisk Learn</a><nav aria-label="Main" style="display:contents">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
 <main id="main">${body}</main>
-<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="/privacy">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
+<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="/roadmap">Roadmap</a><a href="https://flisk.si/privacy/">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
 </body>
 </html>
 `;
@@ -71,7 +72,7 @@ export const home = ({ tracks, courses, lessonCount, labCount, shown = tracks.fi
   description: 'Learn the Flisk ecosystem and AI engineering: short courses to read, labs that check your work, and a practice exam. Free.',
   body: `<div class="hero"><div class="w"><div><h1>Learn Flisk by doing it</h1><p>Short courses, labs that check your work on a real computer, and an exam on the whole ecosystem.</p><div class="go"><a class="b p next-cta" data-next-cta data-continue href="/courses/run">Start learning</a><a class="b white" href="/exam">Test yourself first</a></div></div>${signCard}</div></div>
 <section class="s"><div class="w"><nav class="cats" aria-label="Course categories">${shown.map((t) => `<a class="c" href="#${t.id}"><h3>${esc(t.title)}</h3><span class="m">${count(courses.filter((c) => c.track === t.id).length, 'course')}</span></a>`).join('')}</nav></div></section>
-<section class="s"><div class="w three"><div><b>1. Read a course</b>${count(lessonCount, 'lesson')}, most under 10 minutes.</div><div><b>2. Do a lab</b>${labCount} labs. A command checks each step, not your word.</div><div><b>3. Prove it</b>A practice exam that shows what to study next.</div><div><b>4. Keep the book</b>Each course and exam area names the <a href="/books">handbook page</a> that explains it.</div></div></section>
+<section class="s"><div class="w three"><div><b>1. Read a course</b>${count(lessonCount, 'lesson')}, most under 10 minutes.</div><div><b>2. Do a lab</b>${labCount} labs. A command checks each step, and a step for your own computer is marked by you.</div><div><b>3. Prove it</b>A practice exam that shows what to study next.</div><div><b>4. Keep the book</b>Each course and exam area names the <a href="/books">handbook page</a> that explains it.</div></div></section>
 ${shown.map((t) => `<section class="s" id="${t.id}"><div class="w"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:8px">${esc(t.title)}</h2>${t.id === 'ecosystem' ? '<span class="badge">Prepares you for the exam</span>' : ''}</div><p class="m" style="font-size:16px;margin-bottom:20px">${esc(t.text)}</p><div class="grid">${courses.filter((c) => c.track === t.id).map(card).join('')}</div></div></section>`).join('')}
 <section class="s"><div class="w"><h2>The whole ecosystem</h2><div class="map" data-map></div><p class="nomap">The product map needs a wider screen. It is also in <a href="/flisk-handbook.pdf">the handbook</a>.</p></div></section>
 <section class="s"><div class="w"><div class="c book"><img src="/flisk-handbook-cover.png" width="380" height="538" alt="Cover of The Flisk Handbook" loading="lazy"><div><h2>The Flisk Handbook</h2><p>The product map, which product to use when, and three designs drawn step by step. A few pages, made to print.</p><a class="b" href="/flisk-handbook.pdf">Open the PDF</a></div></div><div class="c book"><img src="/flisk-handbook-extended-cover.png" width="380" height="538" alt="Cover of The Flisk Handbook, Extended Edition" loading="lazy"><div><h2>The Extended Edition</h2><p>The same subject in 20 pages: a chapter for each exam area, five complete designs, and what each one costs you.</p><a class="b" href="/flisk-handbook-extended.pdf">Open the Extended Edition</a></div></div><div class="c book"><img src="/flisk-product-guide-cover.png" width="380" height="538" alt="Cover of The Flisk Product Guide" loading="lazy"><div><h2>The Flisk Product Guide</h2><p>Every product on its own entry: what it is for, when to use another one, an example, and what it costs. Made to look things up.</p><a class="b" href="/flisk-product-guide.pdf">Open the Product Guide</a></div></div></div></section>`,
@@ -116,12 +117,13 @@ ${readInBook(item.book || [])}
 // ---- labs
 export const labsPage = (courses) => layout({
   path: '/labs', nav: '/labs', title: 'Labs | Flisk Learn', description: 'Hands-on labs for AI engineering and the Flisk CLI. Each step is checked by a command.',
-  body: `<div class="hero"><div class="w"><div><h1>Labs</h1><p>Do the work, then press Check. A step passes when its command succeeds on the computer.</p></div>${signCard}</div></div>
+  body: `<div class="hero"><div class="w"><div><h1>Labs</h1><p>Do the work, then press Check. A step passes when its command succeeds on the computer. A step that needs your own computer, such as Docker, you do there and mark yourself; it shows as done by you, not as checked.</p></div>${signCard}</div></div>
 <section class="s"><div class="w slim stack" style="gap:24px">${courses.filter((c) => itemsOf(c).some((i) => i.lab)).map((c) => `<div class="c" id="${c.id}"><h3><a href="/courses/${c.id}">${esc(c.title)}</a></h3><ul class="items">${itemsOf(c).filter((i) => i.lab).map((i) => row(c, i)).join('')}</ul></div>`).join('')}</div></section>`,
 });
 
 export const labPage = (course, item) => {
   const { lab } = item, next = nextOf(course, item);
+  const everyStepOwn = lab.steps.every(isSelfStep);
   return layout({
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
     body: `<div class="lab" data-lab="${esc(lab.id)}">
@@ -129,16 +131,19 @@ export const labPage = (course, item) => {
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
 ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
 ${lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id) => `<a href="/labs/${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(' and ')}:</p><div class="codebox"><pre><code>${esc(lab.continues.map((id) => `cp -r ../${id}/. .`).join(' && '))}</code></pre></div>` : ''}
+${lab.env?.length ? `<div class="c keys"><b>Keys for this lab</b><p>This lab calls a model with your key. The key lives in a .env file in this lab's folder on the computer, and nowhere else. Each lab has its own folder, so each lab needs its own .env.</p><button type="button" class="sm" data-file=".env" data-template="${esc(lab.env.map((n) => `${n}=`).join('\n'))}\n">Edit .env</button></div>` : ''}
+${lab.after?.length || lab.continues?.length ? `<p class="before"><b>Do these first:</b> ${[...new Set([...(lab.continues || []), ...(lab.after || [])])].map((id) => `<a href="/labs/${esc(id)}" data-requires="${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(', ')}. This lab uses their files or what they started on the same computer.</p>` : ''}
+${everyStepOwn ? `<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that a Fleet computer does not have. Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
 <ol class="steps">${lab.steps.map((s, i) => `
-<li class="c" data-step="${esc(s.id)}"><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
+<li class="c" data-step="${esc(s.id)}"${isSelfStep(s) ? ' data-self-step' : ''}><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${isSelfStep(s) ? `<p class="own" data-own>${s.runs_on === 'own' ? 'Runs on your own computer, not on the Fleet computer.' : 'You check this one yourself.'}</p>` : ''}${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
 <div class="codebox"><pre><code>${esc(s.cmd)}</code></pre></div>
 <p><b>You pass when:</b> ${esc(s.expect)}</p>
-<div class="row left"><button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
-<pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p></li>`).join('')}
+<div class="row left">${isSelfStep(s) ? `<button type="button" class="p sm" data-self="${esc(s.id)}" aria-pressed="false">I did this${s.runs_on === 'own' ? ' on my computer' : ''}</button>` : `<button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>`}${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
+<pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p><ul class="next" data-hints hidden></ul></li>`).join('')}
 </ol>
-<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when".</p>
+<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when". A step that only a Fleet computer can check stays unchecked until you open one.</p>
 <div class="pager"><a class="b" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : 'Back to the course'}</a></div></div>
-<section class="box" data-computer data-state="off" aria-label="Your computer"><div class="in">
+<section class="box" data-computer data-state="off" aria-label="Your computer"${everyStepOwn ? ' hidden' : ''}><div class="in">
 <h2>Your computer <span class="st" data-state-text>off</span></h2>
 <p class="say" data-say role="status">Open a computer to run this lab. It is yours, from the provider you connect to Fleet.</p>
 <div class="row left"><button type="button" class="p" data-open>Open a computer</button><a class="b p" href="${SIGN_IN}" data-signin hidden>Start free with GitHub</a><button type="button" class="sm" data-stop hidden>Stop the computer</button></div>
@@ -174,7 +179,7 @@ const RULE_LIST = [
 ];
 export const realExamPage = () => layout({
   path: '/exam/foundations', nav: '/certification', title: 'Take the Flisk Foundations exam | Flisk Learn', description: 'The Flisk Foundations exam: 40 questions, 60 minutes, pass at 70%. Free, with a GitHub sign-in.',
-  body: `<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="/privacy">Privacy</a></p></div></section>`,
+  body: `<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="https://flisk.si/privacy/">Privacy</a></p></div></section>`,
 });
 
 // ---- books
@@ -201,5 +206,6 @@ export const askPage = () => layout({
 });
 
 // /privacy: the person-written PRIVACY.md, turned into HTML by the build.
+export const roadmapPage = (html) => layout({ path: '/roadmap', title: 'Roadmap | Flisk Learn', description: 'What Flisk Learn builds next, scored by impact, confidence and ease, with the evidence for each line.', body: `<section class="s"><div class="w"><article class="prose wide">${html}</article></div></section>` });
 export const privacyPage = (html) => layout({ path: '/privacy', title: 'Privacy | Flisk Learn', description: 'What Flisk Learn keeps in your browser and on a server, and which other services a page loads.', body: `<section class="s"><div class="w slim"><article class="prose">${html}</article></div></section>` });
 export const notFound = () => layout({ path: '/404', robots: 'noindex', title: 'Page not found | Flisk Learn', description: 'This page does not exist.', body: '<section class="s"><div class="w slim"><h1>Page not found</h1><p>The address may be old, or mistyped.</p><a class="b p" href="/">See all courses</a></div></section>' });

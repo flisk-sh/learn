@@ -134,6 +134,32 @@ courses:
     chapters:
       - title: One place for every Flisk service
         items: [platform/check-a-site-without-signing-in, platform/projects-connections-and-code, platform/deploy-through-ship]
+  - id: docker
+    track: tools
+    title: Docker, as far as Flisk needs it
+    level: Basic
+    icon: package
+    text: Install Docker, check that it works, run a container, and clean up without harming other work.
+    learn: [Install an engine and tell a missing command from an engine that is off, Run a container and open its port, Keep files in a volume and read a log, Write a small Dockerfile and a Compose file, Remove only what you made]
+    before: A Mac, Windows or Linux computer of your own. A Fleet computer has no Docker.
+    chapters:
+      - title: Install and run
+        items: [docker/install-and-check, docker/images-containers-ports, docker/volumes-and-logs]
+      - title: Build, use with Flisk, clean up
+        items: [docker/dockerfile-and-compose, docker/what-flisk-does-with-docker, docker/clean-up-safely, lab:60-docker-first-container]
+  - id: tilt
+    track: tools
+    title: Tilt, as far as Flisk needs it
+    level: Basic
+    icon: live-preview
+    text: Install Tilt, read a Tiltfile, see how Flisk uses it, read the Tilt screen and fix the usual errors, including "tilt not found".
+    learn: [Install Tilt and check it, Say what a Tiltfile and live update are, Read the Tilt screen, Fix tilt not found and the other usual errors]
+    before: A computer of your own. Python 3 for the lab. The lab does not need Docker.
+    chapters:
+      - title: Install and understand
+        items: [tilt/install-and-check, tilt/tiltfile-and-live-update, lab:61-tilt-first-tiltfile]
+      - title: Use it with Flisk
+        items: [tilt/how-flisk-uses-tilt, tilt/fix-common-errors]
   - id: cloudflare
     track: tools
     title: Cloudflare Workers
