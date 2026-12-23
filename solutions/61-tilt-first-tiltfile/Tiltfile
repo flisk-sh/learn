@@ -1,0 +1,10 @@
+# 1. A command that runs once, and again whenever message.txt changes.
+local_resource('copy', cmd='cp message.txt out.txt', deps=['message.txt'])
+
+# 2. A server that Tilt starts and keeps running, once copy has finished.
+local_resource(
+    'web',
+    serve_cmd='python3 -m http.server 8090 --bind 127.0.0.1',
+    readiness_probe=probe(http_get=http_get_action(port=8090)),
+    resource_deps=['copy'],
+)

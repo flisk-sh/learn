@@ -1,0 +1,72 @@
+id: 61-tilt-first-tiltfile
+title: Your first Tiltfile, with a change you can watch
+track: tools
+level: beginner
+duration_min: 20
+mode: guide
+runs_on: own
+goal: Check that Tilt is installed, write a Tiltfile, watch Tilt rebuild when a file changes, read the resource list, stop Tilt, and see what "tilt not found" looks like.
+build: A Tiltfile that runs one command and one small web server, and starts again by itself when you change a file.
+needs:
+  - A Mac or Linux terminal. On Windows, a WSL 2 terminal with Tilt installed inside it
+  - Tilt installed on your own computer. A Fleet computer does not have it
+  - Python 3, only to run a tiny web server for the lab
+  - Port 8090 and port 10360 free on your computer. The lab does not need Docker
+docs:
+  - label: Install Tilt
+    url: https://docs.tilt.dev/install.html
+  - label: Tiltfile concepts
+    url: https://docs.tilt.dev/tiltfile_concepts.html
+  - label: Local resources
+    url: https://docs.tilt.dev/local_resource.html
+steps:
+  - id: version
+    task: Check that Tilt is installed
+    explain: If this says "command not found", go back to the lesson "Install Tilt and check it" and come back.
+    cmd: tilt version
+    expect: "A line such as v0.37.8, built 2026-10-01. Your numbers differ."
+    files: []
+  - id: hello
+    task: Write the smallest Tiltfile, in a file called hello.Tiltfile, and run it once
+    explain: "The file has one line: local_resource('hello', cmd='echo hello from tilt'). tilt ci runs everything once, with no screen, and ends when it is done. --port 10360 keeps this lab away from the Tilt that flisk up uses on 10350."
+    cmd: tilt ci -f hello.Tiltfile --port 10360 < /dev/null 2>&1 | tail -n 3
+    expect: "hello from tilt, then SUCCESS. All workloads are healthy."
+    files:
+      - hello.Tiltfile
+  - id: live
+    task: Write a Tiltfile with two resources, message.txt, and start Tilt
+    explain: "message.txt holds the words version one. Resource copy runs cp message.txt out.txt and watches message.txt. Resource web starts python3 -m http.server 8090 after copy and counts as ready when port 8090 answers. --stream prints the log in this terminal instead of a full screen, and the brackets run Tilt in the background."
+    cmd: (tilt up --stream --port 10360 > tilt.log 2>&1 < /dev/null &); for i in $(seq 30); do curl -sf localhost:8090/out.txt && break; sleep 1; done
+    expect: version one
+    files:
+      - Tiltfile
+      - message.txt
+  - id: change
+    task: Change message.txt and watch Tilt copy it again, without you running anything
+    cmd: echo "version two" > message.txt; for i in $(seq 30); do [[ "$(curl -s localhost:8090/out.txt)" == "version two" ]] && break; sleep 1; done; curl -s localhost:8090/out.txt; grep "File Changed" tilt.log
+    expect: "version two, and a log line such as copy | 1 File Changed: [message.txt]."
+    files: []
+  - id: list
+    task: List the resources Tilt knows
+    cmd: tilt get uiresource --port 10360
+    expect: "Three rows: (Tiltfile), copy and web."
+    files: []
+  - id: ui
+    task: Open the Tilt screen in your browser and find the log of the web resource
+    explain: "Go to http://localhost:10360. Green means a resource is healthy, red means it failed, and a click on its name shows its log. We cannot check this step for you, because it is a screen."
+    cmd: echo Open http://localhost:10360 in a browser
+    expect: "The page shows (Tiltfile), copy and web, all green."
+    check: hand
+    files: []
+  - id: stop
+    task: Stop Tilt, and check that it took the web server with it
+    explain: "The brackets in [t]ilt keep pkill from finding its own command line."
+    cmd: pkill -f "[t]ilt up --stream --port 10360"; sleep 2; curl -s -m 2 localhost:8090 || echo web server stopped
+    expect: web server stopped
+    files: []
+  - id: notfound
+    task: See what a missing Tilt looks like, and how to find the real one
+    explain: "The first part starts a shell that cannot see the folder where Tilt lives. This is what you get when the folder is not on your PATH. which tilt then prints where your Tilt is."
+    cmd: env PATH=/usr/bin:/bin sh -c 'tilt version' 2>&1; which tilt
+    expect: "A message that says not found, then the real path of tilt, such as /usr/local/bin/tilt."
+    files: []
