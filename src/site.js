@@ -46,7 +46,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav"><div class="w"><a class="l" href="/"><svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path fill="#22c55e" d="M11 0 0 14h7l-2 10L18 9h-8z"/></svg>Flisk Learn</a><nav aria-label="Main" style="display:contents">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
 <main id="main">${body}</main>
-<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="/privacy">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
+<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="https://flisk.si/privacy/">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
 </body>
 </html>
 `;
@@ -179,7 +179,7 @@ const RULE_LIST = [
 ];
 export const realExamPage = () => layout({
   path: '/exam/foundations', nav: '/certification', title: 'Take the Flisk Foundations exam | Flisk Learn', description: 'The Flisk Foundations exam: 40 questions, 60 minutes, pass at 70%. Free, with a GitHub sign-in.',
-  body: `<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="/privacy">Privacy</a></p></div></section>`,
+  body: `<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="https://flisk.si/privacy/">Privacy</a></p></div></section>`,
 });
 
 // ---- books
