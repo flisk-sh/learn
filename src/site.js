@@ -33,7 +33,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(description)}"><meta name="twitter:card" content="summary">`}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/fonts/fonts-8173734c.css">
+<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
 <link rel="stylesheet" href="/fonts/fonts-9eff8e87.css" data-flisk-bar-font>
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
