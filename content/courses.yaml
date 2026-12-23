@@ -5,6 +5,9 @@ tracks:
   - id: ecosystem
     title: Flisk Ecosystem
     text: Know which product does what, and how the parts fit. This track prepares you for the exam.
+  - id: tools
+    title: Tools and Clouds
+    text: Short courses on the tools that Flisk builds on, with labs you can do on your own computer.
   - id: ai
     title: AI Engineering
     text: Labs that take you from a first model call to an assistant you can hand to a customer.
@@ -75,3 +78,40 @@ courses:
     chapters:
       - title: Who you are, and what an app may do
         items: [identity/one-login, identity/connectors]
+  - id: platform
+    track: ecosystem
+    title: Flisk Platform
+    level: Basic
+    icon: platform
+    text: Check any site without signing in, keep it as a project, and know what the platform may do in your name.
+    learn: [Check a site and read what is bad or unknown, Find the code samples and the SDK for your project, Say what Deploy through Ship may and may not do]
+    before: Nothing to install. A GitHub account if you want to save a project.
+    chapters:
+      - title: One place for every Flisk service
+        items: [platform/check-a-site-without-signing-in, platform/projects-connections-and-code, platform/deploy-through-ship]
+  - id: cloudflare
+    track: tools
+    title: Cloudflare Workers
+    level: Basic
+    icon: websites
+    text: What a Worker is, why static files cost nothing, where to keep data, and what the free plan allows.
+    learn: [Write and run a Worker on your own computer, Explain why a static page does not use the daily limit, Pick KV, D1, a Durable Object or R2, Say what happens when the free plan is used up]
+    before: Node.js 22.12 or newer for the lab. You do not need a Cloudflare account.
+    chapters:
+      - title: Workers and files
+        items: [cloudflare/what-a-worker-is, cloudflare/static-assets, lab:70-local-worker]
+      - title: Data and limits
+        items: [cloudflare/where-to-keep-data, cloudflare/the-free-plan]
+  - id: sandboxes
+    track: tools
+    title: Sandboxes for agents
+    level: Basic
+    icon: fleet
+    text: Why an agent runs in a sandbox, how to start one with E2B, how to choose among Fleet's providers, and what Host adds.
+    learn: [Say what a sandbox protects and what it does not, Start an E2B sandbox from its own docs, Choose a provider from Fleet's live list, Tell Fleet and Host apart]
+    before: Node.js 22.12 or newer and curl. An E2B account only for the steps that try it for real. You make it yourself.
+    chapters:
+      - title: What a sandbox is
+        items: [sandboxes/what-a-sandbox-is, sandboxes/e2b-step-by-step]
+      - title: Choose and run
+        items: [sandboxes/choose-a-provider, sandboxes/host-your-own-pod-host, lab:71-first-sandbox]
