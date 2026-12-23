@@ -59,13 +59,9 @@ describe('fonts', () => {
 });
 
 describe('/privacy', () => {
-  test('is a page of the build, in the sitemap, made from PRIVACY.md', () => {
-    expect(pages.has('/privacy')).toBe(true);
-    expect(files.has('privacy.html')).toBe(true);
-    expect(text('sitemap.xml')).toContain('<loc>https://learn.flisk.si/privacy</loc>');
-    const page = text('privacy.html');
-    expect(page).toContain('<h1');
-    for (const m of privacyMd.matchAll(/^\| `([^`]+)`/gm)) expect(page, m[1]).toContain(m[1]);
+  test('is the shared notice: the old address goes there and no page is built', () => {
+    expect(pages.has('/privacy')).toBe(false);
+    expect(text('_redirects')).toContain('/privacy https://flisk.si/privacy/ 301');
   });
   test('every page footer links the shared privacy notice and terms (GEL ADR 0023)', () => {
     for (const [path, page] of html) {
