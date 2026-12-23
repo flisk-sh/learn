@@ -11,7 +11,7 @@ books:
     file: flisk-handbook.pdf
     cover: 1
     pages: 6
-    who: New to Flisk and want the whole picture in an evening.
+    who: New to Flisk and want the whole picture in about 15 minutes.
     what: The product map, which product to use when, and three designs drawn step by step.
   - id: extended
     title: The Flisk Handbook, Extended Edition
@@ -47,7 +47,7 @@ tracks:
     text: Know which product does what, and how the parts fit. This track prepares you for the exam.
   - id: tools
     title: Tools and Clouds
-    text: Docker, Tilt, Cloudflare and the places an agent can run. A track with no courses is not shown.
+    text: Short courses on the tools that Flisk builds on, with labs you can do on your own computer.
   - id: ai
     title: AI Engineering
     text: Labs that take you from a first model call to an assistant you can hand to a customer.
