@@ -41,8 +41,21 @@ When you take the exam, Learn keeps this on a server at Cloudflare, under your G
 | The questions of an exam that you have started, and their right answers | Until you send your answers, or until you delete your results |
 | Which questions you have had, so that the next exam has others | Until you delete your results |
 | The date of your last exam | Until you delete your results, but at least 3 days, because you can take one exam in 3 days |
+| A badge code, if you passed: 12 random letters and digits | Until you delete your results |
 
-It does not keep your answers. Only you can see your results. **Delete my results** on the [exam page](https://learn.flisk.si/exam/foundations) deletes them at once. Learn also counts how many exams were finished and passed, without names.
+It does not keep your answers. Your results, your score and your score for each area are private: only you can see them, and they never go on a badge. **Delete my results** on the [exam page](https://learn.flisk.si/exam/foundations) deletes them from Learn at once. Learn also counts how many exams were finished and passed, without names.
+
+## The public badge
+
+A pass is private. It becomes public only when you press **Make public**, and you can press **Make private** at any time. Nothing is published for you.
+
+When a badge is public, anyone can see these things, and only these: your GitHub name and number, the badge name (Flisk Foundations), the date you passed, the date it is valid until (12 months later), the version of the questions, and the badge code. Learn lists them at `learn.flisk.si/api/badges/public.json`, and answers "is this badge still valid?" for each code at `learn.flisk.si/api/badge/<code>`. The page `badges.flisk.si/learn/<code>/` is built from that list. It never shows a score, an answer or a question. It says the exam is open book and not supervised.
+
+If you change your GitHub name, the public badge shows the new name the next time you open the exam page signed in.
+
+**Taking it down.** **Make private** removes your badge from the list and from the validity answer at once; the answer for that code becomes "withdrawn". **Delete my results** first removes your badge from the list. If that does not work, nothing is deleted and you are told, so you can try again. A badge code that was never public, or was withdrawn, gets the same "withdrawn" answer.
+
+**What stays up for a while.** badges.flisk.si is a static page that is rebuilt about every 30 minutes, so after you make a badge private or delete your results the page itself can stay up for up to about 30 minutes, and GitHub Pages may keep a copy a little longer. Anyone who opens it in that time sees "withdrawn", because the page asks Learn when it opens. **LinkedIn keeps its own copy of a preview** when a link is shared there. Flisk cannot clear that copy; you can ask LinkedIn to refresh it, or delete your post.
 
 ## What goes to a server
 
