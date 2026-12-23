@@ -221,7 +221,11 @@ void (async () => {
     }
     if (!weak.length) return [list];
     const box = el('div', 'c'), ul = el('ul'); box.style.marginTop = '16px'; ul.style.marginTop = '8px';
-    for (const d of weak) { const li = el('li'); li.append(link(`/courses/${d.id}`, d.title)); ul.append(li); }
+    for (const d of weak) {
+      const li = el('li'); li.append(link(`/courses/${d.id}`, d.title));
+      for (const b of d.book || []) li.append(' · ', link(b.href, `${b.label}, page ${b.page}`));
+      ul.append(li);
+    }
     box.append(el('h3', '', 'Study these next'), ul);
     return [list, box];
   };
@@ -320,10 +324,11 @@ void (async () => {
       if (r.status === 410) { store.set(KEY, null); return home(r, r.error); }
       return timeUp(`${r.error} Your answers are kept in this browser. Send them before ${moment(open.sendBy)}.`, 'Send again');
     };
-    const result = (r) => {
+    const result = async (r) => {
+      const books = await fetch('/exam.json').then((x) => x.json()).then((j) => Object.fromEntries(j.domains.map((d) => [d.id, d.book]))).catch(() => ({}));
       const { result: a } = r, title = el('h1', '', a.passed ? 'You passed' : 'Not passed yet');
       const head = el('p', '', `${a.right} of ${a.of} right. The pass mark is 28.${a.passed ? ` Your result is valid until ${day(a.validUntil)}. The exam is open book, and nobody watches it.` : ''}`);
-      const areas = Object.entries(a.areas).map(([id, [got, of]]) => ({ id, title: AREAS[id], got, of }));
+      const areas = Object.entries(a.areas).map(([id, [got, of]]) => ({ id, title: AREAS[id], got, of, book: books[id] }));
       const nav = el('div', 'row left'); nav.style.margin = '24px 0 40px'; nav.append(button('See all my results', '', () => { home(r); scrollTo(0, 0); }));
       show(title, title, head, ...scoreCard(areas), nav);
     };

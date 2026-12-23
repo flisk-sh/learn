@@ -1,0 +1,12 @@
+name = "my-first-worker"
+main = "index.js"
+compatibility_date = "2026-10-01"
+
+# Files in ./public are served as they are. Only /api/* runs the Worker.
+[assets]
+directory = "./public"
+run_worker_first = ["/api/*"]
+
+# A key-value store. With wrangler dev it is simulated on your computer.
+[[kv_namespaces]]
+binding = "COUNTER"
