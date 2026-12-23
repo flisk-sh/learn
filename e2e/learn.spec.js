@@ -5,7 +5,7 @@ const LAB = '10-local-model';
 test('the main pages open signed out, with no script errors', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  for (const [path, heading] of [['/', 'Learn Flisk by doing it'], ['/labs', 'Labs'], ['/certification', 'Flisk Foundations'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs']]) {
+  for (const [path, heading] of [['/', 'Learn Flisk by doing it'], ['/labs', 'Labs'], ['/certification', 'Flisk Foundations'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs'], ['/books', 'The handbook books']]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   }
@@ -55,7 +55,7 @@ test('steps finished on practice.flisk.si arrive with the learner', async ({ pag
 
 test('no page is wider than a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', `/labs/${LAB}`, '/courses/run', '/courses/publish/pages-or-ship', '/exam']) {
+  for (const path of ['/', '/books', `/labs/${LAB}`, '/courses/run', '/courses/publish/pages-or-ship', '/exam']) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
@@ -129,4 +129,24 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   await page.getByRole('button', { name: 'Delete my results' }).click();
   await expect(page.getByText('Your results are deleted.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start the exam' })).toHaveCount(0);
+});
+
+test('a course names the handbook page, and the link opens the PDF at that page', async ({ page }) => {
+  await page.goto('/courses/run');
+  await expect(page.getByText('Read in the handbook').first()).toBeVisible();
+  const link = page.getByRole('link', { name: 'Extended Edition, page 5' }).first();
+  await expect(link).toHaveAttribute('href', '/flisk-handbook-extended.pdf#page=6');
+  await expect(page.getByRole('navigation', { name: 'Course categories' })).toHaveCount(0);
+  await expect(page.locator('.path a[aria-current="step"]')).toHaveText(/Course/);
+  await page.goto('/');
+  await page.getByRole('link', { name: /AI Engineering/ }).first().click();
+  expect(new URL(page.url()).hash).toBe('#ai');
+});
+
+test('the header fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/books');
+  const box = await page.locator('header.nav').boundingBox();
+  expect(box.height).toBeLessThanOrEqual(130);
+  for (const name of ['Courses', 'Labs', 'Exam', 'Books', 'Ask']) await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })).toBeVisible();
 });
