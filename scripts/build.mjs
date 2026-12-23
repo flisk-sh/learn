@@ -85,13 +85,16 @@ const REDIRECTS = `/practice /labs 301
 /favicon.ico /favicon.svg 301
 `;
 
+// docs/roadmap.md is written for GitHub: its links to files of this repository point there from the page.
+const roadmapHtml = () => markdown(text('docs/roadmap.md').replace(/\]\((?!https?:|#)([^)]+)\)/g, '](https://github.com/flisk-sh/learn/blob/main/docs/$1)'));
+
 // Every file of the site: path in dist/ -> contents.
 export function build() {
   const { tracks, courses, books, areas } = catalog();
   const exam = JSON.parse(text('content/exam/foundations-practice-1.json'));
   const pages = new Map([
     ['/', site.home({ tracks, courses, lessonCount: courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items)).filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
-    ['/books', site.booksPage({ books, courses, exam, areas })], ['/privacy', site.privacyPage(markdown(text('PRIVACY.md')))], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage()], ['/ask', site.askPage()],
+    ['/books', site.booksPage({ books, courses, exam, areas })], ['/privacy', site.privacyPage(markdown(text('PRIVACY.md')))], ['/roadmap', site.roadmapPage(roadmapHtml())], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage()], ['/ask', site.askPage()],
   ]);
   for (const c of courses) {
     pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track)));

@@ -46,7 +46,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav"><div class="w"><a class="l" href="/"><svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path fill="#22c55e" d="M11 0 0 14h7l-2 10L18 9h-8z"/></svg>Flisk Learn</a><nav aria-label="Main" style="display:contents">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
 <main id="main">${body}</main>
-<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="/privacy">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
+<footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="/roadmap">Roadmap</a><a href="/privacy">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
 </body>
 </html>
 `;
@@ -206,5 +206,6 @@ export const askPage = () => layout({
 });
 
 // /privacy: the person-written PRIVACY.md, turned into HTML by the build.
+export const roadmapPage = (html) => layout({ path: '/roadmap', title: 'Roadmap | Flisk Learn', description: 'What Flisk Learn builds next, scored by impact, confidence and ease, with the evidence for each line.', body: `<section class="s"><div class="w"><article class="prose wide">${html}</article></div></section>` });
 export const privacyPage = (html) => layout({ path: '/privacy', title: 'Privacy | Flisk Learn', description: 'What Flisk Learn keeps in your browser and on a server, and which other services a page loads.', body: `<section class="s"><div class="w slim"><article class="prose">${html}</article></div></section>` });
 export const notFound = () => layout({ path: '/404', robots: 'noindex', title: 'Page not found | Flisk Learn', description: 'This page does not exist.', body: '<section class="s"><div class="w slim"><h1>Page not found</h1><p>The address may be old, or mistyped.</p><a class="b p" href="/">See all courses</a></div></section>' });
