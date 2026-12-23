@@ -110,6 +110,12 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
     // The local run has made-up questions whose right options say so.
     for (const box of await page.locator('label.opt', { hasText: 'right' }).all()) await box.locator('input').check();
     if (i === 20) {
+      // A damaged entry in this browser, for questions still to come: it is left out, and the exam goes on.
+      await page.evaluate(() => {
+        const mine = JSON.parse(localStorage.getItem('learn:exam'));
+        mine.pick[24] = { not: 'a list' }; mine.pick[25] = [99, -1];
+        localStorage.setItem('learn:exam', JSON.stringify(mine));
+      });
       await page.reload();
       await expect(page.getByText('Question 20 of 40')).toBeVisible();
       await expect(page.locator('label.opt input:checked').first()).toBeVisible();
