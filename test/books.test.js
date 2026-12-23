@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 import { checkBooks, pathStrip, resolveRefs } from '../src/books.js';
 import { build } from '../scripts/build.mjs';
+import { home } from '../src/site.js';
 
 const { files, pages, courses, exam, books, areas } = build();
 const BOOKS = [{ id: 'extended', title: 'The Extended', label: 'Extended Edition', file: 'x.pdf', cover: 1, pages: 19, who: 'a', what: 'b' }];
@@ -69,16 +70,18 @@ describe('/books', () => {
 
 describe('categories', () => {
   test('the home page links each track that has courses, with plain anchors', () => {
-    const home = pages.get('/');
-    for (const id of ['ecosystem', 'ai']) {
-      expect(home).toContain(`<a class="c" href="#${id}">`);
-      expect(home).toContain(`<section class="s" id="${id}">`);
+    const html = pages.get('/');
+    for (const id of ['ecosystem', 'tools', 'ai']) {
+      expect(html).toContain(`<a class="c" href="#${id}">`);
+      expect(html).toContain(`<section class="s" id="${id}">`);
     }
   });
   test('a track with no courses is not shown', () => {
-    expect(courses.some((c) => c.track === 'tools')).toBe(false);
-    expect(pages.get('/')).not.toContain('Tools and Clouds');
-    expect(pages.get('/')).not.toContain('href="#tools"');
+    const tracks = [{ id: 'full', title: 'Has a course', text: 'a' }, { id: 'empty', title: 'Nothing yet', text: 'b' }];
+    const html = home({ tracks, courses: [{ ...courses[0], track: 'full' }], lessonCount: 1, labCount: 1 });
+    expect(html).toContain('href="#full"');
+    expect(html).not.toContain('Nothing yet');
+    expect(html).not.toContain('href="#empty"');
   });
 });
 
