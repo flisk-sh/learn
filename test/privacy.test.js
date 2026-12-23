@@ -20,3 +20,11 @@ test('PRIVACY.md names every browser storage key', () => {
   expect(keys.length).toBeGreaterThan(3);
   for (const k of keys) expect(page).toContain(`\`${k}\``);
 });
+
+test('PRIVACY.md says what a public badge shows, and what stays up after a delete', () => {
+  const text = page.replace(/\s+/g, ' ');
+  for (const must of ['Make public', 'Make private', 'Delete my results', 'GitHub name and number', 'the date you passed', 'badge code', 'never shows a score',
+    'open book and not supervised', 'up to about 30 minutes', 'LinkedIn keeps its own copy', '/api/badges/public.json', '/api/badge/<code>', 'nothing is deleted']) {
+    expect(text).toContain(must);
+  }
+});
