@@ -15,6 +15,7 @@ export function memoryExam({ bank = madeUpBank(), now = Date.now } = {}) {
     const data = new Map(), alarm = { at: null };
     const storage = {
       get: async (k) => structuredClone(data.get(k)),
+      list: async ({ prefix = '' } = {}) => new Map([...data].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, structuredClone(v)])),
       put: async (k, v) => { for (const [key, value] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) data.set(key, structuredClone(value)); },
       delete: async (k) => { for (const key of [k].flat()) data.delete(key); },
       deleteAll: async () => { data.clear(); alarm.at = null; },

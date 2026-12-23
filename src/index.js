@@ -1,7 +1,7 @@
 // learn.flisk.si. The pages are static files (dist/, built by scripts/build.mjs) and do not come through here.
 // This Worker runs for what needs a server: signing in, the learner's computer, questions to the docs, and the exam.
 import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
-import { exam } from './exam.js';
+import { badgeStatus, exam, publicBadges } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
 import { inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
@@ -15,6 +15,7 @@ const auth = fliskSession({ slug: 'learn', days: 7 });
 
 const ANSWERS_PER_DAY = 60; // written answers a day for everyone together; LEARN_AI_PER_DAY overrides it
 const ANSWERS_PER_VISITOR = 12;
+const BADGES_ORIGIN = 'https://badges.flisk.si';
 const MAX_BODY = 300_000;
 const MAX_OUTPUT = 12_000;
 
@@ -168,6 +169,15 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
       return signedIn(site, user.login, user.id);
     }
 
+    // What a person made public. No sign-in; the status call is read by the page on badges.flisk.si, in the visitor's browser.
+    if (path === '/api/badges/public.json') return json(...await publicBadges(env));
+    const code = /^\/api\/badge\/([^/]+)$/.exec(path)?.[1];
+    if (code) {
+      const res = json(...await badgeStatus(env, code));
+      res.headers.set('access-control-allow-origin', BADGES_ORIGIN);
+      res.headers.set('vary', 'origin');
+      return res;
+    }
     if (path === '/api/exam/count') return json(...await exam('count', env));
     if (path === '/api/exam') {
       const person = await signedInPerson(request, site);
@@ -186,7 +196,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     return new Response(null, { status: 303, headers });
   }
   if (path === '/api/ask') return ask(request, env, { fetchImpl, cache });
-  const step = /^\/api\/exam\/(start|finish|delete)$/.exec(path)?.[1];
+  const step = /^\/api\/exam\/(start|finish|delete|publish|unpublish)$/.exec(path)?.[1];
   if (step) {
     const person = await signedInPerson(request, site);
     return person ? json(...await exam(step, env, person, await readJson(request))) : json(401, EXAM_SIGN_IN);

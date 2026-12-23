@@ -63,6 +63,17 @@ export function grade(questions, answers) {
   return { areas, right, of: questions.length, passed: right >= questions.length * RULES.pass };
 }
 
+// ---- the badge (ADR 14). The code is 12 characters of Crockford base32 (60 bits): 0-9 and A-Z without I, L, O and U.
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const BADGE_CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => CROCKFORD[n & 31]).join(''); // 256 is a multiple of 32: no bias
+/** What is public about a badge, and nothing else: never a score, an answer or a question id. */
+export const badgeRow = (id, login, attempt) => ({
+  id, login, badge: 'foundations', passed: new Date(attempt.started).toISOString(), validUntil: new Date(attempt.validUntil).toISOString(), version: attempt.version,
+});
+const PUBLIC_FIELDS = ['id', 'login', 'badge', 'passed', 'validUntil', 'version'];
+const onlyPublic = (row) => Object.fromEntries(PUBLIC_FIELDS.map((k) => [k, row[k]]));
+
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 // What the browser may see of an open exam: never `right`, and no id.
 const shown = ({ started, questions }) => ({
@@ -85,6 +96,8 @@ export class ExamRecord {
     if (action === 'start') return this.start(body);
     if (action === 'finish') return this.finish(body);
     if (action === 'delete') return this.forget();
+    if (['prepare', 'lookup', 'mark'].includes(action)) return this.badge(action, body);
+    if (['put', 'remove', 'get', 'list'].includes(action)) return this.publicBadges(action, body);
     return reply(200, await this.status());
   }
 
@@ -120,7 +133,7 @@ export class ExamRecord {
     const open = await this.openExam();
     if (!open || open.started !== started) return reply(410, { ...(await this.status()), error: 'This exam is no longer open.' });
     const score = grade(open.questions, answers);
-    const result = { login: open.login, started, version: open.version, ...score, ...(score.passed && { validUntil: started + RULES.validDays * DAY }) };
+    const result = { login: open.login, started, version: open.version, ...score, ...(score.passed && { validUntil: started + RULES.validDays * DAY, badge: { code: newCode(), public: false } }) };
     await this.storage.put('attempts', [...attempts, result]);
     await this.storage.delete('open');
     return reply(200, { ...(await this.status()), result, counted: true });
@@ -135,6 +148,42 @@ export class ExamRecord {
     if (until > this.now()) await this.storage.setAlarm(until);
     else await this.storage.deleteAll();
     return reply(200, await this.status());
+  }
+
+  // The person's side of a badge: `badge: {code, public, login}` inside a passed attempt. A pass from before badges gets its code here.
+  async badge(action, { started, login, id, public: isPublic, ifPublic }) {
+    const attempts = (await this.storage.get('attempts')) || [];
+    const a = attempts.find((x) => x.started === started);
+    if (!a) return reply(404, { error: 'No such exam.' });
+    if (action === 'lookup') return reply(200, { code: a.badge?.code || null, public: Boolean(a.badge?.public) });
+    if (action === 'mark') {
+      if (!a.badge || (ifPublic && !a.badge.public)) return reply(404, { error: 'No such badge.' });
+      a.badge = isPublic ? { code: a.badge.code, public: true, login } : { code: a.badge.code, public: false };
+      await this.storage.put('attempts', attempts);
+      return reply(200, { code: a.badge.code, public: isPublic });
+    }
+    if (!a.passed) return reply(409, { error: 'Only a passed exam can become a badge.' });
+    if (this.now() >= a.validUntil) return reply(409, { error: 'This badge has expired.', expired: true });
+    if (!a.badge?.code) {
+      a.badge = { code: newCode(), public: false };
+      await this.storage.put('attempts', attempts);
+    }
+    return reply(200, { code: a.badge.code, row: badgeRow(id, login, a), mark: !(a.badge.public && a.badge.login === login) });
+  }
+
+  // The object named "public": one key `b:<code>` for each badge its owner made public.
+  async publicBadges(action, { code, codes, row }) {
+    if (action === 'list') return reply(200, { badges: [...(await this.storage.list({ prefix: 'b:' }))].map(([key, v]) => ({ code: key.slice(2), ...onlyPublic(v) })) });
+    if (action === 'remove') { await this.storage.delete((codes || []).filter((c) => BADGE_CODE.test(c)).map((c) => `b:${c}`)); return reply(200, { ok: true }); }
+    if (!BADGE_CODE.test(code)) return reply(400, { error: 'bad code' });
+    const had = await this.storage.get(`b:${code}`);
+    if (action === 'get') {
+      if (!had) return reply(404, { status: 'withdrawn' });
+      return reply(200, { status: this.now() < Date.parse(had.validUntil) ? 'valid' : 'expired', badge: had.badge, passed: had.passed, validUntil: had.validUntil });
+    }
+    if (had && had.id !== row.id) return reply(409, { error: 'That code is taken.' });
+    await this.storage.put(`b:${code}`, onlyPublic(row));
+    return reply(200, { ok: true });
   }
 
   async alarm() { await this.storage.deleteAll(); }
@@ -155,13 +204,97 @@ const call = async (env, name, action, body) => {
   return { status: res.status, data: await res.json() };
 };
 
-/** GET /api/exam (person), GET /api/exam/count, POST /api/exam/{start,finish,delete}. Returns [status, body]. */
+const BADGE_FAILED = { error: 'That did not work just now. Try again in a minute. To be sure that a badge is not public, press Make private.' };
+const DELETE_FAILED = { error: 'We could not take your badge page down, so nothing was deleted. Try again in a minute.', badgeFailed: true };
+const ok = (r) => { if (r.status !== 200) throw new Error(`storage answered ${r.status}`); return r.data; };
+
+/** Public reads, no sign-in. A storage that does not answer is a 503, never an empty list and never "withdrawn". */
+export async function publicBadges(env) {
+  if (!env.EXAM) return [503, { error: 'Badges are not available at the moment.' }];
+  try { return [200, { badges: ok(await call(env, 'public', 'list')).badges }]; } catch (err) { console.error('[badges] list:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
+}
+export async function badgeStatus(env, code) {
+  if (!BADGE_CODE.test(code)) return [404, { status: 'withdrawn' }]; // no storage for a code that cannot exist
+  if (!env.EXAM) return [503, { error: 'Badges are not available at the moment.' }];
+  try {
+    const r = await call(env, 'public', 'get', { code });
+    if (r.status === 404) return [404, { status: 'withdrawn' }];
+    return [200, ok(r)];
+  } catch (err) { console.error('[badges] status:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
+}
+
+// The name on a public badge follows the GitHub name of the person's last visit. Only when it differs, and never in the way.
+async function followName(env, me, person, data) {
+  const stale = (data.attempts || []).filter((a) => a.badge?.public && a.badge.login !== person.login);
+  for (const a of stale) {
+    ok(await call(env, 'public', 'put', { code: a.badge.code, row: badgeRow(person.id, person.login, a) }));
+    const marked = await call(env, me, 'mark', { started: a.started, public: true, login: person.login, ifPublic: true });
+    // Made private, or deleted, while this ran: a new name must never make a badge public again.
+    if (marked.status === 404) ok(await call(env, 'public', 'remove', { codes: [a.badge.code] }));
+    else ok(marked);
+  }
+}
+
+async function publish(env, me, person, started) {
+  const prepared = await call(env, me, 'prepare', { started, login: person.login, id: person.id });
+  if (prepared.status !== 200) return prepared.status < 500 ? [prepared.status, prepared.data] : (ok(prepared), null);
+  const { code, row, mark } = prepared.data;
+  ok(await call(env, 'public', 'put', { code, row }));
+  if (mark) {
+    const marked = await call(env, me, 'mark', { started, public: true, login: person.login });
+    if (marked.status === 404) { // the results were deleted while this ran: take the page down again
+      ok(await call(env, 'public', 'remove', { codes: [code] }));
+      return [404, marked.data];
+    }
+    ok(marked);
+  }
+  return [200, { public: true, code }];
+}
+
+async function unpublish(env, me, started) {
+  const found = await call(env, me, 'lookup', { started });
+  if (found.status !== 200) return found.status < 500 ? [found.status, found.data] : (ok(found), null);
+  const { code, public: was } = found.data;
+  if (!code) return [200, { public: false, code: null }];
+  ok(await call(env, 'public', 'remove', { codes: [code] }));
+  if (was) ok(await call(env, me, 'mark', { started, public: false }));
+  return [200, { public: false, code }];
+}
+
+/** GET /api/exam (person), GET /api/exam/count, POST /api/exam/{start,finish,delete,publish,unpublish}. Returns [status, body]. */
 export async function exam(action, env, person, body) {
+  if (action === 'publish' || action === 'unpublish') {
+    if (!env.EXAM) return [503, CLOSED];
+    if (!Number.isSafeInteger(body?.started)) return [400, { error: 'Say which exam.' }];
+    try {
+      const me = `github:${person.id}`;
+      return await (action === 'publish' ? publish(env, me, person, body.started) : unpublish(env, me, body.started));
+    } catch (err) {
+      console.error('[badge]', err);
+      return [503, BADGE_FAILED];
+    }
+  }
+  if (action === 'delete') {
+    if (!env.EXAM || !env.EXAM_QUESTIONS) return [503, CLOSED];
+    const me = `github:${person.id}`;
+    try {
+      // The badge pages come down first. If that fails nothing is deleted, and the person is told.
+      const codes = (ok(await call(env, me, 'status')).attempts || []).map((a) => a.badge?.code).filter(Boolean);
+      if (codes.length) ok(await call(env, 'public', 'remove', { codes }));
+    } catch (err) {
+      console.error('[exam] delete, badges:', err);
+      return [503, DELETE_FAILED];
+    }
+  }
   if (!env.EXAM || !env.EXAM_QUESTIONS) return [503, CLOSED];
   try {
     if (action === 'count') return [200, (await call(env, 'count', 'count')).data];
     const me = `github:${person.id}`;
-    if (action === 'status' || action === 'delete') { const r = await call(env, me, action, action === 'delete' ? {} : undefined); return [r.status, r.data]; }
+    if (action === 'status' || action === 'delete') {
+      const r = await call(env, me, action, action === 'delete' ? {} : undefined);
+      if (action === 'status' && r.status === 200) await followName(env, me, person, r.data).catch((err) => console.error('[badge] name:', err));
+      return [r.status, r.data];
+    }
     if (action === 'start') {
       const bank = await env.EXAM_QUESTIONS.get('questions', 'json');
       if (!bankReady(bank)) return [503, CLOSED];
