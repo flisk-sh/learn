@@ -12,18 +12,18 @@ sources:
 Make a folder with a file `index.html` that holds `<h1>Hello</h1>`, and a file called `Dockerfile`:
 
 ```dockerfile
-FROM nginx:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.27-alpine
 COPY index.html /usr/share/nginx/html/index.html
 ```
 
-- `FROM` names the image to start from.
+- `FROM` names the image to start from. This one is the nginx web server in a version that does not run as root, the all-powerful user, so a mistake in it can do less harm. It listens on port 8080, not 80.
 - `COPY` puts a file from your folder into the image.
 
 Build it, and run it:
 
 ```bash
 docker build -t learn-docker-web .
-docker run -d --name learn-docker-web -p 127.0.0.1:8088:80 learn-docker-web
+docker run -d --name learn-docker-web -p 127.0.0.1:8088:8080 learn-docker-web
 ```
 
 The `.` at the end of `build` is the folder to send to Docker. You should see a final line about `naming to docker.io/library/learn-docker-web:latest`. Change `index.html`, and **build again**: an image does not change by itself.
@@ -41,7 +41,7 @@ services:
     build: .
     image: learn-docker-web
     ports:
-      - "127.0.0.1:8089:80"
+      - "127.0.0.1:8089:8080"
     volumes:
       - data:/data
 volumes:

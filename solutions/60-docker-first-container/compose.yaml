@@ -5,7 +5,7 @@ services:
     image: learn-docker-web
     container_name: learn-docker-compose-web
     ports:
-      - "127.0.0.1:8089:80"
+      - "127.0.0.1:8089:8080"
     volumes:
       - data:/data
 volumes:

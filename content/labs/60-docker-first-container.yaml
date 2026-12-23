@@ -28,7 +28,7 @@ steps:
     files: []
   - id: build
     task: Write a one-line page and a Dockerfile, then build an image called learn-docker-web
-    explain: "index.html holds the text <h1>Hello from my first container</h1>. The Dockerfile has two lines: FROM nginx:1.27-alpine, then COPY index.html /usr/share/nginx/html/index.html. All the names in this lab start with learn-docker, so you can tell them from your own work."
+    explain: "index.html holds the text <h1>Hello from my first container</h1>. The Dockerfile has two lines: FROM nginxinc/nginx-unprivileged:1.27-alpine, then COPY index.html /usr/share/nginx/html/index.html. This is the nginx web server in a version that does not run as root, the all-powerful user. All the names in this lab start with learn-docker, so you can tell them from your own work."
     cmd: docker build -t learn-docker-web . 2>&1 | tail -2; docker images learn-docker-web --format '{{.Repository}}:{{.Tag}} {{.Size}}'
     expect: "The last build lines name learn-docker-web:latest, then one line such as learn-docker-web:latest 62.1MB."
     files:
@@ -36,8 +36,8 @@ steps:
       - index.html
   - id: run
     task: Run the image in the background and open port 8088 on your computer
-    explain: "-d runs it in the background. -p 127.0.0.1:8088:80 means: port 8088 on this computer only, goes to port 80 inside the container."
-    cmd: docker run -d --name learn-docker-web -p 127.0.0.1:8088:80 learn-docker-web && sleep 1 && curl -s localhost:8088
+    explain: "-d runs it in the background. -p 127.0.0.1:8088:8080 means: port 8088 on this computer only, goes to port 8080 inside the container."
+    cmd: docker run -d --name learn-docker-web -p 127.0.0.1:8088:8080 learn-docker-web && sleep 1 && curl -s localhost:8088
     expect: "<h1>Hello from my first container</h1>"
     files: []
   - id: logs
@@ -60,7 +60,7 @@ steps:
       - compose.yaml
   - id: cleanup
     task: Remove only what this lab made, by name
-    explain: "Compose removes its own container, network and volume. The other commands name one thing each. Never use a prune command in this step: it removes things that other projects use. The nginx image stays, so the next build is fast. The two list commands at the end must print nothing."
+    explain: "Compose removes its own container, network and volume. The other commands name one thing each. Never use a prune command in this step: it removes things that other projects use. Docker keeps the nginx parts in its build cache, so the next build is fast. The two list commands at the end must print nothing."
     cmd: docker compose down -v; docker rm -f learn-docker-web; docker volume rm learn-docker-data; docker rmi learn-docker-web; docker ps -a --filter name=learn-docker --format '{{.Names}}'; docker volume ls -q --filter name=learn-docker
     expect: "Lines that say what was removed, then nothing under them."
     files: []
