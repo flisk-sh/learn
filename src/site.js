@@ -1,6 +1,7 @@
 // The pages of learn.flisk.si, built once into static files (scripts/build.mjs). Nothing here runs in the Worker, so
 // reading, the labs and the practice exam stay up when the shared daily request limit is used up. What depends on the
 // visitor (sign-in, progress, the computer) is added in the browser by web/app.js.
+import { isSelfStep } from './lab-steps.js';
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const SITE = 'https://learn.flisk.si';
 export const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#04120a"/><path fill="#22c55e" d="M18 4 8 18h6l-1 10 11-14h-7z"/></svg>';
@@ -106,12 +107,13 @@ export const lessonPage = (course, item) => {
 // ---- labs
 export const labsPage = (courses) => layout({
   path: '/labs', nav: '/labs', title: 'Labs | Flisk Learn', description: 'Hands-on labs for AI engineering and the Flisk CLI. Each step is checked by a command.',
-  body: `<div class="hero"><div class="w"><div><h1>Labs</h1><p>Do the work, then press Check. A step passes when its command succeeds on the computer.</p></div>${signCard}</div></div>
+  body: `<div class="hero"><div class="w"><div><h1>Labs</h1><p>Do the work, then press Check. A step passes when its command succeeds on the computer. A step that needs your own computer, such as Docker, you do there and mark yourself; it shows as done by you, not as checked.</p></div>${signCard}</div></div>
 <section class="s"><div class="w slim stack" style="gap:24px">${courses.filter((c) => itemsOf(c).some((i) => i.lab)).map((c) => `<div class="c" id="${c.id}"><h3><a href="/courses/${c.id}">${esc(c.title)}</a></h3><ul class="items">${itemsOf(c).filter((i) => i.lab).map((i) => row(c, i)).join('')}</ul></div>`).join('')}</div></section>`,
 });
 
 export const labPage = (course, item) => {
   const { lab } = item, next = nextOf(course, item);
+  const everyStepOwn = lab.steps.every(isSelfStep);
   return layout({
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
     body: `<div class="lab" data-lab="${esc(lab.id)}">
@@ -119,16 +121,19 @@ export const labPage = (course, item) => {
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
 ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
 ${lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id) => `<a href="/labs/${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(' and ')}:</p><div class="codebox"><pre><code>${esc(lab.continues.map((id) => `cp -r ../${id}/. .`).join(' && '))}</code></pre></div>` : ''}
+${lab.env?.length ? `<div class="c keys"><b>Keys for this lab</b><p>This lab calls a model with your key. The key lives in a .env file in this lab's folder on the computer, and nowhere else. Each lab has its own folder, so each lab needs its own .env.</p><button type="button" class="sm" data-file=".env" data-template="${esc(lab.env.map((n) => `${n}=`).join('\n'))}\n">Edit .env</button></div>` : ''}
+${lab.after?.length || lab.continues?.length ? `<p class="before"><b>Do these first:</b> ${[...new Set([...(lab.continues || []), ...(lab.after || [])])].map((id) => `<a href="/labs/${esc(id)}" data-requires="${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(', ')}. This lab uses their files or what they started on the same computer.</p>` : ''}
+${everyStepOwn ? `<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that a Fleet computer does not have. Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
 <ol class="steps">${lab.steps.map((s, i) => `
-<li class="c" data-step="${esc(s.id)}"><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
+<li class="c" data-step="${esc(s.id)}"${isSelfStep(s) ? ' data-self-step' : ''}><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${isSelfStep(s) ? `<p class="own" data-own>${s.runs_on === 'own' ? 'Runs on your own computer, not on the Fleet computer.' : 'You check this one yourself.'}</p>` : ''}${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
 <div class="codebox"><pre><code>${esc(s.cmd)}</code></pre></div>
 <p><b>You pass when:</b> ${esc(s.expect)}</p>
-<div class="row left"><button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
-<pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p></li>`).join('')}
+<div class="row left">${isSelfStep(s) ? `<button type="button" class="p sm" data-self="${esc(s.id)}" aria-pressed="false">I did this${s.runs_on === 'own' ? ' on my computer' : ''}</button>` : `<button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>`}${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
+<pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p><ul class="next" data-hints hidden></ul></li>`).join('')}
 </ol>
-<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when".</p>
+<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when". A step that only a Fleet computer can check stays unchecked until you open one.</p>
 <div class="pager"><a class="b" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : 'Back to the course'}</a></div></div>
-<section class="box" data-computer data-state="off" aria-label="Your computer"><div class="in">
+<section class="box" data-computer data-state="off" aria-label="Your computer"${everyStepOwn ? ' hidden' : ''}><div class="in">
 <h2>Your computer <span class="st" data-state-text>off</span></h2>
 <p class="say" data-say role="status">Open a computer to run this lab. It is yours, from the provider you connect to Fleet.</p>
 <div class="row left"><button type="button" class="p" data-open>Open a computer</button><a class="b p" href="${SIGN_IN}" data-signin hidden>Start free with GitHub</a><button type="button" class="sm" data-stop hidden>Stop the computer</button></div>

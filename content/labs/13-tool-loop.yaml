@@ -4,6 +4,7 @@ track: models
 level: intermediate
 duration_min: 40
 mode: guide
+env: [OPENROUTER_API_KEY, MODEL]
 goal: Write the loop that lets a model call your functions, with no framework, so you know what every framework is doing for you.
 build: "agent.py: about 80 lines that answer questions about a folder by listing and reading files."
 needs:

@@ -29,11 +29,13 @@ steps:
       - sentences.txt
       - search.py
   - id: db
+    runs_on: own
     task: Start Postgres with pgvector
     cmd: docker run -d --name learn-pg -e POSTGRES_PASSWORD=learn -p 5433:5432 pgvector/pgvector:pg17 && sleep 5 && docker exec learn-pg psql -U postgres -c "CREATE EXTENSION IF NOT EXISTS vector; SELECT extversion FROM pg_extension WHERE extname='vector';"
     expect: One row with the extension version.
     files: []
   - id: store
+    runs_on: own
     task: Store the vectors in a table and run the same search in SQL
     cmd: uv run --with numpy --with requests --with "psycopg[binary]" search.py --db "my box arrived crushed"
     expect: The same top three as the in-memory search.

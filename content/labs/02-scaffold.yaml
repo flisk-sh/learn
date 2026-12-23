@@ -15,12 +15,13 @@ docs:
 steps:
   - id: folder
     task: Make an empty folder and go into it
-    cmd: mkdir my-app && cd my-app
-    expect: Your prompt now ends in my-app.
+    explain: Each command starts a new shell, so the next step goes into my-app again. You can run this step more than once.
+    cmd: mkdir -p my-app && cd my-app && pwd
+    expect: A path that ends in my-app prints.
     files: []
   - id: project
     task: Create the project
     explain: --yes accepts the defaults, so nothing asks you questions.
-    cmd: flisk project --yes
+    cmd: mkdir -p my-app && cd my-app && { [ -d .flisk ] || flisk project --yes; } && ls
     expect: Flisk says the project was created, and ls shows package.json, AGENTS.md and a services folder.
     files: []

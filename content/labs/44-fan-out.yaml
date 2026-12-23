@@ -4,6 +4,7 @@ track: reliable
 level: advanced
 duration_min: 45
 mode: guide
+env: [OPENROUTER_API_KEY, MODEL]
 goal: Process a batch of claims in parallel with a cap on how many run at once, retries for the ones that fail, and no claim lost.
 build: "fanout.py: 20 claims, at most four at a time, each with a final result."
 continues: [14-structured-output]

@@ -4,6 +4,7 @@ track: knowledge
 level: intermediate
 duration_min: 45
 mode: guide
+env: [OPENROUTER_API_KEY, MODEL]
 goal: Make a small labelled dataset and score two cheap baselines on it, so later work has a number to beat.
 build: data/ with train, validation and test files, and two accuracy numbers on the same test rows.
 needs:

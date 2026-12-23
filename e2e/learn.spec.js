@@ -130,3 +130,20 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   await expect(page.getByText('Your results are deleted.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start the exam' })).toHaveCount(0);
 });
+
+// docs/adr/0010: a step on your own computer is marked by the learner, kept apart from a checked step, and old progress stays valid.
+test('a step for your own computer is marked by the learner and shown as not checked', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('learn:done')) localStorage.setItem('learn:done', JSON.stringify({ '20-embeddings': ['embed', 'search'] })); });
+  await page.goto('/labs/20-embeddings');
+  const step = page.locator('[data-step="db"]');
+  await expect(step.getByText('Runs on your own computer, not on the Fleet computer.')).toBeVisible();
+  await expect(step.locator('[data-check]')).toHaveCount(0);
+  await expect(page.locator('[data-step="embed"]')).toHaveAttribute('data-done', '1');
+  await step.getByRole('button', { name: 'I did this on my computer' }).click();
+  await expect(step.getByText('Marked done by you. The site did not check this step.')).toBeVisible();
+  await expect(step).toHaveAttribute('data-byself', '1');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:self')))).toEqual({ '20-embeddings': ['db'] });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:done')))).toEqual({ '20-embeddings': ['embed', 'search'] });
+  await step.getByRole('button', { name: 'Done by you. Undo' }).click();
+  await expect(step).not.toHaveAttribute('data-byself', '1');
+});

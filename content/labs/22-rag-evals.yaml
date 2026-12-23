@@ -21,6 +21,7 @@ steps:
     files:
       - evalset.jsonl
   - id: measure
+    runs_on: own
     task: Print recall at 4 and the mean reciprocal rank
     explain: "Recall at 4: how often the right page is in the four chunks you fetch. Reciprocal rank: 1 if it is first, 1/2 if second, and so on."
     cmd: uv run --with requests --with "psycopg[binary]" eval.py evalset.jsonl
@@ -28,6 +29,7 @@ steps:
     files:
       - eval.py
   - id: change
+    runs_on: own
     task: "Change one thing: chunk size, overlap, or a rerank step"
     explain: "Run ingest.py again after you change it, or you measure the old chunks."
     cmd: uv run --with requests --with "psycopg[binary]" eval.py evalset.jsonl --label after
