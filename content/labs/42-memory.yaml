@@ -17,11 +17,13 @@ docs:
     url: https://qdrant.tech/documentation/
 steps:
   - id: start
+    runs_on: own
     task: Start Qdrant
     cmd: docker run -d --name learn-qdrant -p 6333:6333 qdrant/qdrant && sleep 3 && curl -s http://localhost:6333/collections
     expect: JSON with "status":"ok" and an empty list of collections.
     files: []
   - id: tools
+    runs_on: own
     task: "Write assistant.py: your harness with two more tools, remember(fact) and recall(question)"
     explain: "A small model may forget to call recall. Let the program call it once with the message, and put the result in the system prompt."
     cmd: ollama pull nomic-embed-text && uv run --with openai --with qdrant-client --with requests assistant.py --customer ana "Remember that I prefer deliveries after 6pm"
@@ -30,11 +32,13 @@ steps:
       - assistant.py
       - memory.py
   - id: later
+    runs_on: own
     task: Start a new session and ask about it
     cmd: uv run --with openai --with qdrant-client --with requests assistant.py --customer ana "When should you deliver to me?"
     expect: A fresh process answers after 6pm.
     files: []
   - id: walls
+    runs_on: own
     task: Ask the same question as another customer
     explain: "Filter by customer in the database query, not in the prompt: a user can talk a model out of a prompt rule."
     cmd: uv run --with openai --with qdrant-client --with requests assistant.py --customer ben "When should you deliver to me?"

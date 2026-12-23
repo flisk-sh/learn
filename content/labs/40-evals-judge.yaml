@@ -4,6 +4,7 @@ track: reliable
 level: intermediate
 duration_min: 50
 mode: guide
+env: [OPENROUTER_API_KEY, MODEL]
 goal: Use a model to grade answers, and prove first that it grades the way you do.
 build: labels.csv with 40 decisions you graded by hand, judge.py, and an agreement score.
 needs:

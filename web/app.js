@@ -36,7 +36,11 @@ void (async () => {
   if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^\/(labs|courses|exam)\/[a-z0-9/-]+$/.test(back)) location.replace(back); }
 
   // ---- progress: { lab id: [passed steps] } and [finished lessons]
+  // learn:done holds the steps that a command checked. learn:self holds the steps that the learner says they did on their own
+  // computer or checked by hand: the site did not check those, and shows them apart. See docs/adr/0010.
   const done = () => store.get('learn:done', {});
+  const selfDone = () => store.get('learn:self', {});
+  const marked = (lab) => new Set([...(done()[lab] || []), ...(selfDone()[lab] || [])]);
   const readSet = () => new Set(store.get('learn:read', []));
   // Finished steps from practice.flisk.si arrive in the # part of its redirect: #done=<lab>:<step>,<step>;<lab>:...
   const moved = new URLSearchParams(location.hash.slice(1)).get('done');
@@ -49,9 +53,12 @@ void (async () => {
     store.set('learn:done', d);
     history.replaceState(null, '', location.pathname);
   }
-  const finished = (key) => { const [, lab, steps] = key.split(':'); return lab ? (done()[lab] || []).length >= Number(steps) : readSet().has(key); };
+  const finished = (key) => { const [, lab, steps] = key.split(':'); return lab ? marked(lab).size >= Number(steps) : readSet().has(key); };
   const paint = () => {
-    for (const a of $$('[data-item]')) a.dataset.done = finished(a.dataset.item) ? '1' : '';
+    for (const a of $$('[data-item]')) {
+      a.dataset.done = finished(a.dataset.item) ? '1' : '';
+      a.dataset.byself = a.dataset.item.startsWith('lab:') && (selfDone()[a.dataset.item.split(':')[1]] || []).length ? '1' : '';
+    }
     for (const c of $$('[data-progress]')) {
       const keys = c.dataset.progress.split(' '), n = keys.filter(finished).length;
       $('.meter', c).hidden = $('[data-count]', c).hidden = !n;
@@ -94,11 +101,23 @@ void (async () => {
     const print = (text) => { term.textContent += text; term.scrollTop = term.scrollHeight; };
     let computer = store.get('learn:computer', null), file = null;
     const passed = () => {
-      const mine = done()[LAB] || [];
-      for (const li of $$('[data-step]')) li.dataset.done = mine.includes(li.dataset.step) ? '1' : '';
+      const mine = done()[LAB] || [], own = selfDone()[LAB] || [];
+      for (const li of $$('[data-step]')) {
+        const id = li.dataset.step, byself = own.includes(id) && !mine.includes(id);
+        li.dataset.done = mine.includes(id) || byself ? '1' : '';
+        li.dataset.byself = byself ? '1' : '';
+        const b = $('[data-self]', li), v = $('[data-verdict]', li);
+        if (!b) continue;
+        b.setAttribute('aria-pressed', own.includes(id) ? 'true' : 'false');
+        b.textContent = own.includes(id) ? 'Done by you. Undo' : b.dataset.label;
+        v.hidden = !own.includes(id); v.dataset.ok = 'self'; v.textContent = own.includes(id) ? 'Marked done by you. The site did not check this step.' : '';
+      }
       paint();
     };
-    const mark = (step, ok) => { const d = done(), set = new Set(d[LAB] || []); if (ok) set.add(step); else set.delete(step); d[LAB] = [...set]; store.set('learn:done', d); passed(); };
+    // A failed check never takes back a step that a command passed before: it shows what to do next instead.
+    const mark = (step, ok) => { if (!ok) return; const d = done(), set = new Set(d[LAB] || []); set.add(step); d[LAB] = [...set]; store.set('learn:done', d); passed(); };
+    for (const b of $$('[data-self]')) b.dataset.label = b.textContent;
+    for (const a of $$('[data-requires]')) if (!marked(a.dataset.requires).size) a.after(' (not started in this browser)');
     passed();
     const state = (s) => {
       panel.dataset.state = s; $('[data-state-text]', panel).textContent = s;
@@ -149,7 +168,13 @@ void (async () => {
       field.disabled = false; if (!lost(r)) field.focus();
     });
     document.addEventListener('click', async (e) => {
-      const fileBtn = e.target.closest('[data-file]'), check = e.target.closest('[data-check]');
+      const fileBtn = e.target.closest('[data-file]'), check = e.target.closest('[data-check]'), self = e.target.closest('button[data-self]');
+      if (self) {
+        const d = selfDone(), id = self.dataset.self, was = d[LAB] || [];
+        d[LAB] = was.includes(id) ? was.filter((s) => s !== id) : [...was, id];
+        store.set('learn:self', d); passed();
+        return;
+      }
       if (fileBtn) {
         if (!(await open())) return;
         // A step can name a folder ("interviews/"): the learner names the file in it, new or already there.
@@ -159,7 +184,7 @@ void (async () => {
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
         file = path;
         $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
-        $('textarea', editor).value = r.content || ''; editor.hidden = false; $('textarea', editor).focus();
+        $('textarea', editor).value = r.content || (r.fresh ? fileBtn.dataset.template || '' : ''); editor.hidden = false; $('textarea', editor).focus();
       }
       if (e.target.closest('[data-close]')) editor.hidden = true;
       if (e.target.closest('[data-save]') && file) {
@@ -177,6 +202,8 @@ void (async () => {
         out.textContent = `$ ${r.command}\n${r.output || '(no output)'}`;
         verdict.hidden = false; verdict.dataset.ok = r.ok ? '1' : '0';
         verdict.textContent = r.ok ? 'Step passed.' : `Not yet (exit ${r.exitCode}). You pass when: ${r.expect}`;
+        const hints = $('[data-hints]', li);
+        hints.replaceChildren(...(r.ok ? [] : (r.hints || []).map((h) => el('li', '', h)))); hints.hidden = r.ok || !r.hints?.length;
         mark(check.dataset.check, r.ok);
       }
     });

@@ -4,6 +4,7 @@ track: models
 level: beginner
 duration_min: 25
 mode: guide
+env: [OPENROUTER_API_KEY, MODEL]
 goal: Send a chat request to a hosted model from your own script, keep a conversation going, and print what each call costs.
 build: "chat.py: a 60-line chat client that prints the answer, the token counts and the cost of every call."
 needs:

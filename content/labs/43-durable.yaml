@@ -18,18 +18,21 @@ docs:
     url: https://flisk.sh/docs/
 steps:
   - id: graph
+    runs_on: own
     task: Write the four steps as a graph and run one small claim end to end
     cmd: uv run --with langgraph --with langgraph-checkpoint-postgres --with "psycopg[binary]" claim_flow.py start --thread t0 --amount 20
     expect: The claim is paid in one run, and a payments table has one row for t0.
     files:
       - claim_flow.py
   - id: pause
+    runs_on: own
     task: Stop and wait for approval when the amount is over 100
     cmd: uv run --with langgraph --with langgraph-checkpoint-postgres --with "psycopg[binary]" claim_flow.py start --thread t1 --amount 250
     expect: The process prints that it is waiting for approval and exits. Nothing is paid.
     files:
       - claim_flow.py
   - id: resume
+    runs_on: own
     task: Approve it from a new process
     explain: Run the resume twice. A step that pays must pay only once.
     cmd: uv run --with langgraph --with langgraph-checkpoint-postgres --with "psycopg[binary]" claim_flow.py resume --thread t1 --approve
@@ -37,6 +40,7 @@ steps:
     files:
       - claim_flow.py
   - id: stack
+    runs_on: own
     task: See the same contract in a ready-made stack
     explain: Optional. Flisk's agent resource keeps sessions in a checkpoint store in the same way your flow keeps threads in Postgres.
     check: hand
