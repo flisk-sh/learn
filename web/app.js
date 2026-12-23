@@ -267,7 +267,9 @@ void (async () => {
     // 2026-12-23). So one HEAD request tells 200 (live) from 404 (not built yet). It goes to GitHub, not to this Worker, and runs
     // when the panel shows and when the person presses Check now: never on a timer.
     const isLive = async (code) => {
-      try { const r = await fetch(`${BADGES}/learn/${code}/`, { method: 'HEAD', cache: 'no-store', credentials: 'omit' }); return r.status === 200 ? 'live' : r.status === 404 ? 'waiting' : 'unsure'; } catch { return 'unsure'; }
+      const safe = /^[0-9A-HJKMNP-TV-Z]{12}$/.exec(code)?.[0];
+      if (!safe) return 'unsure';
+      try { const r = await fetch(`${BADGES}/learn/${encodeURIComponent(safe)}/`, { method: 'HEAD', cache: 'no-store', credentials: 'omit' }); return r.status === 200 ? 'live' : r.status === 404 ? 'waiting' : 'unsure'; } catch { return 'unsure'; }
     };
     const badgePanel = (a) => {
       const box = el('div', 'bpanel'), status = el('p', 'm'), asOf = () => Date.now();
