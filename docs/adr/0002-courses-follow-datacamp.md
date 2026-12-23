@@ -39,7 +39,7 @@ Sizes measured on the course page: content 1140 px wide; main column 756 px, sid
 | --- | --- | --- |
 | Logo and name | Flisk's | They are DataCamp's trademarks |
 | Navy `#05192D` with bright green | Flisk ink `#04120A` and Flisk green `#22C55E` | The two colours together are how people recognise DataCamp |
-| Studio Feixen Sans | Figtree | Theirs is a paid font. Figtree is free and has similar shapes |
+| Studio Feixen Sans | Flisk Sans (was Figtree) | Theirs is a paid font. Every Flisk site now uses Flisk Sans |
 | Pictures, badge shape and text | Our own | Copyright |
 | Ratings, learner counts, company logos | Left out | We have no such numbers, and we do not invent any |
 | Sale banner and countdown, "For Business" | Left out | Learn is free |

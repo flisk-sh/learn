@@ -3,7 +3,7 @@
 // Strict-Transport-Security gets includeSubDomains and the CSP gets frame-ancestors when they lack it.
 
 // Default policy for a response that sets none: https-only sources, inline code allowed, no plugins, no foreign framing.
-const DEFAULT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; media-src 'self' https:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https:";
+const DEFAULT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https://flisk.si https:; img-src 'self' data: blob: https:; font-src 'self' data: https://raw.githubusercontent.com https:; connect-src 'self' https: wss:; media-src 'self' https:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https:";
 
 const DEFAULTS = {
   'x-content-type-options': 'nosniff',

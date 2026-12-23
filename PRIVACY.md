@@ -56,7 +56,7 @@ These things leave your browser:
 - flisk.si: the Flisk bar.
 - flisk.sh and analytics.flisk.si: Flisk Analytics counts page views, link clicks and how far a page is scrolled. It sets no cookies; it keeps a random visit id in `sessionStorage` until you close the tab. Open any page with `#flisk-ignore` at the end of its address to stop being counted.
 
-The fonts (Figtree, and Inter and Space Grotesk for the Flisk bar) are served from this site. No page asks Google Fonts or cdnjs for anything.
+The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. Inter and Space Grotesk, the fonts of the Flisk bar, are served from this site. No page asks Google Fonts or cdnjs for anything.
 
 ## Contact
 
