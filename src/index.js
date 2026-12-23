@@ -23,7 +23,7 @@ const json = (status, body) => new Response(JSON.stringify(body), { status, head
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
 const message = (title, text, status) => html(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${title} | Flisk Learn</title><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/app.css"></head>
+<meta name="robots" content="noindex"><title>${title} | Flisk Learn</title><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/app.css"><script src="https://flisk.si/assets/bar.js" defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head>
 <body><main class="w slim"><h1>${title}</h1><p>${text}</p><a class="b p" href="/">See all courses</a></main></body></html>`, status);
 // Signing in sets the session, and the GitHub name in a cookie the static pages can read to say who is signed in.
 const signedIn = async (site, login, id) => {
