@@ -94,7 +94,7 @@ export function build() {
   const exam = JSON.parse(text('content/exam/foundations-practice-1.json'));
   const pages = new Map([
     ['/', site.home({ tracks, courses, lessonCount: courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items)).filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
-    ['/books', site.booksPage({ books, courses, exam, areas })], ['/privacy', site.privacyPage(markdown(text('PRIVACY.md')))], ['/roadmap', site.roadmapPage(roadmapHtml())], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage()], ['/ask', site.askPage()],
+    ['/books', site.booksPage({ books, courses, exam, areas })], ['/roadmap', site.roadmapPage(roadmapHtml())], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage()], ['/ask', site.askPage()],
   ]);
   for (const c of courses) {
     pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track)));
@@ -109,7 +109,8 @@ export function build() {
   files.set('.well-known/security.txt', SECURITY_TXT);
   files.set('favicon.svg', site.ICON_SVG);
   files.set('apple-touch-icon.png', appleTouchIcon);
-  files.set('_redirects', REDIRECTS);
+  // One privacy notice for every Flisk site (flisk-sh/gel ADR 0023).
+  files.set('_redirects', `${REDIRECTS}\n/privacy https://flisk.si/privacy/ 301\n/privacy/ https://flisk.si/privacy/ 301\n`);
   files.set('_headers', `/*\n${Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n`);
   for (const f of readdirSync(at('web'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile())) {
     const path = `${f.parentPath}/${f.name}`;
