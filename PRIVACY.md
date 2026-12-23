@@ -55,7 +55,7 @@ If you change your GitHub name, the public badge shows the new name the next tim
 
 **Taking it down.** **Make private** removes your badge from the list and from the validity answer at once; the answer for that code becomes "withdrawn". **Delete my results** first removes your badge from the list. If that does not work, nothing is deleted and you are told, so you can try again. A badge code that was never public, or was withdrawn, gets the same "withdrawn" answer.
 
-**What stays up for a while.** badges.flisk.si is a static page that is rebuilt about every 30 minutes, so after you make a badge private or delete your results the page itself can stay up for up to about 30 minutes, and GitHub Pages may keep a copy a little longer. Anyone who opens it in that time sees "withdrawn", because the page asks Learn when it opens. **LinkedIn keeps its own copy of a preview** when a link is shared there. Flisk cannot clear that copy; you can ask LinkedIn to refresh it, or delete your post.
+**What stays up for a while.** badges.flisk.si is a static page that is rebuilt a few times a day, so after you make a badge private or delete your results the old copy of the page can stay up for a few hours, sometimes longer, and GitHub Pages may keep a copy a little longer. Anyone who opens it in that time sees "withdrawn", because the page asks Learn when it opens. **LinkedIn keeps its own copy of a preview** when a link is shared there. Flisk cannot clear that copy; you can ask LinkedIn to refresh it, or delete your post.
 
 ## What goes to a server
 

@@ -14,5 +14,7 @@ export default defineConfig({
   webServer: process.env.BASE_URL ? undefined : [
     { command: 'bun scripts/dev.mjs', url: LOCAL, env: { PORT: '8896', LEARN_DEV_SIGNED_OUT: '1' } },
     { command: 'bun scripts/dev.mjs', url: 'http://localhost:8897', env: { PORT: '8897' } },
+    // A third one for the badge panel: one exam each, because a deleted result still keeps the 3-day wait.
+    { command: 'bun scripts/dev.mjs', url: 'http://localhost:8898', env: { PORT: '8898' } },
   ],
 });

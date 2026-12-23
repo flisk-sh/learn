@@ -4,7 +4,7 @@ Status: Accepted (2026-12-23). The owner accepted the design as written, with "F
 
 ## In short
 
-![Flow: the person passes and presses Make public; badges.flisk.si reads a public list from Learn every 30 minutes and builds the page; LinkedIn links to that page; a visitor's browser asks Learn if the badge is still valid](0014-flow.svg)
+![Flow: the person passes and presses Make public; badges.flisk.si reads a public list from Learn a few times a day and builds the page; LinkedIn links to that page; a visitor's browser asks Learn if the badge is still valid](0014-flow.svg)
 
 - **One badge in the first version: Flisk Foundations.** It is the only thing Learn can check by itself. A course badge would rest on progress that sits in the learner's browser, so there is no course badge until a server has seen the work (part 1).
 - **The page lives on badges.flisk.si**, as a static page. **Learn calls nobody.** badges.flisk.si is a static site on GitHub Pages and cannot receive a call anyway; its build reads a public list from Learn. No service token, no connectors ADR needed (part 2).
@@ -23,9 +23,11 @@ Status: Accepted (2026-12-23). The owner accepted the design as written, with "F
 | Delete | `Delete my results` removes attempts, open exam and seen questions now; the date of the last exam stays until 3 days are over |
 | Course progress | `learn:read` and `learn:done` in the learner's `localStorage` only (`PRIVACY.md`). The server never sees it |
 | Lab checks | `/api/check` runs the lab's own command on the learner's Fleet computer and the Worker sees the exit code. Labs marked `runs_on: own` (Docker, Tilt) run on the learner's own computer, which the Worker cannot see |
-| badges.flisk.si | Repo flisk-sh/badges. `build.mjs` reads GitHub's merge record and writes a static site; a workflow rebuilds it every 30 minutes and publishes to GitHub Pages. A person's page is `/<login>-<id>/`. There is no Worker and no way to call it |
+| badges.flisk.si | Repo flisk-sh/badges. `build.mjs` reads GitHub's merge record and writes a static site; a workflow is scheduled for minutes 7 and 37 of every hour and publishes to GitHub Pages. A person's page is `/<login>-<id>/`. There is no Worker and no way to call it |
 | Sign-in | One Flisk sign-in; the session carries GitHub name and number |
 | Worker limit | Pages are static and cost no Worker request. Only `/api`, `/auth` and `/healthz` run the Worker. The Cloudflare account is near its shared free daily limit, so every new Worker route must be counted |
+
+**Measured rebuild times (2026-12-23).** The badges workflow is scheduled for minutes 7 and 37 of every hour, but GitHub started it on 2026-12-21 at 23:47, 12-22 at 06:36, 14:37 and 20:48, and 12-23 at 01:16 and 07:48 UTC: every 5 to 8 hours. A push to that repo also builds it, but nobody can count on that. So "every 30 minutes" is the schedule, not what happens.
 
 ### What others do (read on 2026-12-23)
 
@@ -89,8 +91,8 @@ The record is at **learn.flisk.si** (the Durable Object). The public page is at 
 
 | Option | Good | Bad |
 | --- | --- | --- |
-| **A. badges.flisk.si reads a public list from Learn during its build (recommended)** | Learn calls nobody. No token, no key, no connectors ADR. badges.flisk.si needs no Worker; its build already runs every 30 minutes. Page views cost no Worker request. If Learn is down the old site stays (the rule badges already uses for its seat list) | A new page appears up to 30 minutes after "Make public", and a withdrawn page can stay up as long. Part 3 limits the harm |
-| B. Learn calls badges.flisk.si with a signed token (the 0129 JWT) | A page could appear at once | badges.flisk.si is GitHub Pages: it has **no server to call**. It would need a Worker, a key pair from the rotator, a caller list, a 20-calls-an-hour limit, and an ADR in flisk-sh/connectors first. All that to save 30 minutes |
+| **A. badges.flisk.si reads a public list from Learn during its build (recommended)** | Learn calls nobody. No token, no key, no connectors ADR. badges.flisk.si needs no Worker; its build already runs on a schedule. Page views cost no Worker request. If Learn is down the old site stays (the rule badges already uses for its seat list) | A new page appears a few hours (sometimes longer) after "Make public", and a withdrawn page can stay up as long. Part 3 limits the harm |
+| B. Learn calls badges.flisk.si with a signed token (the 0129 JWT) | A page could appear at once | badges.flisk.si is GitHub Pages: it has **no server to call**. It would need a Worker, a key pair from the rotator, a caller list, a 20-calls-an-hour limit, and an ADR in flisk-sh/connectors first. All that to save a delay of hours |
 | C. Learn serves the page itself (`learn.flisk.si/badge/<code>`) | One place, live | Every view runs the Worker, and crawlers and bots reach it. The account is near the shared limit. It also leaves the badge off the person's badges.flisk.si page |
 | D. Both: the page on badges.flisk.si, and a live status in Learn (A plus a small read call) | A and instant "withdrawn" for anyone who opens the page | One public route |
 
@@ -106,7 +108,7 @@ Both are public reads of data the person published. No caller identity, so this 
 | --- | --- |
 | Public | **Only when the person presses "Make public"**, after a line that says exactly what becomes public: GitHub name, badge name, pass date, valid-until date, exam version, credential code. The default is private. A pass that is never published appears nowhere |
 | Make private | One button. Removes the badge from the list and from the status call at once; the page leaves badges.flisk.si at the next build |
-| Delete my results | Removes the badge from the list first; if that fails, nothing is deleted and the person is told. Then the existing delete runs. Learn forgets at once. **Static copies:** badges.flisk.si up to about 30 minutes plus GitHub Pages' cache, and LinkedIn's cache of the preview, which Flisk cannot clear. `PRIVACY.md` says it. A person who opens the page in that time sees "withdrawn", because of the live status call |
+| Delete my results | Removes the badge from the list first; if that fails, nothing is deleted and the person is told. Then the existing delete runs. Learn forgets at once. **Static copies:** badges.flisk.si for a few hours, sometimes longer, plus GitHub Pages' cache, and LinkedIn's cache of the preview, which Flisk cannot clear. `PRIVACY.md` says it. A person who opens the page in that time sees "withdrawn", because of the live status call |
 | Valid | 12 months from the exam start, as 0003 and the code. Afterwards the page says "Expired on <date>" and stays; an expired badge is true history, not a lie. A new pass gives a new code |
 | Retake | A new pass makes a new badge. The old one stays until it expires or is withdrawn |
 | Name changes | The identity is the GitHub **number**. The page shows the login stored at the person's last sign-in at Learn, updated when they sign in and the list differs. The credential address is `/learn/<code>/`, with no login in it, so a new name breaks no link on LinkedIn. The person's page on badges (`/<login>-<id>/`) is rebuilt under the new name and lists the badge |
@@ -134,7 +136,7 @@ Learn's share panel on the exam result shows, after "Make public":
 
 1. **Add to LinkedIn profile**, which opens the link below, and next to it every field with a **Copy** button: Name, Issuing organization, Issue date, Expiration date, Credential ID, Credential URL. LinkedIn says the link does not fill the form, so the copy buttons are the main path, as DataCamp's help does it by hand. If the link does fill it, it is a bonus.
 2. **Post on LinkedIn**, which opens `share-offsite` with the page address and shows suggested text to copy.
-3. The buttons stay greyed until the page answers 200, with the words "Your page is being published. This takes up to 30 minutes."
+3. Until the page answers 200, the panel says "Your page is being published. This takes a few hours, sometimes longer." Step 3 shows this as words and a Check now button, and does not grey the buttons: a browser can read GitHub Pages' answer (it sends `access-control-allow-origin: *`, also on a 404), so one request when the panel shows, and one for each press of Check now, tells 200 from 404, with no timer and no Worker request
 
 The link, with one example filled in (fictional person `ada-example`, passed 2026-12-23):
 
@@ -168,7 +170,7 @@ No new database and no new binding. Both uses are in the Durable Object class th
 | --- | --- | --- |
 | Person's object, on a pass | `badge: {code, public: false}` inside the attempt. The code is 12 characters of random Crockford base32 (60 bits), made on the server | a field |
 | Object named `public` (like `count` today) | One key `b:<code>` per public badge: `{id, login, badge, passed, validUntil, version}`. List by prefix | a name |
-| `PRIVACY.md` and its test | "The public badge" row: what is public, until when, how to withdraw, the 30-minute and LinkedIn-cache notes | text |
+| `PRIVACY.md` and its test | "The public badge" row: what is public, until when, how to withdraw, the rebuild-delay and LinkedIn-cache notes | text |
 
 Free-limit count, with every route that runs the Worker:
 
@@ -192,8 +194,8 @@ Not now, and not never.
 
 | Option | Good | Bad |
 | --- | --- | --- |
-| **Own page on badges.flisk.si, public list, no call (chosen, with the live status call)** | Free; matches the existing site; nothing new to secure | Up to 30 minutes of delay |
-| Signed service call to badges (B) | Instant | badges has no server; needs a Worker and a connectors ADR; for 30 minutes |
+| **Own page on badges.flisk.si, public list, no call (chosen, with the live status call)** | Free; matches the existing site; nothing new to secure | A delay of hours (measured, see Context) |
+| Signed service call to badges (B) | Instant | badges has no server; needs a Worker and a connectors ADR; to save a delay of hours |
 | Page on learn.flisk.si (C) | Live | Worker request for every view and every bot, on a limit that is nearly used |
 | **Credly** | The best-known share flow; earners know it; LinkedIn integration built in | Credly publishes no price and sells through a sales form; third parties say thousands a year, not confirmed. The owner's rule is no paid service, and the badge would live outside Flisk and under Credly's terms, which I could not read. The earner's name cannot be hidden there either |
 | Open Badges 3.0 now | A standard other tools read | New secret and design work; LinkedIn does not use it; see part 7 |
@@ -227,7 +229,7 @@ Good:
 - The person controls whether it is public, and deleting works.
 
 Bad:
-- A new badge page appears in up to 30 minutes; a withdrawn one can stay in the static copy and in LinkedIn's preview cache as long. The live status line fixes only what a person sees on opening the page.
+- A new badge page appears within a few hours, sometimes longer; a withdrawn one can stay in the static copy and in LinkedIn's preview cache as long. The live status line fixes only what a person sees on opening the page.
 - LinkedIn's link probably will not fill the form in, so the person copies six fields. If LinkedIn also changes the form, this part needs repair.
 - The page shows a GitHub name, not a real name. A hiring person can read that as weaker than a named certificate.
 - "Open book, not supervised" makes the badge a weaker proof than Credly-style or AWS-style ones, and says so.
@@ -241,7 +243,7 @@ On 2026-12-23 the owner accepted every recommendation below. Point 9 is open: it
 3. **How badges.flisk.si learns of a badge: public list read in its build (D), or a signed service call (B)?** Recommend D. B needs a Worker on badges.flisk.si and an ADR in flisk-sh/connectors before any code.
 4. **The name of the issuer on LinkedIn: plain text "Flisk" now, or create a LinkedIn Page?** Recommend plain text now; a Page is a separate choice about what Flisk is.
 5. **The title of the LinkedIn entry: "Flisk Foundations", with "open book, not supervised" on the page and in the post text, or "Flisk Foundations (open book)" in the title?** Recommend the plain title; the page carries the line.
-6. **Delete takes up to about 30 minutes to leave the static page (and longer in LinkedIn's cache). Is that acceptable?** 0136 says a delete happens at once. Recommend yes, with the live "withdrawn" status and a line in `PRIVACY.md`.
+6. **Delete takes a few hours, sometimes longer, to leave the static page (and longer in LinkedIn's cache). Is that acceptable?** 0136 says a delete happens at once. Recommend yes, with the live "withdrawn" status and a line in `PRIVACY.md`.
 7. **Do the two new public read routes of Learn need a connectors ADR?** I think no, because no service identity is used. Recommend no connectors ADR; say so in review of this one.
 8. **Open Badges 3.0 later, not now?** Recommend yes.
 9. **Who tests the LinkedIn link with a real account (step 4)?** Needs a signed-in LinkedIn; I did not have one.
