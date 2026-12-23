@@ -123,7 +123,7 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   await expect(page.getByRole('heading', { name: 'Your answers are not sent yet' })).toBeVisible();
   await page.unroute('**/api/exam/finish');
   await page.getByRole('button', { name: 'Send again' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'You passed' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'You passed' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('40 of 40 right')).toBeVisible();
   await page.getByRole('button', { name: 'See all my results' }).click();
   await expect(page.getByText(/You can start your next exam on/)).toBeVisible();
@@ -135,7 +135,7 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
 // The share panel on a passed result (ADR 14). badges.flisk.si is not reached: its answers are made up here, with the header GitHub Pages sends.
 const pageAnswer = (status) => ({ status, headers: { 'access-control-allow-origin': '*', 'content-type': 'text/html' }, body: status === 200 ? '<p>badge</p>' : 'not found' });
 async function passTheExam(page) {
-  await page.goto('http://localhost:8897/exam/foundations');
+  await page.goto('http://localhost:8898/exam/foundations');
   page.on('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Start the exam' }).click();
   for (let i = 1; i <= 40; i += 1) {
@@ -147,10 +147,10 @@ async function passTheExam(page) {
   await expect(page.getByRole('heading', { level: 1, name: 'You passed' })).toBeVisible({ timeout: 30_000 }); // the local run builds the site again for each request
 }
 
-test('the badge panel: private first, public on a click, LinkedIn fields, private again, and a failed delete keeps the results', async ({ page, context }) => {
+test('the badge panel: private first, public on a click, LinkedIn fields, private again; a page that cannot be checked; an expired badge; a failed delete keeps the results', async ({ page, context }) => {
   test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
   test.setTimeout(120_000);
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8897' });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8898' });
   const asked = [];
   let answer = 404;
   await page.route('https://badges.flisk.si/**', (r) => { asked.push(r.request().method()); return r.fulfill(pageAnswer(answer)); });
@@ -159,7 +159,7 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   await passTheExam(page);
 
   // Private: it says what becomes public, and nothing was asked of badges.flisk.si or LinkedIn.
-  const panel = page.locator('.badge');
+  const panel = page.locator('.bpanel');
   await expect(panel.getByText('Private. Only you can see this result.')).toBeVisible();
   await expect(panel.getByText('open book, not supervised')).toBeVisible();
   await expect(panel.getByText('Never your score, your answers or the questions.')).toBeVisible();
@@ -168,7 +168,7 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   // Make public with the keyboard. The page is not there yet: the words, the link, Check now. Focus lands on Make private.
   await page.getByRole('button', { name: 'Make public' }).focus();
   await page.keyboard.press('Enter');
-  await expect(panel.getByText('Your page is being published. This takes up to 30 minutes.')).toBeVisible();
+  await expect(panel.getByText('Your page is being published. This takes a few hours, sometimes longer.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Make private' })).toBeFocused();
   const tryLink = panel.getByRole('link', { name: /Try your page/ });
   await expect(tryLink).toHaveAttribute('href', /^https:\/\/badges\.flisk\.si\/learn\/[0-9A-HJKMNP-TV-Z]{12}\/$/);
@@ -177,7 +177,7 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   await page.waitForTimeout(1500);
   expect(asked).toEqual(['HEAD']);
   const code = (await tryLink.getAttribute('href')).split('/')[4];
-  expect(await (await page.request.get(`http://localhost:8897/api/badge/${code}`)).json()).toMatchObject({ status: 'valid' });
+  expect(await (await page.request.get(`http://localhost:8898/api/badge/${code}`)).json()).toMatchObject({ status: 'valid' });
 
   // The page goes live: Check now says so, and does not ask Flisk's Worker.
   answer = 200;
@@ -201,12 +201,12 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
     await expect(panel.getByRole('status')).toHaveText(/copied\./);
   }
-  await expect(panel.getByLabel('Issue date')).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
-  await expect(panel.getByLabel('Expiration date')).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
+  await expect(panel.getByRole('textbox', { name: 'Issue date' })).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
+  await expect(panel.getByRole('textbox', { name: 'Expiration date' })).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
   const share = panel.getByRole('link', { name: /Post on LinkedIn/ });
   expect(new URL(await share.getAttribute('href')).searchParams.get('url')).toBe(`https://badges.flisk.si/learn/${code}/`);
   await expect(share).toHaveAttribute('rel', 'noopener noreferrer');
-  await expect(panel.getByLabel('Suggested post')).toHaveValue(/open book, not supervised/);
+  await expect(panel.getByRole('textbox', { name: 'Suggested post' })).toHaveValue(/open book, not supervised/);
   expect(linkedin).toEqual([]); // nothing is sent to LinkedIn until the person presses a link
 
   // "See all my results" shows the same state, then Make private takes it down at once.
@@ -214,10 +214,30 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   await expect(page.getByRole('button', { name: 'Make private' })).toBeVisible();
   await page.getByRole('button', { name: 'Make private' }).click();
   await expect(page.getByRole('button', { name: 'Make public' })).toBeFocused();
-  expect((await page.request.get(`http://localhost:8897/api/badge/${code}`)).status()).toBe(404);
-  expect(await (await page.request.get('http://localhost:8897/api/badges/public.json')).json()).toEqual({ badges: [] });
+  expect((await page.request.get(`http://localhost:8898/api/badge/${code}`)).status()).toBe(404);
+  expect(await (await page.request.get('http://localhost:8898/api/badges/public.json')).json()).toEqual({ badges: [] });
   await page.reload();
-  await expect(page.locator('.badge').getByText('Private. Only you can see this result.')).toBeVisible();
+  await expect(page.locator('.bpanel').getByText('Private. Only you can see this result.')).toBeVisible();
+
+  // A browser that cannot ask GitHub says so, and nothing stays greyed.
+  const blind = await context.newPage();
+  await blind.route('https://badges.flisk.si/**', (r) => r.abort());
+  await blind.goto('http://localhost:8898/exam/foundations');
+  await blind.getByRole('button', { name: 'Make public' }).click();
+  await expect(blind.locator('.bpanel').getByText(/This browser could not check/)).toBeVisible();
+  await expect(blind.getByRole('button', { name: 'Check now' })).toBeEnabled();
+  await expect(blind.getByRole('link', { name: /Add to LinkedIn profile/ })).toBeVisible();
+  await blind.getByRole('button', { name: 'Make private' }).click();
+  await expect(blind.getByRole('button', { name: 'Make public' })).toBeVisible();
+  await blind.close();
+
+  // Thirteen months later, in this browser only: the badge expired and cannot be made public.
+  const late = await context.newPage();
+  await late.clock.install({ time: Date.now() + 400 * 864e5 });
+  await late.goto('http://localhost:8898/exam/foundations');
+  await expect(late.locator('.bpanel').getByText(/This badge expired on .* cannot be made public/)).toBeVisible();
+  await expect(late.getByRole('button', { name: 'Make public' })).toHaveCount(0);
+  await late.close();
 
   // A delete that fails keeps the results and the button, and says why.
   await page.route('**/api/exam/delete', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'We could not take your badge page down, so nothing was deleted. Try again in a minute.', badgeFailed: true }) }));
@@ -226,25 +246,6 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   await expect(page.getByRole('button', { name: 'Delete my results' })).toBeEnabled();
   await expect(page.getByText('40 of 40')).toBeVisible();
   await page.unroute('**/api/exam/delete');
-  await page.getByRole('button', { name: 'Delete my results' }).click();
-  await expect(page.getByText('Your results are deleted.')).toBeVisible();
-});
-
-test('the badge panel: an expired badge says so and cannot be made public; a browser that cannot ask says so and nothing stays greyed', async ({ page }) => {
-  test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
-  test.setTimeout(120_000);
-  await page.route('https://badges.flisk.si/**', (r) => r.abort());
-  await passTheExam(page);
-  await page.getByRole('button', { name: 'Make public' }).click();
-  await expect(page.locator('.badge').getByText(/This browser could not check/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Check now' })).toBeEnabled();
-  await expect(page.getByRole('link', { name: /Add to LinkedIn profile/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Make private' }).click();
-  // Thirteen months later, in this browser only.
-  await page.clock.install({ time: Date.now() + 400 * 864e5 });
-  await page.reload();
-  await expect(page.locator('.badge').getByText(/This badge expired on .* cannot be made public/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Make public' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Delete my results' }).click();
   await expect(page.getByText('Your results are deleted.')).toBeVisible();
 });

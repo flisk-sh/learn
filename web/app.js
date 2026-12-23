@@ -243,7 +243,7 @@ void (async () => {
       try { const r = await fetch(`${BADGES}/learn/${code}/`, { method: 'HEAD', cache: 'no-store', credentials: 'omit' }); return r.status === 200 ? 'live' : r.status === 404 ? 'waiting' : 'unsure'; } catch { return 'unsure'; }
     };
     const badgePanel = (a) => {
-      const box = el('div', 'badge'), status = el('p', 'm'), asOf = () => Date.now();
+      const box = el('div', 'bpanel'), status = el('p', 'm'), asOf = () => Date.now();
       box.setAttribute('aria-live', 'off');
       status.setAttribute('role', 'status');
       Object.assign(a, { badge: latest[a.started] || a.badge || { code: null, public: false } });
@@ -258,12 +258,12 @@ void (async () => {
         a.badge = latest[a.started] = { code: r.code || a.badge.code, public: makePublic };
         live = 'checking'; focusTo = makePublic ? 'private' : 'public'; draw();
         if (makePublic) void check();
-        else say('Your badge is private. Its page says "withdrawn" from now on. The page itself can stay up for up to 30 minutes.');
+        else say('Your badge is private. Its page says "withdrawn" when someone opens it. The old copy can stay for a few hours, sometimes longer.');
       };
       const check = async () => {
         live = 'checking'; say('Checking whether your page is live…');
         live = await isLive(a.badge.code); draw(true);
-        say(live === 'live' ? 'Your page is live.' : live === 'waiting' ? 'Your page is not there yet. It is built about every 30 minutes.' : 'This browser could not check. Open the link to see.');
+        say(live === 'live' ? 'Your page is live.' : live === 'waiting' ? 'Your page is not there yet. It is built a few times a day.' : 'This browser could not check. Open the link to see.');
       };
       const draw = (keepFocus) => {
         const had = box.contains(document.activeElement) && document.activeElement.id;
@@ -285,9 +285,9 @@ void (async () => {
           if (live === 'live') wait.append(el('p', '', 'Your page is live.'));
           else if (live === 'checking') wait.append(el('p', 'm', 'Checking whether your page is live…'));
           else {
-            wait.append(el('p', '', live === 'waiting' ? 'Your page is being published. This takes up to 30 minutes.' : 'Your page may still be being published. This takes up to 30 minutes. This browser could not check.'));
+            wait.append(el('p', '', live === 'waiting' ? 'Your page is being published. This takes a few hours, sometimes longer.' : 'Your page may still be being published. This takes a few hours, sometimes longer.'));
             const row = el('div', 'row left'); row.append(outside(url, 'Try your page'), (() => { const c = button('Check now', 'sm', () => { void check(); }); c.id = `chk-${a.started}`; return c; })());
-            wait.append(row, el('p', 'm', 'Check now asks GitHub, where the page is hosted, and not Flisk. GitHub can answer from a cache, so a "not yet" can be a few minutes old. Nothing here checks by itself.'));
+            wait.append(row, el('p', 'm', 'You can close this page and come back to the exam page later: your link stays the same. Check now asks GitHub, where the page is hosted, and not Flisk. GitHub can answer from a cache, so a "not yet" can be a few minutes old. Nothing here checks by itself.'));
           }
           kids.push(wait);
           const share = el('div', 'bshare'), add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent('Flisk Foundations')}&organizationName=Flisk&issueYear=${new Date(a.started).getUTCFullYear()}&issueMonth=${new Date(a.started).getUTCMonth() + 1}&expirationYear=${new Date(a.validUntil).getUTCFullYear()}&expirationMonth=${new Date(a.validUntil).getUTCMonth() + 1}&certUrl=${encodeURIComponent(url)}&certId=${code}`;

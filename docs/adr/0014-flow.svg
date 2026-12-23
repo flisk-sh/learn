@@ -18,7 +18,7 @@
 <g id="clust2" class="cluster">
 <title>cluster_b</title>
 <path fill="#eef3fb" stroke="#4a74c9" d="M800.43,-23.43C800.43,-23.43 1129.93,-23.43 1129.93,-23.43 1135.93,-23.43 1141.93,-29.43 1141.93,-35.43 1141.93,-35.43 1141.93,-97.43 1141.93,-97.43 1141.93,-103.43 1135.93,-109.43 1129.93,-109.43 1129.93,-109.43 800.43,-109.43 800.43,-109.43 794.43,-109.43 788.43,-103.43 788.43,-97.43 788.43,-97.43 788.43,-35.43 788.43,-35.43 788.43,-29.43 794.43,-23.43 800.43,-23.43"/>
-<text xml:space="preserve" text-anchor="middle" x="965.18" y="-90.23" font-family="Helvetica,sans-Serif" font-size="16.00">badges.flisk.si (static, rebuilt every 30 minutes)</text>
+<text xml:space="preserve" text-anchor="middle" x="965.18" y="-90.23" font-family="Helvetica,sans-Serif" font-size="16.00">badges.flisk.si (static, rebuilt a few times a day)</text>
 </g>
 <!-- P -->
 <g id="node1" class="node">
@@ -125,7 +125,7 @@
 <title>B&#45;&gt;L</title>
 <path fill="none" stroke="#55625a" d="M1042.65,-28.36C1102.91,-12.37 1187.65,0.17 1255.93,-27.93 1313.6,-51.67 1359.75,-113.08 1380.21,-144.03"/>
 <polygon fill="#55625a" stroke="#55625a" points="1041.87,-24.94 1033.16,-30.97 1043.73,-31.69 1041.87,-24.94"/>
-<text xml:space="preserve" text-anchor="middle" x="1215.43" y="-42.03" font-family="Helvetica,sans-Serif" font-size="12.00">3 every 30 min:</text>
+<text xml:space="preserve" text-anchor="middle" x="1215.43" y="-42.03" font-family="Helvetica,sans-Serif" font-size="12.00">3 a few times a day:</text>
 <text xml:space="preserve" text-anchor="middle" x="1215.43" y="-29.28" font-family="Helvetica,sans-Serif" font-size="12.00">read the list</text>
 </g>
 <!-- V -->
