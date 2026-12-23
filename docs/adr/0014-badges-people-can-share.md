@@ -207,15 +207,15 @@ ICE = Impact x Confidence x Ease, 1 to 10 each. "Learn" is flisk-sh/learn, "badg
 
 | # | Step | Done when | I | C | E | ICE |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Learn: badge code, public list, status call.** A pass gets a code; `publish` and `unpublish` routes write and remove `b:<code>` in the `public` object; the two read routes; delete unpublishes first; `PRIVACY.md` and its test | `bun test`: a pass publishes and appears in the list; the status says valid; make private and delete both give 404 and an empty list; a delete that cannot unpublish deletes nothing | 8 | 9 | 7 | 504 |
-| 2 | **badges: read the list, build `/learn/<code>/`.** The fixed PNG, the Open Graph tags, the status script, "Learn" section on a person's page, a fixture test with no network | `node --test` passes; a fixture page shows valid, expired and withdrawn; `check_link_preview` on the built page finds no problem; a failed read keeps the old site | 8 | 8 | 6 | 384 |
-| 3 | **Learn: the share panel.** Make public and make private, the copy fields, the two LinkedIn buttons, greyed until the page is live | A person passes on a test account, makes it public, and the page opens within one build | 7 | 8 | 6 | 336 |
+| 1 | **Learn: badge code, public list, status call.** A pass gets a code; `publish` and `unpublish` routes write and remove `b:<code>` in the `public` object; the two read routes; delete unpublishes first; `PRIVACY.md` and its test | `bun test`: a pass publishes and appears in the list; the status says valid; make private and delete both give 404 and an empty list; a delete that cannot unpublish deletes nothing | 8 | 6 | 7 | 336 |
+| 2 | **badges: read the list, build `/learn/<code>/`.** The fixed PNG, the Open Graph tags, the status script, "Learn" section on a person's page, a fixture test with no network | `node --test` passes; a fixture page shows valid, expired and withdrawn; `check_link_preview` on the built page finds no problem; a failed read keeps the old site | 8 | 6 | 6 | 288 |
+| 3 | **Learn: the share panel.** Make public and make private, the copy fields, the two LinkedIn buttons, greyed until the page is live | A person passes on a test account, makes it public, and the page opens within one build | 7 | 6 | 6 | 252 |
 | 4 | **Try the link with a real LinkedIn account** and write what happens in this ADR (does it fill in, what the entry looks like, what the post preview shows) | Both buttons used once on a real profile, with a screenshot of each result, and this ADR updated | 6 | 6 | 8 | 288 |
-| 5 | **Measure the Worker calls** of the status route for 7 days and record them in ADR 0019 of flisk-sh/gel | A number per day in 0019; the 60-second cache added if it is over 5% of the free limit | 5 | 9 | 8 | 360 |
+| 5 | **Measure the Worker calls** of the status route for 7 days and record them in ADR 0019 of flisk-sh/gel | A number per day in 0019; the 60-second cache added if it is over 5% of the free limit | 5 | 6 | 8 | 240 |
 | 6 | **"Labs passed" badge** for courses with labs on a Fleet computer: `/api/check` writes passed steps; a second badge kind | Own ADR first. Done when one course earns the badge and a `runs_on: own` course is shown as "not available" with the reason | 6 | 5 | 4 | 120 |
 | 7 | **Open Badges 3.0 JSON** and "Download" | Own ADR in flisk-sh/connectors for the signing key first; a credential that passes 1EdTech's validator | 5 | 5 | 3 | 75 |
 
-Build order: 1, 2, 3, 4, then 5 (it needs real visits, so it starts when 3 is live). By ICE alone 5 would come before 3, but it cannot start first. 6 and 7 wait for an owner's yes and their own ADRs.
+Build order: 1, 2, 3, 4, then 5 (it needs real visits, so it starts when 3 is live). By ICE alone 4 would come before 3, but the link needs the share panel first. No confidence is above 6, because nothing here has been measured or tried yet. 6 and 7 wait for an owner's yes and their own ADRs.
 
 **We will know it worked** when, within 60 days of Foundations opening, one person has pressed "Make public", a stranger has opened the page from LinkedIn, and a withdrawn badge showed "withdrawn" on the next page view.
 
