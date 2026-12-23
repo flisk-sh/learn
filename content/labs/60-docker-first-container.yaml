@@ -1,0 +1,65 @@
+id: 60-docker-first-container
+title: Your first container, from install to clean-up
+track: own-machine
+level: beginner
+duration_min: 25
+mode: guide
+runs_on: own
+goal: Check that Docker works, build a small web image, run it, read its log, keep a file in a volume, describe it in Compose, and remove only what you made.
+build: A Dockerfile, a page, and a compose.yaml that starts the page on port 8089.
+needs:
+  - Docker Desktop, Colima or OrbStack on your own computer, started. A Fleet computer has no Docker
+  - Port 8088 and port 8089 free on your computer
+  - A network connection, to download the nginx image once (about 50 MB)
+docs:
+  - label: Docker Desktop for Mac
+    url: https://docs.docker.com/desktop/setup/install/mac-install/
+  - label: Dockerfile reference
+    url: https://docs.docker.com/reference/dockerfile/
+  - label: Compose file reference
+    url: https://docs.docker.com/reference/compose-file/
+steps:
+  - id: check
+    task: Check that Docker answers, and run a container that says hello
+    explain: "The first part asks both sides of Docker, the client (the command you type) and the server (the engine that does the work). If the server line fails, the engine is off: start Docker Desktop, or run colima start, and try again."
+    cmd: docker version --format 'Client {{.Client.Version}}, server {{.Server.Version}}' && docker run --rm alpine:3.21 echo hello from a container
+    expect: "A line such as Client 29.6.0, server 29.5.2, then hello from a container. Versions differ on your computer."
+    files: []
+  - id: build
+    task: Write a one-line page and a Dockerfile, then build an image called learn-docker-web
+    explain: "index.html holds the text <h1>Hello from my first container</h1>. The Dockerfile has two lines: FROM nginx:1.27-alpine, then COPY index.html /usr/share/nginx/html/index.html. All the names in this lab start with learn-docker, so you can tell them from your own work."
+    cmd: docker build -t learn-docker-web . 2>&1 | tail -2; docker images learn-docker-web --format '{{.Repository}}:{{.Tag}} {{.Size}}'
+    expect: "The last build lines name learn-docker-web:latest, then one line such as learn-docker-web:latest 62.1MB."
+    files:
+      - Dockerfile
+      - index.html
+  - id: run
+    task: Run the image in the background and open port 8088 on your computer
+    explain: "-d runs it in the background. -p 127.0.0.1:8088:80 means: port 8088 on this computer only, goes to port 80 inside the container."
+    cmd: docker run -d --name learn-docker-web -p 127.0.0.1:8088:80 learn-docker-web && sleep 1 && curl -s localhost:8088
+    expect: "<h1>Hello from my first container</h1>"
+    files: []
+  - id: logs
+    task: Read what the container wrote down
+    cmd: docker logs learn-docker-web 2>&1 | tail -n 3
+    expect: "The last lines include your request, such as \"GET / HTTP/1.1\" 200."
+    files: []
+  - id: volume
+    task: Save a file in a volume, then read it from a second container
+    explain: A container's own files are gone when you remove it. A volume lives outside it. Two different containers see the same file.
+    cmd: docker volume create learn-docker-data && docker run --rm -v learn-docker-data:/data alpine:3.21 sh -c 'echo saved > /data/note.txt' && docker run --rm -v learn-docker-data:/data alpine:3.21 cat /data/note.txt
+    expect: "learn-docker-data, then saved."
+    files: []
+  - id: compose
+    task: Describe the same page in a compose.yaml and start it with one command
+    explain: "Compose names the service, its build, its port (8089 this time, so it does not meet the container from step 3) and a volume. Compose puts its project name in front of the volume, so it is a new volume and not the one from the step before."
+    cmd: docker compose up -d --build && sleep 1 && curl -s localhost:8089 && docker compose ps --format '{{.Name}} {{.Status}}'
+    expect: "The page again, then learn-docker-compose-web and Up."
+    files:
+      - compose.yaml
+  - id: cleanup
+    task: Remove only what this lab made, by name
+    explain: "Compose removes its own container, network and volume. The other commands name one thing each. Never use a prune command in this step: it removes things that other projects use. The nginx image stays, so the next build is fast. The two list commands at the end must print nothing."
+    cmd: docker compose down -v; docker rm -f learn-docker-web; docker volume rm learn-docker-data; docker rmi learn-docker-web; docker ps -a --filter name=learn-docker --format '{{.Names}}'; docker volume ls -q --filter name=learn-docker
+    expect: "Lines that say what was removed, then nothing under them."
+    files: []

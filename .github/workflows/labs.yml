@@ -52,7 +52,16 @@ jobs:
           fi
           echo "IDS=$(echo $ids)" >> "$GITHUB_ENV"
           files=$(for id in $ids; do echo "content/labs/$id.yaml"; done)
+          if grep -qsE 'Tilt installed' ${files:-content/labs/*.yaml}; then echo "NEEDS_TILT=yes" >> "$GITHUB_ENV"; fi
           if grep -qsE 'OPENROUTER|OpenRouter|Ollama|Lab [0-9]+ done' ${files:-content/labs/*.yaml}; then echo "NEEDS_MODEL=yes" >> "$GITHUB_ENV"; fi
+      # Lab 61 runs Tilt. A runner does not have it: the release file below is checked against its hash before it is used.
+      - name: Install Tilt
+        if: env.NEEDS_TILT == 'yes'
+        run: |
+          curl -fsSL -o tilt.tgz https://github.com/tilt-dev/tilt/releases/download/v0.37.8/tilt.0.37.8.linux.x86_64.tar.gz
+          echo "e39513f958705d30524d55f68b1d46fbef2b46a0da568efd00e6383dee6be44f  tilt.tgz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" && tar -xzf tilt.tgz -C "$HOME/.local/bin" tilt && rm tilt.tgz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Start a small model
         if: env.NEEDS_MODEL == 'yes'
         run: |
