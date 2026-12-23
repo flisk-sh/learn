@@ -9,3 +9,27 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+  - package-ecosystem: "docker"
+    directory: "/solutions/53-deploy"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 1
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: "pip"
+    directories:
+      - "/solutions/33-hardening"
+      - "/solutions/53-deploy"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 1
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
