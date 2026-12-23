@@ -8,6 +8,7 @@ import { dirname } from 'node:path';
 import { labsData } from './labs-data.mjs';
 import { appleTouchIcon } from '../src/apple-touch-icon.js';
 import { SECURITY_HEADERS } from '../src/security-headers.js';
+import { checkBooks, resolveRefs } from '../src/books.js';
 import * as site from '../src/site.js';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
@@ -32,23 +33,26 @@ function lesson101(file, courseId) {
   });
   return { slug: file, title, description: goal[0].toUpperCase() + goal.slice(1), minutes, icons: [], sources: [['Flisk 101', `${DOCS}/101/${file}.md`]], html: `<p>${markdown(goal[0].toUpperCase() + goal.slice(1)).replace(/<\/?p>/g, '').trim()}</p>${markdown(body)}` };
 }
-function lesson(ref) {
+function lesson(ref, books) {
   const [, front, ...rest] = text(`content/lessons/${ref}.md`).split(/^---\n/m); // --- front --- body
   const body = rest.join('---\n');
   const f = Bun.YAML.parse(front);
   const first = body.split('\n').find((l) => /^[A-Z*]/.test(l)).replace(/[*`]/g, '').replace(/\[([^[\]]+)\]\([^()]+\)/g, '$1');
-  return { slug: ref.split('/').pop(), title: f.title, description: first.slice(0, 180), minutes: f.minutes, icons: f.icons || [], sources: f.sources, html: markdown(body) };
+  return { slug: ref.split('/').pop(), title: f.title, description: first.slice(0, 180), minutes: f.minutes, icons: f.icons || [], sources: f.sources, book: resolveRefs(f.book, books, `content/lessons/${ref}.md`), html: markdown(body) };
 }
 
 export function catalog() {
-  const { tracks, courses } = Bun.YAML.parse(text('content/courses.yaml'));
+  const { tracks, courses, books: bookList, exam_areas: areaList = [] } = Bun.YAML.parse(text('content/courses.yaml'));
+  const books = checkBooks(bookList);
+  const areas = Object.fromEntries(areaList.map((a) => [a.id, resolveRefs(a.book, books, `content/courses.yaml exam area ${a.id}`)]));
   const { parts, labs } = labsData();
   const lab = (id) => { if (!labs[id]) throw new Error(`content/courses.yaml names a lab that does not exist: ${id}`); return { lab: labs[id], title: labs[id].title, minutes: labs[id].minutes }; };
-  const read = courses.map((c) => ({ ...c, chapters: c.chapters.map((ch) => ({ ...ch, items: ch.items.map((ref) => (ref.startsWith('lab:') ? lab(ref.slice(4)) : ref.startsWith('101/') ? lesson101(ref.slice(4), c.id) : lesson(ref))) })) }));
+  const read = courses.map((c) => ({ ...c, chapters: c.chapters.map((ch) => ({ ...ch, items: ch.items.map((ref) => (ref.startsWith('lab:') ? lab(ref.slice(4)) : ref.startsWith('101/') ? lesson101(ref.slice(4), c.id) : lesson(ref, books))) })), book: resolveRefs(c.book, books, `content/courses.yaml course ${c.id}`) }));
   const LEVEL = { models: 'Basic', knowledge: 'Medium', harness: 'Medium', reliable: 'Advanced', deliver: 'Advanced' };
   const ICON = { models: 'flisk-inference', knowledge: 'search', harness: 'code', reliable: 'traces', deliver: 'host' };
   const ai = parts.filter((p) => p.course === 'ai').map((p) => ({ id: p.id, track: 'ai', title: p.title, text: p.description, level: LEVEL[p.id], icon: ICON[p.id], before: 'A computer from Fleet, or your own. Each lab names what it needs.', chapters: [{ title: 'Labs', items: p.labs.map(lab) }] }));
-  return { tracks, courses: [...read, ...ai] };
+  for (const a of Object.keys(areas)) if (!courses.some((c) => c.area === a)) throw new Error(`content/courses.yaml: exam area ${a} has no course`);
+  return { tracks, courses: [...read, ...ai], books, areas };
 }
 
 const LLMS = (courses) => `# Flisk Learn
@@ -62,6 +66,7 @@ ${courses.map((c) => `- [${c.title}](${site.SITE}/courses/${c.id}): ${c.text}`).
 ## More
 
 - [Labs](${site.SITE}/labs): hands-on work, checked by a command
+- [Books](${site.SITE}/books): the three handbook PDFs, and the page of each that explains a course topic
 - [Practice exam](${site.SITE}/exam): every answer is explained
 - [Flisk Foundations](${site.SITE}/certification): what the exam covers
 - [Take the exam](${site.SITE}/exam/foundations): 40 questions, 60 minutes, with a GitHub sign-in
@@ -82,18 +87,18 @@ const REDIRECTS = `/practice /labs 301
 
 // Every file of the site: path in dist/ -> contents.
 export function build() {
-  const { tracks, courses } = catalog();
+  const { tracks, courses, books, areas } = catalog();
   const exam = JSON.parse(text('content/exam/foundations-practice-1.json'));
   const pages = new Map([
     ['/', site.home({ tracks, courses, lessonCount: courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items)).filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
-    ['/privacy', site.privacyPage(markdown(text('PRIVACY.md')))], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage()], ['/ask', site.askPage()],
+    ['/books', site.booksPage({ books, courses, exam, areas })], ['/privacy', site.privacyPage(markdown(text('PRIVACY.md')))], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage()], ['/ask', site.askPage()],
   ]);
   for (const c of courses) {
     pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track)));
     for (const item of c.chapters.flatMap((ch) => ch.items)) pages.set(site.itemPath(c, item), item.lab ? site.labPage(c, item) : site.lessonPage(c, item));
   }
   const files = new Map([...pages].map(([path, html]) => [path === '/' ? 'index.html' : `${path.slice(1)}.html`, html]));
-  files.set('exam.json', JSON.stringify({ domains: exam.domains, questions: exam.questions }));
+  files.set('exam.json', JSON.stringify({ domains: exam.domains.map((d) => ({ ...d, book: (areas[d.id] || []).map(({ label, page, href }) => ({ label, page, href })) })), questions: exam.questions }));
   files.set('404.html', site.notFound());
   files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.keys()].map((p) => `<url><loc>${site.SITE}${p}</loc></url>`).join('')}</urlset>\n`);
   files.set('robots.txt', `User-agent: *\nAllow: /llms.txt\nDisallow: /*?\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: ${site.SITE}/sitemap.xml\n`);
@@ -110,7 +115,7 @@ export function build() {
   for (const book of ['flisk-handbook', 'flisk-handbook-extended', 'flisk-product-guide']) {
     for (const f of [`${book}.pdf`, `${book}-cover.png`]) files.set(f, readFileSync(at(`docs/handbook/${f}`)));
   }
-  return { files, pages, courses, exam };
+  return { files, pages, courses, exam, books, areas };
 }
 
 if (import.meta.main) {

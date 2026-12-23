@@ -49,7 +49,7 @@ describe('pages', () => {
         const [clean, id] = to.split('?')[0].split('#');
         if (clean.startsWith('/auth/')) continue;
         expect(pages.has(clean || '/') || files.has(clean.slice(1)) || redirects.includes(clean), `${path} links to ${to}`).toBe(true);
-        if (id && clean !== '/exam') expect(pages.get(clean || path), `${path} links to ${to}`).toContain(`id="${id}"`);
+        if (id && clean !== '/exam' && !id.startsWith('page=')) expect(pages.get(clean || path), `${path} links to ${to}`).toContain(`id="${id}"`);
       }
     }
   });

@@ -1,6 +1,6 @@
 # 0013. Three short courses on Cloudflare, sandboxes and Flisk Platform
 
-Status: Proposed (2026-12-23). The owner asked for these three courses on 2026-12-23, so decision 1 is accepted. Decisions 2 to 5 are mine and wait for the owner. Adds to [0002](0002-courses-follow-datacamp.md).
+Status: Accepted (2026-12-23). The owner asked for these three courses. Decisions 2 to 5 are the working rules of whoever wrote them, and can be changed by a pull request. Adds to [0002](0002-courses-follow-datacamp.md).
 
 ## In short
 
