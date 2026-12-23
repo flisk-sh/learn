@@ -49,7 +49,7 @@ describe('pages', () => {
         const [clean, id] = to.split('?')[0].split('#');
         if (clean.startsWith('/auth/')) continue;
         expect(pages.has(clean || '/') || files.has(clean.slice(1)) || redirects.includes(clean), `${path} links to ${to}`).toBe(true);
-        if (id && clean !== '/exam') expect(pages.get(clean || path), `${path} links to ${to}`).toContain(`id="${id}"`);
+        if (id && clean !== '/exam' && !id.startsWith('page=')) expect(pages.get(clean || path), `${path} links to ${to}`).toContain(`id="${id}"`);
       }
     }
   });
@@ -78,7 +78,8 @@ describe('pages', () => {
   test('a lab shows each step with its command, its check and what passes', () => {
     for (const { lab } of items.filter((i) => i.lab)) {
       const html = pages.get(`/labs/${lab.id}`);
-      for (const s of lab.steps) expect(html).toContain(`data-check="${s.id}"`);
+      // A step on the learner's own computer has no Check button: it has "I did this" (docs/adr/0010).
+      for (const s of lab.steps) expect(html).toContain(s.runs_on === 'own' || s.hand ? `data-self="${s.id}"` : `data-check="${s.id}"`);
       expect(html).toContain('You pass when:');
     }
   });

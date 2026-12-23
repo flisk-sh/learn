@@ -31,6 +31,7 @@ steps:
     files:
       - eval_tuned.py
   - id: train
+    runs_on: own
     task: Train an adapter and log training and validation loss every 50 steps
     explain: "An adapter trains a small set of extra numbers and leaves the model untouched, which is why it fits on a laptop. On a Mac: copy the chat files to data/chat as train.jsonl and valid.jsonl, write a lora.yaml (our solution has one to start from), then run: uv run --with mlx-lm mlx_lm.lora --config lora.yaml | tee train.log"
     cmd: tail -n 5 train.log

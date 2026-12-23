@@ -4,6 +4,7 @@ track: models
 level: beginner
 duration_min: 30
 mode: guide
+env: [OPENROUTER_API_KEY, MODEL]
 goal: Run the same five tasks on three models and choose one from a table of speed, cost and quality.
 build: "bench.py and results.csv: 15 rows you scored yourself, and a three-line DECISION.md."
 needs:

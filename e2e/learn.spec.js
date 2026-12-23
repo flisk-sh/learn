@@ -5,7 +5,7 @@ const LAB = '10-local-model';
 test('the main pages open signed out, with no script errors', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  for (const [path, heading] of [['/', 'Learn Flisk by doing it'], ['/labs', 'Labs'], ['/certification', 'Flisk Foundations'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs']]) {
+  for (const [path, heading] of [['/', 'Learn Flisk by doing it'], ['/labs', 'Labs'], ['/certification', 'Flisk Foundations'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs'], ['/books', 'The handbook books']]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   }
@@ -55,7 +55,7 @@ test('steps finished on practice.flisk.si arrive with the learner', async ({ pag
 
 test('no page is wider than a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', `/labs/${LAB}`, '/courses/run', '/courses/publish/pages-or-ship', '/exam']) {
+  for (const path of ['/', '/books', `/labs/${LAB}`, '/courses/run', '/courses/publish/pages-or-ship', '/exam']) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
@@ -99,6 +99,7 @@ test('a computer that stopped on its own is let go, and a new one opens and take
 
 test('the real exam: a closed page loses nothing, and the result can be deleted', async ({ page }) => {
   test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
+  test.setTimeout(90_000); // 40 questions, one by one: more than the usual 30 seconds on a busy computer
   await page.goto('/exam/foundations');
   await expect(page.getByRole('link', { name: 'Sign in with GitHub to start' })).toBeVisible();
   await page.goto('http://localhost:8897/exam/foundations');
@@ -129,4 +130,41 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   await page.getByRole('button', { name: 'Delete my results' }).click();
   await expect(page.getByText('Your results are deleted.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start the exam' })).toHaveCount(0);
+});
+
+// docs/adr/0010: a step on your own computer is marked by the learner, kept apart from a checked step, and old progress stays valid.
+test('a step for your own computer is marked by the learner and shown as not checked', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('learn:done')) localStorage.setItem('learn:done', JSON.stringify({ '20-embeddings': ['embed', 'search'] })); });
+  await page.goto('/labs/20-embeddings');
+  const step = page.locator('[data-step="db"]');
+  await expect(step.getByText('Runs on your own computer, not on the Fleet computer.')).toBeVisible();
+  await expect(step.locator('[data-check]')).toHaveCount(0);
+  await expect(page.locator('[data-step="embed"]')).toHaveAttribute('data-done', '1');
+  await step.getByRole('button', { name: 'I did this on my computer' }).click();
+  await expect(step.getByText('Marked done by you. The site did not check this step.')).toBeVisible();
+  await expect(step).toHaveAttribute('data-byself', '1');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:self')))).toEqual({ '20-embeddings': ['db'] });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:done')))).toEqual({ '20-embeddings': ['embed', 'search'] });
+  await step.getByRole('button', { name: 'Done by you. Undo' }).click();
+  await expect(step).not.toHaveAttribute('data-byself', '1');
+});
+
+test('a course names the handbook page, and the link opens the PDF at that page', async ({ page }) => {
+  await page.goto('/courses/run');
+  await expect(page.getByText('Read in the handbook').first()).toBeVisible();
+  const link = page.getByRole('link', { name: 'Extended Edition, page 5' }).first();
+  await expect(link).toHaveAttribute('href', '/flisk-handbook-extended.pdf#page=6');
+  await expect(page.getByRole('navigation', { name: 'Course categories' })).toHaveCount(0);
+  await expect(page.locator('.path a[aria-current="step"]')).toHaveText(/Course/);
+  await page.goto('/');
+  await page.getByRole('link', { name: /AI Engineering/ }).first().click();
+  expect(new URL(page.url()).hash).toBe('#ai');
+});
+
+test('the header fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/books');
+  const box = await page.locator('header.nav').boundingBox();
+  expect(box.height).toBeLessThanOrEqual(130);
+  for (const name of ['Courses', 'Labs', 'Exam', 'Books', 'Ask']) await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })).toBeVisible();
 });

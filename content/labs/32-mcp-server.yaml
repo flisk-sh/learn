@@ -27,6 +27,7 @@ steps:
     files:
       - server.py
   - id: connect
+    runs_on: own
     task: Add the server to your coding agent and ask about a parcel
     check: hand
     cmd: claude mcp add parcel -- uv run --with mcp server.py && claude mcp list

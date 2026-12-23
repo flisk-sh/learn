@@ -4,6 +4,7 @@ track: models
 level: intermediate
 duration_min: 30
 mode: guide
+env: [OPENROUTER_API_KEY, MODEL]
 goal: Turn messy customer emails into validated records your code can trust.
 build: "extract.py: reads an email, returns a checked Claim record, and retries once when the model gets the shape wrong."
 needs:
