@@ -99,6 +99,7 @@ test('a computer that stopped on its own is let go, and a new one opens and take
 
 test('the real exam: a closed page loses nothing, and the result can be deleted', async ({ page }) => {
   test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
+  test.setTimeout(90_000); // 40 questions, one by one: more than the usual 30 seconds on a busy computer
   await page.goto('/exam/foundations');
   await expect(page.getByRole('link', { name: 'Sign in with GitHub to start' })).toBeVisible();
   await page.goto('http://localhost:8897/exam/foundations');

@@ -1,0 +1,60 @@
+id: 71-first-sandbox
+title: Pick a sandbox and start one without a key in a file
+track: tools
+level: beginner
+duration_min: 30
+mode: guide
+goal: "Read the live list of sandbox providers, choose one with a reason, and write the script that starts a pod, runs a command and stops it, keeping every key in the environment."
+build: "choice.json with your provider and why, and pod.sh that starts a pod, runs uname -a in it and always stops it."
+needs:
+  - Node.js 22.12 or newer and curl
+  - "The last two steps need a key from fleet.flisk.si, and the real one an account at a provider. You make those yourself, in your browser. This lab never asks you to paste a key anywhere except into your own shell"
+docs:
+  - label: Fleet providers and prices
+    url: https://fleet.flisk.si/pricing
+  - label: Fleet API
+    url: https://github.com/flisk-sh/fleet#api
+  - label: E2B quickstart
+    url: https://e2b.dev/docs/quickstart
+steps:
+  - id: prices
+    task: Print Fleet's live provider list. It needs no key
+    explain: "The list is read from each provider's own file in Fleet, so it is never older than the last deploy. Look at the first column. Working has been run on a real account. Untested has not. The rest are Blocked, and say why."
+    cmd: "curl -fsS https://fleet.flisk.si/v1/prices | node -e 'const {prices}=JSON.parse(require(\"fs\").readFileSync(0,\"utf8\"));for(const p of prices)console.log(p.stateLabel.padEnd(14),String(p.pricePerHour).padEnd(7),p.provider)'"
+    expect: "One line for each provider: its state (Working, Untested, Needs a card, Provider down or Invite only), the price an hour for a 2 vCPU, 4 GB pod, and its name. e2b is in the list."
+    files: []
+  - id: choose
+    task: "Write choice.json with the provider you would use first (its name as the first column printed it) and a sentence on why"
+    explain: "Read the lesson Choose a provider first. A reason such as cheapest is fine, but say what you checked. The command reads the live list again and looks your provider up in it."
+    cmd: "curl -fsS https://fleet.flisk.si/v1/prices | node -e 'const fs=require(\"fs\");const {prices}=JSON.parse(fs.readFileSync(0,\"utf8\"));const c=JSON.parse(fs.readFileSync(\"choice.json\",\"utf8\"));const p=prices.find((x)=>x.provider===c.provider);if(!p){console.error(\"not in the list: \"+c.provider);process.exit(1)}if(!c.why||c.why.length<20){console.error(\"say why, in a sentence\");process.exit(1)}console.log(p.label+\": \"+p.stateLabel+\", $\"+p.pricePerHour+\" an hour\")'"
+    expect: "One line with your provider's name, its state today and its price, for example E2B: Working, $0.166 an hour. An error if the provider is not in the list or you gave no reason."
+    files:
+      - choice.json
+  - id: script
+    task: "Write pod.sh: it reads FLEET_KEY from the environment, starts a pod with POST /v1/pods, runs uname -a in it, and stops it with DELETE, even when the run fails"
+    explain: "Use curl and the calls in the Fleet API link above. A trap on EXIT is the way to stop the pod whatever happens. Take the id from the answer to the first call. Add an optional header for a provider key from PROVIDER_HEADER, and an optional X-Demo-Key: demo header when FLEET_DEMO is set. The key must never be written in the file."
+    cmd: "bash -n pod.sh && grep -q 'FLEET_KEY' pod.sh && grep -q 'DELETE' pod.sh && ! grep -Eq 'fleet_[A-Za-z0-9]{6,}|e2b_[A-Za-z0-9]{6,}' pod.sh && echo 'pod.sh is valid, reads the key from the environment, stops the pod and holds no key'"
+    expect: The sentence pod.sh is valid, reads the key from the environment, stops the pod and holds no key. If a key is written in the file, nothing prints and the step fails.
+    files:
+      - pod.sh
+  - id: demo
+    task: "Run pod.sh against a demo pod, which is simulated and needs no provider account"
+    explain: "Make a Fleet key at fleet.flisk.si (sign in with GitHub), and set it in your own shell with export FLEET_KEY=... so that it never goes in a file or in your history file. The key is yours. Do not paste it anywhere else. A demo pod proves your script and the Fleet calls, and it proves nothing about a real provider."
+    cmd: "FLEET_DEMO=1 bash pod.sh"
+    expect: A line of text from uname -a, then the word stopped. Run it twice. Each run must end with stopped.
+    check: hand
+    files: []
+  - id: real
+    task: "Run pod.sh on the provider you chose, with your own account there"
+    explain: "Follow the provider's own quickstart to make an account and a key, which for E2B is the lesson E2B, step by step. Keep the key in your shell, for example export E2B_API_KEY=... . Then pass it as a header. Fleet does not store a key that you send like this."
+    cmd: "PROVIDER_HEADER=\"X-E2B-Key: $E2B_API_KEY\" bash pod.sh"
+    expect: A line from uname -a that shows a Linux machine of the provider, then the word stopped. This is what you pay for, so look at the price first.
+    check: hand
+    files: []
+  - id: nothing-left
+    task: Check that no pod of yours is still running
+    explain: "A forgotten pod costs money until it times out. The list needs only your Fleet key. A pod you started with a key in a header cannot be seen by the provider's list from here, so also look at the provider's own page."
+    cmd: "curl -fsS https://fleet.flisk.si/v1/pods -H \"Authorization: Bearer $FLEET_KEY\""
+    expect: "A list of your pods. None that you started in this lab is still running."
+    check: hand
+    files: []
