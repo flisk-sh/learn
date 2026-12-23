@@ -1,6 +1,6 @@
 id: 60-docker-first-container
 title: Your first container, from install to clean-up
-track: own-machine
+track: tools
 level: beginner
 duration_min: 25
 mode: guide

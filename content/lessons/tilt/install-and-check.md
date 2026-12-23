@@ -16,8 +16,10 @@ Tilt's own install page gives one command for macOS and Linux, and one for Windo
 **macOS and Linux**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tilt-dev/tilt/master/scripts/install.sh | bash
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/tilt-dev/tilt/master/scripts/install.sh | bash
 ```
+
+(Tilt's page shows the same command without `--proto '=https' --tlsv1.2`. Those two flags only refuse anything but a secure connection.)
 
 or, with Homebrew (macOS or Linux):
 

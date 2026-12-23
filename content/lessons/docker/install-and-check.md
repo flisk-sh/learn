@@ -48,7 +48,7 @@ If the `Server:` part is missing, or you read `failed to connect to the docker A
 flisk doctor
 ```
 
-Look for `✓ Docker daemon is running` and `✓ Docker Compose plugin available`. If Docker is missing, Flisk's own source prints `Docker is not installed` with a link to Docker's install page. If Docker is installed but off, it prints `Docker daemon is not running`, or `Colima is installed but not running` with the fix `Start Colima: colima start`.
+Look for `✓ Docker daemon is running` and `✓ Docker Compose plugin available`. If Docker is missing, Flisk's own source prints `Docker is not installed` with a link to Docker's install page. If Docker is installed but off, it prints `Docker daemon is not running`, or `Colima is installed but not running` with the fix `Start Colima: colima start`. Doctor exits with code 1 when Docker or Tilt is missing, so a script that runs it stops there. We could not reproduce the message for an engine that is off on our test Mac, because other work was using its engine. These texts come from Flisk's source and its troubleshooting page.
 
 ## If it does not work
 

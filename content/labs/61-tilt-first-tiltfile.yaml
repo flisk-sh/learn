@@ -1,6 +1,6 @@
 id: 61-tilt-first-tiltfile
 title: Your first Tiltfile, with a change you can watch
-track: own-machine
+track: tools
 level: beginner
 duration_min: 20
 mode: guide
@@ -42,7 +42,7 @@ steps:
       - message.txt
   - id: change
     task: Change message.txt and watch Tilt copy it again, without you running anything
-    cmd: echo "version two" > message.txt; for i in $(seq 30); do [ "$(curl -s localhost:8090/out.txt)" = "version two" ] && break; sleep 1; done; curl -s localhost:8090/out.txt; grep "File Changed" tilt.log
+    cmd: echo "version two" > message.txt; for i in $(seq 30); do [[ "$(curl -s localhost:8090/out.txt)" == "version two" ]] && break; sleep 1; done; curl -s localhost:8090/out.txt; grep "File Changed" tilt.log
     expect: "version two, and a log line such as copy | 1 File Changed: [message.txt]."
     files: []
   - id: list
