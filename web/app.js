@@ -383,7 +383,10 @@ void (async () => {
       const kept = store.get(KEY, null);
       // Another browser, or cleared storage: the answers are not here. Never send empty ones by ourselves.
       const here = kept?.started === open.started;
-      mine = here ? kept : { started: open.started, i: 0, pick: [] };
+      // Only what this exam knows is taken back from storage: a question number, and options each question has.
+      const pickOf = (q, i) => { const p = here ? kept.pick?.[i] : null; return Array.isArray(p) ? q.options.flatMap((_, k) => (p.includes(k) ? [k] : [])) : []; };
+      const at = here ? Math.trunc(Number(kept.i)) || 0 : 0;
+      mine = { started: open.started, i: Math.min(Math.max(at, 0), open.questions.length), pick: open.questions.map(pickOf) };
       clearInterval(tick);
       if (Date.now() >= open.endsAt) { if (here) void send(); else timeUp('The time is over, and your answers are not in this browser. Open this page in the browser where you started, and they are sent from there.', 'Finish without answers'); return; }
       keep();
