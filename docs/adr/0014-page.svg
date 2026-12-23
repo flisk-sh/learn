@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 760" width="900" height="760" role="img" aria-label="Mockup of the public badge page">
+  <rect width="900" height="760" fill="#f4f6f4"/>
+  <rect x="0" y="0" width="900" height="56" fill="#0b1f14"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <text x="32" y="36" font-size="20" font-weight="700" fill="#86efac">badges.flisk.si</text>
+    <text x="868" y="36" font-size="15" fill="#bbf7d0" text-anchor="end">Flisk Learn</text>
+    <rect x="60" y="90" width="780" height="610" rx="8" fill="#fff" stroke="#c9d3cd"/>
+    <g transform="translate(150 215)">
+      <polygon points="0,-80 70,-40 70,40 0,80 -70,40 -70,-40" fill="#15803d" stroke="#86efac" stroke-width="4"/>
+      <path d="M-26 2 L-8 20 L27 -18" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="250" y="180" font-size="15" fill="#55625a" letter-spacing="2">FLISK LEARN BADGE</text>
+    <text x="250" y="222" font-size="36" font-weight="700" fill="#10201a">Flisk Foundations</text>
+    <text x="250" y="256" font-size="18" fill="#10201a">ada-example (GitHub account) passed the exam</text>
+    <rect x="250" y="276" width="190" height="30" rx="15" fill="#e9f9ef" stroke="#22c55e"/>
+    <text x="345" y="297" font-size="15" font-weight="700" fill="#15803d" text-anchor="middle">Valid until 23 Dec 2027</text>
+    <text x="100" y="360" font-size="14" fill="#55625a">Passed</text><text x="300" y="360" font-size="16" fill="#10201a">23 December 2026</text>
+    <text x="100" y="394" font-size="14" fill="#55625a">Exam version</text><text x="300" y="394" font-size="16" fill="#10201a">foundations-1 · 40 questions · pass at 70%</text>
+    <text x="100" y="428" font-size="14" fill="#55625a">Credential ID</text><text x="300" y="428" font-size="16" fill="#10201a">K7QF3M9XH2TD</text>
+    <text x="100" y="462" font-size="14" fill="#55625a">Issued by</text><text x="300" y="462" font-size="16" fill="#10201a">Flisk, an open-source GitHub organization</text>
+    <rect x="100" y="492" width="700" height="96" rx="6" fill="#fff8e6" stroke="#e6c35c"/>
+    <text x="118" y="522" font-size="16" font-weight="700" fill="#10201a">What this shows, and what it does not</text>
+    <text x="118" y="548" font-size="15" fill="#10201a">Open book, not supervised. It shows that this GitHub account passed a 40-question exam.</text>
+    <text x="118" y="570" font-size="15" fill="#10201a">It does not show who typed the answers, or that the person can do the work.</text>
+    <rect x="100" y="612" width="340" height="44" rx="4" fill="#15803d"/>
+    <text x="270" y="640" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">See the GitHub account</text>
+    <rect x="460" y="612" width="340" height="44" rx="4" fill="#fff" stroke="#15803d"/>
+    <text x="630" y="640" font-size="16" font-weight="700" fill="#15803d" text-anchor="middle">Check this badge again (live)</text>
+    <text x="100" y="684" font-size="13" fill="#55625a">Status is read from learn.flisk.si when this page opens. If it cannot be read, the page says so and shows no "valid".</text>
+  </g>
+</svg>
