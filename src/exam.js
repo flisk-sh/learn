@@ -151,13 +151,13 @@ export class ExamRecord {
   }
 
   // The person's side of a badge: `badge: {code, public, login}` inside a passed attempt. A pass from before badges gets its code here.
-  async badge(action, { started, login, id, public: isPublic }) {
+  async badge(action, { started, login, id, public: isPublic, ifPublic }) {
     const attempts = (await this.storage.get('attempts')) || [];
     const a = attempts.find((x) => x.started === started);
     if (!a) return reply(404, { error: 'No such exam.' });
     if (action === 'lookup') return reply(200, { code: a.badge?.code || null, public: Boolean(a.badge?.public) });
     if (action === 'mark') {
-      if (!a.badge) return reply(404, { error: 'No such badge.' });
+      if (!a.badge || (ifPublic && !a.badge.public)) return reply(404, { error: 'No such badge.' });
       a.badge = isPublic ? { code: a.badge.code, public: true, login } : { code: a.badge.code, public: false };
       await this.storage.put('attempts', attempts);
       return reply(200, { code: a.badge.code, public: isPublic });
@@ -204,7 +204,7 @@ const call = async (env, name, action, body) => {
   return { status: res.status, data: await res.json() };
 };
 
-const BADGE_FAILED = { error: 'That did not work just now, and nothing half-done is left behind. Try again in a minute.' };
+const BADGE_FAILED = { error: 'That did not work just now. Try again in a minute. To be sure that a badge is not public, press Make private.' };
 const DELETE_FAILED = { error: 'We could not take your badge page down, so nothing was deleted. Try again in a minute.', badgeFailed: true };
 const ok = (r) => { if (r.status !== 200) throw new Error(`storage answered ${r.status}`); return r.data; };
 
@@ -228,7 +228,10 @@ async function followName(env, me, person, data) {
   const stale = (data.attempts || []).filter((a) => a.badge?.public && a.badge.login !== person.login);
   for (const a of stale) {
     ok(await call(env, 'public', 'put', { code: a.badge.code, row: badgeRow(person.id, person.login, a) }));
-    ok(await call(env, me, 'mark', { started: a.started, public: true, login: person.login }));
+    const marked = await call(env, me, 'mark', { started: a.started, public: true, login: person.login, ifPublic: true });
+    // Made private, or deleted, while this ran: a new name must never make a badge public again.
+    if (marked.status === 404) ok(await call(env, 'public', 'remove', { codes: [a.badge.code] }));
+    else ok(marked);
   }
 }
 

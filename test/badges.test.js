@@ -160,6 +160,18 @@ describe('publish', () => {
     expect((await me('unpublish', { started: r.started })).status).toBe(200);
     expect((await s.get(`/api/badge/${r.badge.code}`)).status).toBe(404);
   });
+  test('made private while a new GitHub name is being written: the badge stays private', async () => {
+    const s = site(), me = s.person('ada', 7), renamed = s.person('ada-new', 7);
+    const { started } = await pass(s, me, 7);
+    await me('publish', { started });
+    let once = true;
+    s.spy(async (name, action, phase) => {
+      if (once && name === 'public' && action === 'put' && phase === 'before') { once = false; expect((await renamed('unpublish', { started })).body.public).toBe(false); }
+    });
+    await renamed();
+    expect(publicRows(s)).toEqual([]);
+    expect(s.object('github:7').data.get('attempts')[0].badge.public).toBe(false);
+  });
   test('a changed GitHub name shows up when the person comes back, and a publish takes the new one', async () => {
     const s = site();
     const r = await pass(s, s.person('ada', 7), 7);
