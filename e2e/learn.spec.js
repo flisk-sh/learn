@@ -5,7 +5,7 @@ const LAB = '10-local-model';
 test('the main pages open signed out, with no script errors', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  for (const [path, heading] of [['/', 'Learn Flisk by doing it'], ['/labs', 'Labs'], ['/certification', 'Flisk Foundations'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs'], ['/books', 'The handbook books']]) {
+  for (const [path, heading] of [['/', 'Change your trade. Build your first app.'], ['/labs', 'Labs'], ['/certification', 'Flisk Foundations'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs'], ['/books', 'The handbook books']]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   }
@@ -55,7 +55,7 @@ test('steps finished on practice.flisk.si arrive with the learner', async ({ pag
 
 test('no page is wider than a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', '/books', `/labs/${LAB}`, '/courses/run', '/courses/publish/pages-or-ship', '/exam']) {
+  for (const path of ['/', '/books', `/labs/${LAB}`, '/courses/run', '/paths/first-app', '/courses/publish/pages-or-ship', '/exam']) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }

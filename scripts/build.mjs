@@ -42,7 +42,7 @@ function lesson(ref, books) {
 }
 
 export function catalog() {
-  const { tracks, courses, books: bookList, exam_areas: areaList = [] } = Bun.YAML.parse(text('content/courses.yaml'));
+  const { paths: pathList, tracks, courses, books: bookList, exam_areas: areaList = [] } = Bun.YAML.parse(text('content/courses.yaml'));
   const books = checkBooks(bookList);
   const areas = Object.fromEntries(areaList.map((a) => [a.id, resolveRefs(a.book, books, `content/courses.yaml exam area ${a.id}`)]));
   const { parts, labs } = labsData();
@@ -52,12 +52,18 @@ export function catalog() {
   const ICON = { models: 'flisk-inference', knowledge: 'search', harness: 'code', reliable: 'traces', deliver: 'host' };
   const ai = parts.filter((p) => p.course === 'ai').map((p) => ({ id: p.id, track: 'ai', title: p.title, text: p.description, level: LEVEL[p.id], icon: ICON[p.id], before: 'A computer from Fleet, or your own. Each lab names what it needs.', chapters: [{ title: 'Labs', items: p.labs.map(lab) }] }));
   for (const a of Object.keys(areas)) if (!courses.some((c) => c.area === a)) throw new Error(`content/courses.yaml: exam area ${a} has no course`);
-  return { tracks, courses: [...read, ...ai], books, areas };
+  const all = [...read, ...ai];
+  const paths = pathList.map((p) => ({ ...p, courses: p.courses.map((id) => { const c = all.find((x) => x.id === id); if (!c) throw new Error(`content/courses.yaml path ${p.id} names a course that does not exist: ${id}`); return c; }) }));
+  return { tracks, paths, courses: all, books, areas };
 }
 
-const LLMS = (courses) => `# Flisk Learn
+const LLMS = (courses, paths) => `# Flisk Learn
 
 > Learn the Flisk ecosystem and AI engineering: short courses, labs that check your work, and a practice exam. Free.
+
+## Paths
+
+${paths.map((p) => `- [${p.title}](${site.SITE}/paths/${p.id}): ${p.outcome}`).join('\n')}
 
 ## Courses
 
@@ -90,12 +96,13 @@ const roadmapHtml = () => markdown(text('docs/roadmap.md').replace(/\]\((?!https
 
 // Every file of the site: path in dist/ -> contents.
 export function build() {
-  const { tracks, courses, books, areas } = catalog();
+  const { tracks, paths, courses, books, areas } = catalog();
   const exam = JSON.parse(text('content/exam/foundations-practice-1.json'));
   const pages = new Map([
-    ['/', site.home({ tracks, courses, lessonCount: courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items)).filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
+    ['/', site.home({ tracks, paths, courses, lessonCount: courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items)).filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
     ['/books', site.booksPage({ books, courses, exam, areas })], ['/roadmap', site.roadmapPage(roadmapHtml())], ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage()], ['/ask', site.askPage()],
   ]);
+  for (const p of paths) pages.set(`/paths/${p.id}`, site.pathPage(p));
   for (const c of courses) {
     pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track)));
     for (const item of c.chapters.flatMap((ch) => ch.items)) pages.set(site.itemPath(c, item), item.lab ? site.labPage(c, item) : site.lessonPage(c, item));
@@ -105,7 +112,7 @@ export function build() {
   files.set('404.html', site.notFound());
   files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.keys()].map((p) => `<url><loc>${site.SITE}${p}</loc></url>`).join('')}</urlset>\n`);
   files.set('robots.txt', `User-agent: *\nAllow: /llms.txt\nDisallow: /*?\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: ${site.SITE}/sitemap.xml\n`);
-  files.set('llms.txt', LLMS(courses));
+  files.set('llms.txt', LLMS(courses, paths));
   files.set('.well-known/security.txt', SECURITY_TXT);
   files.set('favicon.svg', site.ICON_SVG);
   files.set('apple-touch-icon.png', appleTouchIcon);

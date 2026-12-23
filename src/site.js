@@ -63,14 +63,26 @@ const facts = (course) => {
   const items = itemsOf(course), labs = items.filter((i) => i.lab).length, lessons = items.length - labs;
   return [course.level, time(items.reduce((n, i) => n + i.minutes, 0)), lessons ? count(lessons, 'lesson') : '', labs ? count(labs, 'lab') : ''].filter(Boolean);
 };
-const card = (course) => `<a class="c" href="/courses/${course.id}" data-progress="${esc(itemsOf(course).map((i) => itemKey(course, i)).join(' '))}">${icon(course.icon)}<h3>${esc(course.title)}</h3><div class="m">${facts(course).join(' · ')}</div><p>${esc(course.text)}</p><div class="meter" hidden><i></i></div><span class="m" data-count hidden></span></a>`;
+const card = (course) => `<a class="c tone-${course.track}" href="/courses/${course.id}" data-progress="${esc(itemsOf(course).map((i) => itemKey(course, i)).join(' '))}"><span class="cover">${icon(course.icon, 'art')}<span class="lvl">${esc(course.level)}</span></span><h3>${esc(course.title)}</h3><div class="m">${facts(course).slice(1).join(' · ')}</div><p>${esc(course.text)}</p><div class="meter" hidden><i></i></div><span class="m" data-count hidden></span></a>`;
 const row = (course, item) => `<li><a href="${itemPath(course, item)}" data-item="${esc(itemKey(course, item))}"><span class="tick"></span><b>${esc(item.title)}</b><span class="kind${item.lab ? ' is-lab' : ''}">${item.lab ? 'Lab · ' : ''}${item.minutes} min</span></a></li>`;
 
+// ---- career paths
+const minutesOf = (courses) => courses.reduce((n, c) => n + itemsOf(c).reduce((m, i) => m + i.minutes, 0), 0);
+const route = (p) => `<ol class="route">${p.courses.map((c) => `<li>${icon(c.icon)}<span>${esc(c.title)}</span></li>`).join('')}</ol>`;
+const pathCard = (p) => `<article class="pc pc-${p.id}"><p class="pc-time">${count(p.courses.length, 'course')} · about ${Math.round(minutesOf(p.courses) / 60)} hours</p><h3>${esc(p.title)}</h3><p>${esc(p.who)}</p>${route(p)}<p class="get"><b>You walk away with:</b> ${esc(p.outcome)}</p><a class="b white" href="/paths/${p.id}">See this path</a></article>`;
+export const pathPage = (p) => layout({
+  path: `/paths/${p.id}`, nav: '/', title: `${p.title} | Flisk Learn`, description: `${p.who} ${p.outcome}`,
+  body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › Path</p><h1>${esc(p.title)}</h1><p>${esc(p.who)}</p><p><b>You walk away with:</b> ${esc(p.outcome)}</p><div class="go"><a class="b p" href="/courses/${p.courses[0].id}">Start step 1</a></div><div class="tags"><span>${count(p.courses.length, 'course')}</span><span>${time(minutesOf(p.courses))}</span><span>Free</span></div></div>${signCard}</div></div>
+${p.ideas ? `<section class="s"><div class="w"><h2>Bring your own trade</h2><div class="cats">${p.ideas.map((i) => `<div class="c">${esc(i)}</div>`).join('')}</div></div></section>` : ''}
+<section class="s"><div class="w"><h2>Your steps, in order</h2><div class="grid steps-grid">${p.courses.map(card).join('')}</div></div></section>`,
+});
+
 // A track with no courses is not shown anywhere: its courses may arrive in a later change.
-export const home = ({ tracks, courses, lessonCount, labCount, shown = tracks.filter((t) => courses.some((c) => c.track === t.id)) }) => layout({
+export const home = ({ tracks, paths = [], courses, lessonCount, labCount, shown = tracks.filter((t) => courses.some((c) => c.track === t.id)) }) => layout({
   path: '/', nav: '/', title: 'Flisk Learn: courses, labs and a free exam',
   description: 'Learn the Flisk ecosystem and AI engineering: short courses to read, labs that check your work, and a practice exam. Free.',
-  body: `<div class="hero"><div class="w"><div><h1>Learn Flisk by doing it</h1><p>Short courses, labs that check your work on a real computer, and an exam on the whole ecosystem.</p><div class="go"><a class="b p next-cta" data-next-cta data-continue href="/courses/run">Start learning</a><a class="b white" href="/exam">Test yourself first</a></div></div>${signCard}</div></div>
+  body: `<div class="hero"><div class="w"><div><h1>Change your trade. Build your first app.</h1><p>Start with no experience at all. Short lessons, labs that check your work on a real computer, and something you made at the end.</p><div class="go"><a class="b p next-cta" data-next-cta data-continue href="/courses/first-code">Write your first program</a><a class="b white" href="#paths">Choose your path</a></div></div>${signCard}</div></div>
+<section class="s" id="paths"><div class="w"><h2>Who are you today?</h2><div class="pcs">${paths.map(pathCard).join('')}</div></div></section>
 <section class="s"><div class="w"><nav class="cats" aria-label="Course categories">${shown.map((t) => `<a class="c" href="#${t.id}"><h3>${esc(t.title)}</h3><span class="m">${count(courses.filter((c) => c.track === t.id).length, 'course')}</span></a>`).join('')}</nav></div></section>
 <section class="s"><div class="w three"><div><b>1. Read a course</b>${count(lessonCount, 'lesson')}, most under 10 minutes.</div><div><b>2. Do a lab</b>${labCount} labs. A command checks each step, and a step for your own computer is marked by you.</div><div><b>3. Prove it</b>A practice exam that shows what to study next.</div><div><b>4. Keep the book</b>Each course and exam area names the <a href="/books">handbook page</a> that explains it.</div></div></section>
 ${shown.map((t) => `<section class="s" id="${t.id}"><div class="w"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:8px">${esc(t.title)}</h2>${t.id === 'ecosystem' ? '<span class="badge">Prepares you for the exam</span>' : ''}</div><p class="m" style="font-size:16px;margin-bottom:20px">${esc(t.text)}</p><div class="grid">${courses.filter((c) => c.track === t.id).map(card).join('')}</div></div></section>`).join('')}
