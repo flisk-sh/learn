@@ -1,6 +1,6 @@
 # 0014. Badges people can share on LinkedIn
 
-Status: Proposed (2026-12-23). Nothing here is built. It builds on [0003](0003-flisk-certification.md), [0007](0007-exam-without-the-invitation.md) and [0009](0009-exam-storage-without-a-database.md), and changes one line of [0001](0001-one-learning-site.md): the arrow "who passed" from Learn to badges.flisk.si is **not** a service call. The owner decides the points in "Decisions for the owner" at the end.
+Status: Accepted (2026-12-23). The owner accepted the design as written, with "Flisk" as plain text for the LinkedIn issuer and no LinkedIn Page. Nothing here is built yet. It builds on [0003](0003-flisk-certification.md), [0007](0007-exam-without-the-invitation.md) and [0009](0009-exam-storage-without-a-database.md), and changes one line of [0001](0001-one-learning-site.md): the arrow "who passed" from Learn to badges.flisk.si is **not** a service call.
 
 ## In short
 
@@ -232,7 +232,9 @@ Bad:
 - The page shows a GitHub name, not a real name. A hiring person can read that as weaker than a named certificate.
 - "Open book, not supervised" makes the badge a weaker proof than Credly-style or AWS-style ones, and says so.
 
-## Decisions for the owner
+## Decisions of the owner
+
+On 2026-12-23 the owner accepted every recommendation below. Point 9 is open: it needs somebody who is signed in to LinkedIn.
 
 1. **Only the Foundations badge in the first version?** Recommend yes.
 2. **A course or track badge: never, or later as "Labs passed: <course>" for labs that run on a Fleet computer?** Recommend later, under that name, never for reading, never for Docker or Tilt.
