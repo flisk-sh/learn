@@ -294,10 +294,10 @@ void (async () => {
       return timeUp(`${r.error} Your answers are kept in this browser. Send them before ${moment(open.sendBy)}.`, 'Send again');
     };
     const result = (r) => {
-      const { result: a } = r, title = el('h1', 'big', a.passed ? 'You passed' : 'Not passed yet');
+      const { result: a } = r, title = el('h1', '', a.passed ? 'You passed' : 'Not passed yet');
       const head = el('p', '', `${a.right} of ${a.of} right. The pass mark is 28.${a.passed ? ` Your result is valid until ${day(a.validUntil)}. The exam is open book, and nobody watches it.` : ''}`);
       const areas = Object.entries(a.areas).map(([id, [got, of]]) => ({ id, title: AREAS[id], got, of }));
-      const nav = el('div', 'row left'); nav.style.margin = '24px 0 40px'; nav.append(button('See all my results', '', () => home(r)));
+      const nav = el('div', 'row left'); nav.style.margin = '24px 0 40px'; nav.append(button('See all my results', '', () => { home(r); scrollTo(0, 0); }));
       show(title, title, head, ...scoreCard(areas), nav);
     };
     const now = who ? await load() : { signIn: true };
