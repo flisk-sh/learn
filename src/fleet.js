@@ -34,7 +34,7 @@ export function fleetClient(env, login, fetchImpl = fetch) {
     return { status: res.status, data, error: res.status >= 400 ? data.error || `fleet answered ${res.status}` : null };
   };
   return {
-    connections: async () => (await call('connections')).data.connections || {},
+    connections: () => call('connections'),
     connect: (provider, key) => call('connect_provider', provider, { key }),
     start: () => call('pod_create', '', { cpu: 2, ram: 4 }),
     run: (id, command) => call('pod_run', id, { command, timeout: 60 }),
