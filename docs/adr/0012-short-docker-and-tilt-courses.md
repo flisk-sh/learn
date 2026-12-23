@@ -1,10 +1,10 @@
 # 0012. Two short courses teach Docker and Tilt, only as far as a Flisk user needs
 
-Status: Accepted (2026-12-23) for the two courses, their labs and their place in the Tools and Clouds track, because the owner asked for exactly these. Proposed for the points under "The owner must decide". Adds to [0001](0001-one-learning-site.md), [0002](0002-courses-follow-datacamp.md) and [0006](0006-every-lab-has-a-tested-solution.md).
+Status: Accepted (2026-12-23) for the two courses, their labs and their place in the Tools and Clouds track, because the owner asked for exactly these. Adds to [0001](0001-one-learning-site.md), [0002](0002-courses-follow-datacamp.md) and [0006](0006-every-lab-has-a-tested-solution.md).
 
 ## In short
 
-Learn gets a Docker course (six lessons, one lab) and a Tilt course (four lessons, one lab). They teach what someone needs to start Flisk on their own computer, and nothing else. Both start with installing the tool and checking it. Every command in them was run on a real machine, and each lab has a tested solution.
+Learn gets a Docker course (six lessons, one lab) and a Tilt course (four lessons, one lab). They teach what someone needs to start Flisk on their own computer, and nothing else. Both start with installing the tool and checking it. Every lab command has a tested solution. Some commands in the lessons were not run: see point 9.
 
 ## Context
 
@@ -29,7 +29,7 @@ Learn gets a Docker course (six lessons, one lab) and a Tilt course (four lesson
    - Each lesson lists its sources in the front matter, so a reviewer knows which page to compare it with.
    - The labs run on every change to them, and once a month for all labs, so a changed Docker or Tilt flag fails a test before a learner meets it.
    - The numbers in the lessons are the ones we saw (Docker 29.6.0, Compose 5.1.3, Tilt v0.37.8, Flisk 1.4.75). They say "a line such as", because versions change.
-   - Where Flisk's own words matter (the `flisk doctor` messages), the lessons quote Flisk's source and the troubleshooting page of flisk-sh/flisk-cli. The one thing we could not reproduce is the message for an engine that is off, because the Docker engine on the test Mac was in use by other work. The lesson says that.
+   - Where Flisk's own words matter (the `flisk doctor` messages), the lessons quote Flisk's source and the troubleshooting page of flisk-sh/flisk-cli. The one thing we could not reproduce is the message for an engine that is off, because the Docker engine on the test Mac was in use by other work. Also not run: the Windows steps, the Colima install and its image builder link (the Compose link was), `docker exec`, `docker system df` and the prune commands. They come from the vendors' pages.
 
 ## Considered options
 
@@ -45,7 +45,6 @@ Good: a new Flisk user can go from a bare Mac to a green `flisk doctor`. The com
 
 Bad: we describe two products that change often, so the lessons will go out of date. The monthly lab run catches changed commands, not changed pictures or changed licence wording. Someone must re-read the licence paragraph in lesson 1 of the Docker course when Docker or OrbStack change their terms.
 
-## The owner must decide
+## What comes next
 
-- **Lesson 101/01 "Check your machine" is synced from flisk-cli.** It should link to these courses where it says "Docker daemon is not running" and "Tilt". Learn cannot edit it. The wording to add upstream is in the pull request description.
-- **Labs workflow.** The change to `.github/workflows/labs.yml` that installs Tilt belongs to whoever owns that file. It adds one conditional step.
+Lesson 101/01 "Check your machine" is copied from flisk-sh/flisk-cli, so Learn cannot edit it. Once these courses are live, it should link to them where it says that Docker or Tilt is missing.

@@ -8,6 +8,7 @@ runs_on: own
 goal: Check that Tilt is installed, write a Tiltfile, watch Tilt rebuild when a file changes, read the resource list, stop Tilt, and see what "tilt not found" looks like.
 build: A Tiltfile that runs one command and one small web server, and starts again by itself when you change a file.
 needs:
+  - A Mac or Linux terminal. On Windows, a WSL 2 terminal with Tilt installed inside it
   - Tilt installed on your own computer. A Fleet computer does not have it
   - Python 3, only to run a tiny web server for the lab
   - Port 8090 and port 10360 free on your computer. The lab does not need Docker
@@ -59,7 +60,7 @@ steps:
     files: []
   - id: stop
     task: Stop Tilt, and check that it took the web server with it
-    explain: "On Windows, press Ctrl+C in the terminal that runs Tilt instead of pkill. The brackets in [t]ilt keep pkill from finding its own command line."
+    explain: "The brackets in [t]ilt keep pkill from finding its own command line."
     cmd: pkill -f "[t]ilt up --stream --port 10360"; sleep 2; curl -s -m 2 localhost:8090 || echo web server stopped
     expect: web server stopped
     files: []

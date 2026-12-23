@@ -7,7 +7,7 @@ sources:
   - [Troubleshooting flisk and Tilt messages, https://github.com/flisk-sh/flisk-cli/blob/main/docs/troubleshooting.md]
   - [How flisk up works, https://github.com/flisk-sh/flisk-cli/blob/main/docs/how-flisk-up-works.md]
 ---
-Each entry gives the words you see, what they mean, and what to do. The `tilt` messages below were produced by running Tilt v0.37.8 on a Mac for this lesson.
+Each entry gives the words you see, what they mean, and what to do. The messages are from Tilt v0.37.8, so yours can differ a little.
 
 ## `tilt: command not found`
 

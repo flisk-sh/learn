@@ -68,7 +68,7 @@ Look for `✓ Tilt v0.37.8, built 2026-10-01 is available`.
 
 ## If Tilt is missing
 
-Flisk prints this, and we ran it on a computer where `tilt` could not be found:
+`flisk doctor` prints this:
 
 ```text
 ✗ Tilt CLI not found

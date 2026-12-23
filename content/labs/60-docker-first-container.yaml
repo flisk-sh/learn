@@ -8,6 +8,7 @@ runs_on: own
 goal: Check that Docker works, build a small web image, run it, read its log, keep a file in a volume, describe it in Compose, and remove only what you made.
 build: A Dockerfile, a page, and a compose.yaml that starts the page on port 8089.
 needs:
+  - A Mac or Linux terminal. On Windows, a WSL 2 terminal
   - Docker Desktop, Colima or OrbStack on your own computer, started. A Fleet computer has no Docker
   - Port 8088 and port 8089 free on your computer
   - A network connection, to download the nginx image once (about 50 MB)

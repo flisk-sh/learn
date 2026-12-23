@@ -28,7 +28,7 @@ Everything after `--` goes to the Tiltfile, not to Tilt. `--focus` tells the gen
 
 Tilt serves a web page on port **10350**. If something else already has that port, Flisk picks the next free one (10351, 10352, ...) and prints it. `TILT_PORT=10360 flisk up` forces a port.
 
-Open it. You should see a table with one row per resource and these columns: Updated, Trigger, Resource Name, Type, Status, Pod ID, Widgets, Endpoints, Mode. The first row is always `(Tiltfile)`: Tilt reading the Tiltfile. We looked at this page on Tilt v0.37.8 while a small project ran.
+Open it. You should see a table with one row per resource and these columns: Updated, Trigger, Resource Name, Type, Status, Pod ID, Widgets, Endpoints, Mode. The first row is always `(Tiltfile)`: Tilt reading the Tiltfile. This is the screen of Tilt v0.37.8.
 
 | You see | It means |
 | --- | --- |

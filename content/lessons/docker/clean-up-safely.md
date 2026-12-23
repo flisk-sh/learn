@@ -18,7 +18,7 @@ docker images          # every image
 docker volume ls       # every volume
 ```
 
-You should see a table with the rows `Images`, `Containers`, `Local Volumes` and `Build Cache`, each with a `RECLAIMABLE` column. Those are your numbers: ours were different from yours. These four commands only read.
+You should see a table with the rows `Images`, `Containers`, `Local Volumes` and `Build Cache`, each with a `RECLAIMABLE` column. These four commands only read.
 
 ## Remove by name
 
@@ -44,9 +44,9 @@ For a Flisk project, `flisk down` is the same idea.
 | `docker rm -f $(docker ps -aq)` | Every container | All of them, even those that are not yours |
 | `flisk down --purge` | This project's volumes, networks and images | Only this project's, but the database files go with them |
 
-Docker's documentation says these commands apply to the whole daemon, and that they ask `Are you sure you want to continue? [y/N]` unless you pass `-f`. **Do not pass `-f`, and read the list before you type `y`.** A stopped database is the usual victim, because "not in use" and "not needed" are not the same.
+Docker's documentation says these commands apply to the whole daemon, and that they ask `Are you sure you want to continue? [y/N]` unless you pass `-f`. **Do not pass `-f`, and read the warning before you type `y`.** It names the kinds of things that go, not each one, so look first with the commands above. A stopped database is the usual victim, because "not in use" and "not needed" are not the same.
 
-If you must free space on a shared computer: run `docker system df`, remove your own names, then ask the others. Docker's docs let you limit a prune, for example `docker system prune --filter "until=24h"`, which only removes things older than a day. Try it only after you have read the preview.
+If you must free space on a shared computer: run `docker system df`, remove your own names, then ask the others. Docker's docs let you limit a prune, for example `docker system prune --filter "until=24h"`, which only removes things older than a day.
 
 ## One more thing
 
