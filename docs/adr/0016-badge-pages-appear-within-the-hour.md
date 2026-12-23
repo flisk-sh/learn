@@ -1,13 +1,12 @@
 # 0016. A new badge page appears within about an hour, because a timer that keeps time starts the build
 
-Status: Proposed (2026-12-23). The owner asked for this plan. Nothing here is built. It keeps the design of [0014](0014-badges-people-can-share.md) and changes only what starts the build of badges.flisk.si.
+Status: Accepted (2026-12-23). The owner said yes to the hourly timer and to the token's access. The code is in flisk-sh/flisk-cli; the 7 days of measuring have not started. It keeps the design of [0014](0014-badges-people-can-share.md) and changes only what starts the build of badges.flisk.si.
 
 ## In short
 
 - **Problem:** after "Make public", a person waits hours for the page they want to share on LinkedIn.
 - **Plan:** the hourly Cloudflare timer that already starts two other Flisk jobs also starts the badges build. The page then appears in about 35 minutes on average, and in about 75 at worst.
 - **Cost:** no new Worker, no new timer, no new secret, no money. One existing token gets access to one more repository.
-- **What the owner must do:** say yes, and allow that token on flisk-sh/badges.
 
 ## Context
 
@@ -50,7 +49,7 @@ ICE = Impact x Confidence x Ease, 1 to 10 each.
 | # | Step | Where | Done when | I | C | E | ICE |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Allow the token `GITHUB_DISPATCH_TOKEN` on flisk-sh/badges (Actions: read and write) | GitHub settings of the token's owner | The token's page lists three repositories | 8 | 6 | 9 | 432 |
-| 2 | Start the badges build every hour, with tests for the address, the hour and a failed start | flisk-sh/flisk-cli, `workers/discord-bot-trigger` | Tests pass, the Worker is deployed, and a build started at minute 17 is green | 8 | 6 | 8 | 384 |
+| 2 | Start the badges build every hour, with tests for the address, the hour and a failed start. A merge deploys the Worker, which was done by hand | flisk-sh/flisk-cli, `workers/discord-bot-trigger` | Tests pass, the Worker is deployed, and a build started at minute 17 is green | 8 | 6 | 8 | 384 |
 | 3 | Measure for 7 days | flisk-sh/badges run list | No gap over 75 minutes; the result is written in this file | 6 | 6 | 9 | 324 |
 | 4 | Change the words in the share panel and `PRIVACY.md`, and in the shared notice on flisk.si | flisk-sh/learn, flisk-sh/flisk.si | They say "usually within an hour" | 6 | 6 | 8 | 288 |
 
@@ -67,7 +66,9 @@ Bad:
 - One token now starts three jobs, and it expires. When it does, the badges build falls back to GitHub's schedule and nobody is told. The rotator in flisk-sh/secrets does not look after this token; moving it there is a separate change.
 - An hour is still not "now". The panel keeps saying what to expect.
 
-## The owner must decide
+## Decisions of the owner
 
-1. **Go ahead with the hourly timer?** I recommend yes.
-2. **Allow the existing token on flisk-sh/badges?** It is needed for 1. It can start and stop workflows there, and it cannot change code.
+On 2026-12-23 the owner accepted both:
+
+1. The hourly timer starts the badges build.
+2. The existing token gets access to flisk-sh/badges (Actions: read and write).
