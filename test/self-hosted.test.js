@@ -1,4 +1,4 @@
-// No page asks Google Fonts or cdnjs for anything; Flisk Sans comes from flisk.si and the bar fonts are files of the build. /privacy is PRIVACY.md, linked from every footer.
+// No page asks Google Fonts or cdnjs for anything; Flisk Sans comes from flisk.si and the bar fonts are files of the build. /privacy is PRIVACY.md; every footer links the shared notice on flisk.si.
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { build } from '../scripts/build.mjs';
@@ -67,10 +67,10 @@ describe('/privacy', () => {
     expect(page).toContain('<h1');
     for (const m of privacyMd.matchAll(/^\| `([^`]+)`/gm)) expect(page, m[1]).toContain(m[1]);
   });
-  test('every page footer links /privacy and the shared terms', () => {
+  test('every page footer links the shared privacy notice and terms (GEL ADR 0023)', () => {
     for (const [path, page] of html) {
       const footer = /<footer>.*<\/footer>/s.exec(page)[0];
-      expect(footer, path).toContain('<a href="/privacy">Privacy</a>');
+      expect(footer, path).toContain('<a href="https://flisk.si/privacy/">Privacy</a>');
       expect(footer, path).toContain('<a href="https://flisk.si/terms/">Terms</a>');
     }
   });
