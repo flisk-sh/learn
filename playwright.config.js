@@ -10,5 +10,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: process.env.BASE_URL || LOCAL, channel: 'chrome', trace: 'on-first-retry' },
-  webServer: process.env.BASE_URL ? undefined : { command: 'bun scripts/dev.mjs', url: LOCAL, env: { PORT: '8896', LEARN_DEV_SIGNED_OUT: '1' } },
+  // The second one is signed in, for the exam (made-up questions).
+  webServer: process.env.BASE_URL ? undefined : [
+    { command: 'bun scripts/dev.mjs', url: LOCAL, env: { PORT: '8896', LEARN_DEV_SIGNED_OUT: '1' } },
+    { command: 'bun scripts/dev.mjs', url: 'http://localhost:8897', env: { PORT: '8897' } },
+  ],
 });

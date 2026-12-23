@@ -1,12 +1,15 @@
 // learn.flisk.si. The pages are static files (dist/, built by scripts/build.mjs) and do not come through here.
-// This Worker runs for what needs a server: signing in, the learner's computer, and questions to the docs.
+// This Worker runs for what needs a server: signing in, the learner's computer, questions to the docs, and the exam.
 import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
+import { exam } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
 import { inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { nameCookie } from './name-cookie.js';
 import { withSecurityHeaders } from './security-headers.js';
+
+export { ExamRecord } from './exam.js';
 
 const auth = fliskSession({ slug: 'learn', days: 7 });
 
@@ -139,6 +142,9 @@ async function practice(path, request, env, login, fetchImpl) {
   return json(404, { error: 'not found' });
 }
 
+const EXAM_SIGN_IN = { error: 'Sign in with GitHub to take the exam.', signIn: true };
+const signedInPerson = (request, env) => (env.DEV_LOGIN ? { login: env.DEV_LOGIN, id: 1 } : auth.read(request, env));
+
 export async function handle(request, env, { fetchImpl = fetch, cache = globalThis.caches?.default } = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -162,6 +168,12 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
       return signedIn(site, user.login, user.id);
     }
 
+    if (path === '/api/exam/count') return json(...await exam('count', env));
+    if (path === '/api/exam') {
+      const person = await signedInPerson(request, site);
+      return person ? json(...await exam('status', env, person)) : json(401, EXAM_SIGN_IN);
+    }
+
     return message('Page not found', 'The address may be old, or mistyped.', 404);
   }
 
@@ -174,8 +186,13 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     return new Response(null, { status: 303, headers });
   }
   if (path === '/api/ask') return ask(request, env, { fetchImpl, cache });
+  const step = /^\/api\/exam\/(start|finish|delete)$/.exec(path)?.[1];
+  if (step) {
+    const person = await signedInPerson(request, site);
+    return person ? json(...await exam(step, env, person, await readJson(request))) : json(401, EXAM_SIGN_IN);
+  }
   if (['/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop'].includes(path)) {
-    const session = env.DEV_LOGIN ? { login: env.DEV_LOGIN } : await auth.read(request, site);
+    const session = await signedInPerson(request, site);
     if (!session) return json(401, { error: 'Start free with GitHub to open a computer.', signIn: true });
     return practice(path, request, env, session.login, fetchImpl);
   }

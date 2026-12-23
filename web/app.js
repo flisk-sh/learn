@@ -33,7 +33,7 @@ void (async () => {
   // Sign-in returns to /labs. Go back to the page the learner left.
   document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname); });
   const back = store.get('learn:back', '');
-  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^\/(labs|courses)\/[a-z0-9/-]+$/.test(back)) location.replace(back); }
+  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^\/(labs|courses|exam)\/[a-z0-9/-]+$/.test(back)) location.replace(back); }
 
   // ---- progress: { lab id: [passed steps] } and [finished lessons]
   const done = () => store.get('learn:done', {});
@@ -182,6 +182,128 @@ void (async () => {
     });
   }
 
+  // ---- both exams
+  const button = (text, cls, act) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', act); return b; };
+  const clockTo = (end) => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  // One bar for each area, and the courses for those below 70%. areas: [{ id, title, got, of }]
+  const scoreCard = (areas) => {
+    const list = el('div', 'c'), weak = areas.filter((d) => d.got / d.of < 0.7);
+    for (const d of areas) {
+      const row = el('div', 'row'), bar = el('div', 'bar'), fill = el('i', weak.includes(d) ? 'lo' : ''); fill.style.width = `${(d.got / d.of) * 100}%`; bar.append(fill);
+      row.append(el('b', '', d.title), el('span', '', `${d.got} of ${d.of}`)); list.append(row, bar);
+    }
+    if (!weak.length) return [list];
+    const box = el('div', 'c'), ul = el('ul'); box.style.marginTop = '16px'; ul.style.marginTop = '8px';
+    for (const d of weak) { const li = el('li'); li.append(link(`/courses/${d.id}`, d.title)); ul.append(li); }
+    box.append(el('h3', '', 'Study these next'), ul);
+    return [list, box];
+  };
+
+  // ---- the real exam: the server picks the questions, keeps the time of the start, and grades. Answers wait in this browser until
+  // they are sent, so a closed page or a lost connection loses nothing.
+  const real = $('[data-foundations]');
+  if (real) {
+    const intro = [...real.childNodes], state = $('[data-exam-state]', real), KEY = 'learn:exam';
+    const AREAS = { run: 'Run an app locally', agents: 'Agents, computers and models', publish: 'Publish and get found', change: 'Change things safely', identity: 'Sign-in and connections' };
+    const day = (t) => new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
+    const moment = (t) => new Date(t).toLocaleString('en', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    let open = null, mine = null, tick, sending = false;
+    const load = async () => {
+      const res = await fetch('/api/exam').catch(() => null);
+      if (!res) return { error: 'No connection. Open this page again when you are online.' };
+      return res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Try again.' }));
+    };
+    const line = (text) => { const p = el('p', '', text); p.setAttribute('role', 'status'); return p; };
+    const home = (data, note) => {
+      clearInterval(tick);
+      const out = note ? [line(note)] : [];
+      if (data.signIn) { const a = link(real.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; out.push(a); }
+      else if (data.error && !data.attempts) out.push(line(data.error));
+      else if (data.nextAt) out.push(line(`You can start your next exam on ${moment(data.nextAt)}.`));
+      else out.push(button('Start the exam', 'p', start));
+      if (data.attempts?.length) {
+        const box = el('div', 'c'); box.style.marginTop = '24px'; box.append(el('h2', '', 'Your results'));
+        for (const a of [...data.attempts].reverse()) {
+          const row = el('div', 'row'); row.append(el('b', '', a.passed ? 'Passed' : 'Not passed'), el('span', '', `${a.right} of ${a.of} · ${day(a.started)}${a.validUntil ? ` · valid until ${day(a.validUntil)}` : ''}`)); box.append(row);
+        }
+        const del = button('Delete my results', 'sm', async () => {
+          if (!confirm('Delete all your exam results? This cannot be undone.')) return;
+          const r = await post('/api/exam/delete', {});
+          home(r, r.attempts ? 'Your results are deleted.' : '');
+        });
+        del.style.marginTop = '12px'; box.append(del); out.push(box);
+      }
+      state.replaceChildren(...out); real.replaceChildren(...intro);
+    };
+    const start = async (e) => {
+      e.target.disabled = true;
+      const r = await post('/api/exam/start', {});
+      if (r.open) take(r.open); else home(r, r.attempts ? r.error : '');
+    };
+    const keep = () => store.set(KEY, mine);
+    const left = () => open.questions.flatMap((q, i) => ((mine.pick[i] || []).length === q.answers ? [] : [i]));
+    const take = (exam) => {
+      open = exam;
+      const kept = store.get(KEY, null);
+      // Another browser, or cleared storage: the answers are not here. Never send empty ones by ourselves.
+      const here = kept?.started === open.started;
+      mine = here ? kept : { started: open.started, i: 0, pick: [] };
+      clearInterval(tick);
+      if (Date.now() >= open.endsAt) { if (here) void send(); else timeUp('The time is over, and your answers are not in this browser. Open this page in the browser where you started, and they are sent from there.', 'Finish without answers'); return; }
+      keep();
+      tick = setInterval(() => { if (Date.now() >= open.endsAt) void send(); else if ($('#clock')) $('#clock').textContent = clockTo(open.endsAt); }, 1000);
+      if (mine.i >= open.questions.length) overview(); else ask();
+    };
+    const top = (text) => { const row = el('div', 'row m'), c = el('b', '', clockTo(open.endsAt)); c.id = 'clock'; row.append(el('span', '', text), c); return row; };
+    const show = (title, ...rest) => { title.tabIndex = -1; title.style.outline = '0'; real.replaceChildren(...rest); scrollTo(0, 0); title.focus({ preventScroll: true }); };
+    const go = (i) => { mine.i = i; keep(); if (i >= open.questions.length) overview(); else ask(); };
+    const ask = () => {
+      const n = mine.i, q = open.questions[n], title = el('h2', '', q.q), group = el('div');
+      title.id = 'question'; title.style.cssText = 'font-size:24px;line-height:1.35;margin:16px 0';
+      group.setAttribute('role', q.answers > 1 ? 'group' : 'radiogroup'); group.setAttribute('aria-labelledby', 'question');
+      q.options.forEach((text, i) => {
+        const label = el('label', 'opt'), input = el('input');
+        input.type = q.answers > 1 ? 'checkbox' : 'radio'; input.name = 'o'; input.checked = (mine.pick[n] || []).includes(i);
+        input.addEventListener('change', () => { mine.pick[n] = $$('input', group).flatMap((x, k) => (x.checked ? [k] : [])); keep(); });
+        label.append(input, el('span', '', text)); group.append(label);
+      });
+      const prev = button('Back', '', () => go(n - 1)); prev.disabled = !n;
+      const nav = el('div', 'row'); nav.append(prev, button(n === open.questions.length - 1 ? 'Review and send' : 'Next', 'p', () => go(n + 1)));
+      const jump = el('p', 'm'); jump.style.marginTop = '24px'; jump.append(button('See all questions', 'sm', () => go(open.questions.length)));
+      show(title, top(`Question ${n + 1} of ${open.questions.length} · ${AREAS[q.domain]}`), title, group, nav, jump);
+    };
+    const overview = () => {
+      const missing = left(), title = el('h2', '', missing.length ? `${missing.length} of ${open.questions.length} questions are not finished` : 'You answered every question');
+      const list = el('div', 'numbers');
+      open.questions.forEach((_, i) => { const b = button(String(i + 1), missing.includes(i) ? 'sm' : 'sm p', () => go(i)); b.setAttribute('aria-label', `Question ${i + 1}, ${missing.includes(i) ? 'not finished' : 'answered'}`); list.append(b); });
+      const nav = el('div', 'row left'); nav.append(button('Send my answers', 'p', () => { if (!left().length || confirm('Some questions are not finished. Send anyway?')) void send(); }));
+      show(title, top('Review'), title, el('p', '', 'Open a question to change it. After you send, you cannot change an answer.'), list, nav);
+    };
+    const timeUp = (text, again) => {
+      clearInterval(tick);
+      const title = el('h2', '', 'Your answers are not sent yet'), nav = el('div', 'row left'); nav.append(button(again, 'p', () => { void send(); }));
+      show(title, title, line(text), nav);
+    };
+    const send = async () => {
+      if (sending) return;
+      sending = true; clearInterval(tick);
+      const r = await post('/api/exam/finish', { started: open.started, answers: open.questions.map((_, i) => mine.pick[i] || []) });
+      sending = false;
+      if (r.result) { store.set(KEY, null); return result(r); }
+      if (r.status === 410) { store.set(KEY, null); return home(r, r.error); }
+      return timeUp(`${r.error} Your answers are kept in this browser. Send them before ${moment(open.sendBy)}.`, 'Send again');
+    };
+    const result = (r) => {
+      const { result: a } = r, title = el('h1', '', a.passed ? 'You passed' : 'Not passed yet');
+      const head = el('p', '', `${a.right} of ${a.of} right. The pass mark is 28.${a.passed ? ` Your result is valid until ${day(a.validUntil)}. The exam is open book, and nobody watches it.` : ''}`);
+      const areas = Object.entries(a.areas).map(([id, [got, of]]) => ({ id, title: AREAS[id], got, of }));
+      const nav = el('div', 'row left'); nav.style.margin = '24px 0 40px'; nav.append(button('See all my results', '', () => { home(r); scrollTo(0, 0); }));
+      show(title, title, head, ...scoreCard(areas), nav);
+    };
+    const now = who ? await load() : { signIn: true };
+    if (now.open) take(now.open); else home(now);
+  }
+
   // ---- the practice exam
   const examBox = $('[data-exam]');
   const EXAM = examBox && await fetch('/exam.json').then((r) => r.json()).catch(() => null);
@@ -191,8 +313,7 @@ void (async () => {
     const right = (q) => q.pick.length === q.answers && q.pick.every((i) => q.o[i].ok);
     const area = (id) => EXAM.domains.find((d) => d.id === id);
     let S = null, tick;
-    const clock = () => { const s = Math.max(0, Math.round((S.end - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-    const button = (text, cls, act) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', act); return b; };
+    const clock = () => clockTo(S.end);
     const why = (q) => { const d = el('div', 'why'); d.append(el('b', '', right(q) ? 'Right. ' : 'Not quite. '), q.why, el('br'), link(q.source, 'Read the source')); return d; };
     const begin = (mode) => {
       const one = area(mode);
@@ -229,13 +350,7 @@ void (async () => {
       const areas = EXAM.domains.map((d) => { const qs = S.qs.filter((q) => q.domain === d.id); return { ...d, of: qs.length, got: qs.filter(right).length }; }).filter((d) => d.of);
       const title = el('h1', 'big', `${percent}%`); title.tabIndex = -1; title.style.outline = '0';
       const head = el('p', '', `${n} of ${S.qs.length} right. ${percent >= 70 ? 'That is above the 70% pass mark.' : 'The pass mark is 70%.'}`);
-      const list = el('div', 'c');
-      for (const d of areas) {
-        const row = el('div', 'row'), bar = el('div', 'bar'), fill = el('i', d.got / d.of < 0.7 ? 'lo' : ''); fill.style.width = `${(d.got / d.of) * 100}%`; bar.append(fill);
-        row.append(el('b', '', d.title), el('span', '', `${d.got} of ${d.of}`)); list.append(row, bar);
-      }
-      const weak = areas.filter((d) => d.got / d.of < 0.7), out = [title, head, list];
-      if (weak.length) { const box = el('div', 'c'); box.style.marginTop = '16px'; box.append(el('h3', '', 'Study these next')); const ul = el('ul'); ul.style.marginTop = '8px'; for (const d of weak) { const li = el('li'); li.append(link(`/courses/${d.id}`, d.title)); ul.append(li); } box.append(ul); out.push(box); }
+      const out = [title, head, ...scoreCard(areas)];
       const again = el('div', 'row left'); again.style.margin = '24px 0 40px'; again.append(button('Try again', 'p', () => location.reload())); out.push(again);
       const wrong = S.qs.filter((q) => !right(q));
       if (wrong.length) { out.push(el('h2', '', 'What you missed')); for (const q of wrong) { const c = el('div', 'c'); c.style.marginBottom = '16px'; c.append(el('h3', '', q.q), el('p', '', `Answer: ${q.o.filter((o) => o.ok).map((o) => o.t).join('; ')}`), why(q)); out.push(c); } }

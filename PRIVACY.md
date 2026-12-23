@@ -1,6 +1,6 @@
 # Privacy
 
-What learn.flisk.si keeps, where it keeps it, and who it talks to. You can read every course and take the practice exam without signing in.
+What learn.flisk.si keeps, where it keeps it, and who it talks to. You can read every course and take the practice exam without signing in. The Flisk Foundations exam needs a sign-in, and its results are kept.
 
 A person wrote this page. `test/privacy.test.js` fails when the code uses a cookie or a browser storage key that is not named here.
 
@@ -13,6 +13,7 @@ Your progress stays in this browser (`localStorage`). It is not sent to us, and 
 | `learn:done` | The lab steps you passed |
 | `learn:read` | The lessons you finished |
 | `learn:computer` | The id of the lab computer you have open |
+| `learn:exam` | Your answers while an exam is open; removed when they are sent |
 | `learn:back` | The page to return to after you sign in; removed when you are back |
 
 Practice exam answers are graded in the page. They are not saved or sent, and they are gone when you close or reload it.
@@ -29,9 +30,22 @@ If you come from an old practice.flisk.si link, your finished steps travel in th
 
 Signing out removes `__Host-flisk_learn` and `learn_name`. The Flisk bar at the top of the page sets its own cookies for all flisk.si sites: `flisk_theme`, `flisk_map`, `flisk_pins` and `flisk_recent` hold the look and the products you chose or opened there, for up to a year.
 
+## The Flisk Foundations exam
+
+When you take the exam, Learn keeps this on a server at Cloudflare, under your GitHub number:
+
+| What | How long |
+| --- | --- |
+| Your GitHub name, the date, the version of the questions and your score for each area | Until you delete it |
+| The questions of an exam that you have started, and their right answers | Until you send your answers, or until you delete your results |
+| Which questions you have had, so that the next exam has others | Until you delete your results |
+| The date of your last exam | Until you delete your results, but at least 3 days, because you can take one exam in 3 days |
+
+It does not keep your answers. Only you can see your results. **Delete my results** on the [exam page](https://learn.flisk.si/exam/foundations) deletes them at once. Learn also counts how many exams were finished and passed, without names.
+
 ## What goes to a server
 
-Learn has no database. These things leave your browser:
+These things leave your browser:
 
 - **Signing in.** login.flisk.si signs you in with GitHub and tells Learn your GitHub name and number. Learn does not talk to GitHub itself.
 - **Labs.** Commands and files you run, open or save in a lab go through Learn to fleet.flisk.si with your GitHub name, and on to your computer there. A provider key you paste goes to Fleet, which keeps it; Learn does not. See [Fleet's privacy page](https://fleet.flisk.si/privacy).

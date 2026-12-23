@@ -22,6 +22,8 @@ jobs:
         /courses/run 200 Course outline
         /labs/01-installed 200 Check step 1
         /exam 200 Start review
+        /exam/foundations 200 Before you start
+        /api/exam 401 Sign in with GitHub
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
