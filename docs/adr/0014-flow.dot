@@ -1,0 +1,15 @@
+digraph flow { graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.45, ranksep=0.9, fontname="Helvetica", fontsize=20, labelloc=t]; node [shape=box, style="rounded,filled", fillcolor="#f4f6f4", color="#9aa79f", fontname="Helvetica", fontsize=14, margin="0.18,0.12"]; edge [fontname="Helvetica", fontsize=12, color="#55625a"]; label="From a passed exam to a LinkedIn profile: badges.flisk.si reads a public list, Learn calls nobody";
+ P [label="A person\n(signed in with GitHub)", shape=ellipse, fillcolor="white"];
+ subgraph cluster_l { label="learn.flisk.si (Worker)"; fontsize=16; style="rounded,filled"; fillcolor="#e9f9ef"; color="#22c55e";
+  X [label=<<b>Exam record</b><br/>one Durable Object per person<br/>pass: badge code, valid 12 months>, fillcolor="white"];
+  I [label=<<b>Public list</b><br/>one Durable Object, name "public"<br/>only badges the person made public>, fillcolor="white"];
+  S [label=<<b>GET /api/badge/&lt;code&gt;</b><br/>valid, expired or withdrawn>, fillcolor="white"];
+  L [label=<<b>GET /api/badges/public.json</b>>, fillcolor="white"]; }
+ subgraph cluster_b { label="badges.flisk.si (static, rebuilt every 30 minutes)"; fontsize=16; style="rounded,filled"; fillcolor="#eef3fb"; color="#4a74c9";
+  B [label=<<b>/learn/&lt;code&gt;/</b><br/>public page + preview image>, fillcolor="white"]; }
+ V [label="A stranger\n(LinkedIn visitor)", shape=ellipse, fillcolor="white"];
+ LI [label="LinkedIn\nAdd to profile / post", fillcolor="white"];
+ P -> X [label="1 passes the exam"]; P -> I [label="2 presses\n\"Make public\"\n(or \"Make private\")"]; X -> I [style=dashed, label="same press"];
+ B -> L [label="3 every 30 min:\nread the list", dir=back, constraint=false]; I -> L [arrowhead=none]; L -> B [style=invis];
+ P -> LI [label="4 copy fields\nor open link"]; LI -> B [label="5 link to the page"];
+ V -> LI [label="sees entry"]; V -> B [label="6 opens the page"]; B -> S [label="7 browser asks:\nstill valid?", style=dashed]; S -> I [arrowhead=none, style=dashed]; }
