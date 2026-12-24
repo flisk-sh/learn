@@ -195,7 +195,7 @@ void (async () => {
       print(r.error ? `${r.error}\n` : `${r.output ? `${r.output}\n` : ''}${r.exitCode ? `(exit ${r.exitCode})\n` : ''}`);
       field.disabled = false; if (!lost(r)) field.focus({ preventScroll: true });
     };
-    $('[data-line]', panel).addEventListener('submit', (e) => { e.preventDefault(); const command = field.value.trim(); if (field.disabled) return; field.value = ''; run(command); });
+    $('[data-line]', panel).addEventListener('submit', async (e) => { e.preventDefault(); const command = field.value.trim(); if (field.disabled) return; field.value = ''; await run(command); });
     // A command in a lesson has a Run button next to Copy.
     for (const pre of $$('pre[data-run]')) {
       const b = el('button', 'copy run', 'Run'); b.type = 'button';
