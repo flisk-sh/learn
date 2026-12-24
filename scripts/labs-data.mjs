@@ -27,7 +27,7 @@ export function labsData() {
     const lab = yaml(`content/labs/${file}`);
     labs[lab.id] = {
       id: lab.id, title: lab.title, level: lab.level, minutes: lab.duration_min, goal: lab.goal, build: lab.build || '',
-      needs: lab.needs || [], ...(lab.continues && { continues: lab.continues }), ...(lab.after && { after: lab.after }), ...(lab.env && { env: lab.env }), docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
+      needs: lab.needs || [], ...(lab.continues && { continues: lab.continues }), ...(lab.after && { after: lab.after }), ...(lab.env && { env: lab.env }), ...(lab.steps.some((s) => s.product === 'Platform') && { platform: true }), docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
       steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [], ...(runsOn(lab, s) === 'own' && { runs_on: 'own' }), ...(s.check === 'hand' && { hand: true }), ...(productOf(lab, s) && { product: s.product }), ...(s.hint && { hint: s.hint }) })),
     };
   }
