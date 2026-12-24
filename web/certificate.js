@@ -44,8 +44,9 @@ const fontCss = async (text) => (await Promise.all(fontsFor(text).map(async (fil
 
 /** One SVG as a PNG of `width` x `height`. `ownFont` is false when the typeface did not load, and the computer's own was used. */
 export async function toPng(svg, width, height) {
-  const css = await fontCss(svg.replace(/<[^>]*>/g, '')).catch(() => '');
-  const whole = svg.replace('<svg ', `<svg width="${width}" height="${height}" `).replace('>', `><style>${css}</style>`);
+  const css = await fontCss(svg).catch(() => '');
+  const inside = svg.indexOf('>') + 1; // where the opening <svg ...> ends
+  const whole = `<svg width="${width}" height="${height}" ${svg.slice('<svg '.length, inside)}<style>${css}</style>${svg.slice(inside)}`;
   const src = URL.createObjectURL(new Blob([whole], { type: 'image/svg+xml' })), image = new Image(width, height), canvas = document.createElement('canvas');
   try {
     image.src = src; await image.decode();

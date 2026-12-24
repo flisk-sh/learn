@@ -8,7 +8,7 @@ const AGENT = 'FliskLearn/1.0 (+https://learn.flisk.si)';
 
 // The same name as Ship makes: slugFor() and HOST in flisk-sh/ship src/domain.js. Keep the two the same.
 export function shipHost(owner, repo) {
-  let s = `${repo}-${owner}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+  let s = `${repo}-${owner}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, ''); // after the first step no two hyphens stand together
   if (s.length < 3) s = `${s}-site`;
   return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(s) ? `${s}.app.flisk.si` : null;
 }

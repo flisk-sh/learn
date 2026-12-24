@@ -56,7 +56,7 @@ Read each question, answer it aloud, and only then read on.
 
 **Why 401 before you read the body?** A stranger should cost the server as little as possible. If it read the body first, anybody could keep it busy with large requests.
 
-**How do you compare the password?** With `timingSafeEqual` on two hashes of the same length. A normal comparison stops at the first difference, and the time can give a hint. If the password is not set, nobody gets in.
+**How do you compare the password?** With `timingSafeEqual`, after a look at the length. A normal comparison stops at the first difference, and the time can give a hint. If the password is not set, nobody gets in.
 
 **Is one password enough?** For one owner, yes. It is random, it travels over HTTPS, and it is not in the repository. For more people I would use a sign-in service, so that each person has an account and I store no passwords.
 

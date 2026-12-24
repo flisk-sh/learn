@@ -16,20 +16,19 @@ sources:
 The caller sends it in a header: `authorization: Bearer the-password`. Save this as `server/password.js`:
 
 ```js
-import { createHash, timingSafeEqual } from 'node:crypto';
-
-const hash = (text) => createHash('sha256').update(text).digest();
+import { timingSafeEqual } from 'node:crypto';
 
 // Lets a request go on only when it brings the header "authorization: Bearer <password>".
 export const needPassword = (password) => (req, res, next) => {
-  const sent = hash(req.get('authorization') ?? '');
-  if (password && timingSafeEqual(sent, hash(`Bearer ${password}`))) return next();
+  const sent = Buffer.from(req.get('authorization') ?? '');
+  const right = Buffer.from(`Bearer ${password}`);
+  if (password && sent.length === right.length && timingSafeEqual(sent, right)) return next();
   res.status(401).json({ error: 'The password is missing or wrong.' });
 };
 ```
 
 - **Why not `===`?** It stops at the first letter that differs, so a wrong password that starts right takes a tiny bit longer. Over many tries that can give letters away. `timingSafeEqual` always takes the same time.
-- **Why the hash?** `timingSafeEqual` needs two values of the same length. A SHA-256 hash always has 32 bytes.
+- **Why look at the length first?** `timingSafeEqual` needs two values of the same length and throws an error otherwise. Somebody could learn how long your password is, and that does not help with a long random one.
 - **Why `password &&`?** If you forget to set the password, nobody gets in. The other way round, everybody would. This is called *fail closed*.
 
 Now use it. In `server/app.js`, add this line below the other imports:
