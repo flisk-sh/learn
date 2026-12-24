@@ -87,20 +87,7 @@ pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
 
 .lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .lab>.do{padding:28px clamp(16px,3vw,40px) 64px}
-.lab>.box{background:var(--ink);color:#d5e0d9}
-.box .in{position:sticky;top:64px;padding:24px clamp(16px,2.5vw,32px);display:grid;gap:14px;max-height:calc(100vh - 64px);overflow:auto}
-.box h2{font-size:18px;margin:0;color:#fff;display:flex;gap:10px;align-items:center;justify-content:space-between}
-.box .st{font-size:14px;font-weight:500;color:#a9b8af}.box .st::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b7c72;margin-right:8px}
-.box[data-state=running] .st::before{background:var(--g)}
-.box p{margin:0}.box a:not(.b){color:#a7d8ff}
-.box button:not(.p),.box .b:not(.p){color:#fff;border-color:#6b7c72}
-.say[data-bad="1"]{color:#ffb4ad}
-.term{background:#000;min-height:180px;max-height:42vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
-.line{display:flex;gap:8px;align-items:center;background:#000;border:1px solid #33443a;border-radius:4px;padding:0 12px;font-family:ui-monospace,Menlo,monospace}
-.line input{flex:1;min-height:44px;border:0;background:none;color:#fff;font:14px ui-monospace,Menlo,monospace}
 .field{display:grid;gap:4px;font-size:14px}
-.field input,.field select,.ed textarea{font:15px ui-monospace,Menlo,monospace;min-height:44px;padding:8px 10px;border:1px solid #6b7c72;border-radius:4px;background:#000;color:#fff;width:100%}
-.ed{display:grid;gap:10px}.ed textarea{min-height:220px;resize:vertical}
 .stack{display:grid;gap:12px}
 .steps{list-style:none;padding:0;display:grid;gap:16px;margin:24px 0 0}
 .steps>li[data-done="1"]{border-color:var(--gd)}
@@ -184,12 +171,48 @@ footer{background:var(--ink);color:#d5e0d9;padding:28px 0;font-size:15px}footer 
 .pc-first-client{background:linear-gradient(150deg,#5a1a06,#c2560a)}
 .pc-owner{background:linear-gradient(150deg,#063c3a,#0b7a75)}
 
-/* The Fleet computer beside a lesson (docs/adr/0020): the same panel as in a lab, as a card next to the text. */
-.codebox .copy.run{right:78px;background:var(--g);color:var(--ink);font-weight:700}.codebox:has(.run) pre{padding-right:140px}
-.w.with-box{max-width:1440px;grid-template-columns:210px minmax(0,1fr) minmax(360px,460px);gap:32px}
-.with-box>.box{align-self:stretch;min-width:0;color:#d5e0d9}
-.with-box>.box .in{top:88px;max-height:calc(100vh - 110px);background:var(--ink);border-radius:8px;padding:20px}
-@media(max-width:1180px){.w.with-box{grid-template-columns:minmax(0,1fr) minmax(320px,400px)}.with-box>.toc{display:none}}
-@media(max-width:900px){.w.with-box{grid-template-columns:minmax(0,1fr)}.with-box>.toc{display:block}.with-box>.box .in{max-height:none}}
+/* The Fleet computer beside a lab or a lesson (docs/adr/0020): one window, with the prompt inside the screen and files as tabs. */
+.codebox .copy.run{right:68px;background:var(--g);color:var(--ink);font-weight:700}.codebox:has(.run) pre{padding-right:132px}
+.box{--win:#0a1b11;--edge:#24392d;--dim:#a9b8af;color:#e4ede7}
+.lab>.box{padding:28px clamp(16px,2.5vw,32px) 28px 0}
+.win{position:sticky;top:88px;display:flex;flex-direction:column;max-height:calc(100vh - 112px);background:var(--win);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px #04120a33,0 16px 40px -12px #04120a59}
+.box[data-state=running] .win{height:min(620px,calc(100vh - 112px))}
+.box p{margin:0}.box a:not(.b){color:#a7d8ff}
+.bar-top{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 8px 0 18px;border-bottom:1px solid var(--edge)}
+.bar-top h2{font-size:16px;font-weight:700;letter-spacing:0;margin:0}
+.st{font-size:14px;color:var(--dim);margin-right:auto}.st::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7c72;margin-right:7px}
+.box[data-state=running] .st::before{background:var(--g)}
+.box .quiet{min-height:44px;padding:0 12px;border:0;border-radius:6px;color:var(--dim);font-size:14px;font-weight:500}.box .quiet:hover{background:#ffffff14;color:#fff}
+.hello{display:grid;gap:14px;padding:24px 22px 26px;overflow:auto}.hello>p{color:var(--dim)}
+.hello .lead{font-size:22px;line-height:1.25;color:#fff}
+.ps,.line,.term,.ed textarea,.field input{font:14px/1.6 ui-monospace,Menlo,monospace}
+.ps i,.line i,.term .at{color:#7fb8a0;font-style:normal}.ps b,.line b{color:var(--g)}
+.caret{display:inline-block;width:8px;height:16px;vertical-align:-3px;background:var(--g);animation:caret 1.2s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.field input,.field select{min-height:46px;padding:8px 12px;border:1px solid #6b7c72;border-radius:6px;background:#04120a;color:#fff;width:100%}.field select{font:15px 'Flisk Sans',system-ui,sans-serif}
+.shell{display:flex;flex-direction:column;flex:1;min-height:0}
+.shell .tabs{display:flex;flex-wrap:nowrap;gap:0;margin:0;overflow-x:auto;padding:0 10px;border-bottom:1px solid var(--edge);flex:none}
+.box .tab{min-height:44px;padding:0 12px;border:0;border-radius:0;color:var(--dim);font-size:14px;font-weight:500;white-space:nowrap}.box .tab:hover{color:#fff}
+.box .tab[aria-pressed=true]{color:#fff;box-shadow:inset 0 -2px var(--g)}
+.hello .tab{border:1px solid var(--edge);border-radius:6px;color:#e4ede7}
+.box .tab:focus-visible,.box .quiet:focus-visible{outline-color:#a7d8ff;outline-offset:-3px}
+.screen{flex:1;min-height:0;overflow:auto;padding:14px 18px;cursor:text}.screen:focus-within{box-shadow:inset 3px 0 var(--g)}
+.term{background:none;padding:0;margin:0;border-radius:0;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;color:#d5e0d9}
+.term .cmd{color:#fff;font-weight:700}.term .bad{color:#ffb4ad;font-weight:400}
+.line{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}.line label{overflow-wrap:anywhere}
+.line input{flex:1 1 150px;min-height:32px;border:0;padding:0;background:none;color:#fff;font:inherit;caret-color:var(--g);outline:0}.line input::placeholder{color:#8fa197}
+.box[data-busy="1"] .line input{visibility:hidden}.box[data-busy="1"] .line{animation:busy 1.2s ease-in-out infinite}
+@keyframes busy{50%{opacity:.35}}
+.ed{display:flex;flex-direction:column;flex:1;min-height:0}
+.ed textarea{flex:1;min-height:120px;resize:none;border:0;padding:14px 18px;background:#04120a;color:#fff;tab-size:2}.ed textarea:focus-visible{outline:0;box-shadow:inset 3px 0 var(--g)}
+.ed .row{flex-wrap:wrap;padding:8px 10px 8px 18px;border-top:1px solid var(--edge);font-size:14px;color:var(--dim)}.ed .row .row{padding:0;border:0}
+.box .say{padding:10px 18px;border-top:1px solid var(--edge);font-size:14px;color:#ffe9a8}.say:empty{display:none}.box .say[data-bad="1"]{color:#ffb4ad}
+.about{border-top:1px solid var(--edge);font-size:14px;color:var(--dim);flex:none}.about summary{padding:11px 18px;cursor:pointer}.about summary:hover{color:#fff}.about p{padding:0 18px 14px}.about code{background:#1c2b22}
+.prose .path{padding-left:0}
+.w.with-box{max-width:1440px;grid-template-columns:210px minmax(0,1fr) minmax(380px,500px);gap:36px}
+.with-box>.box{align-self:stretch}
+body:has(.with-box) .nav .w{max-width:1440px}
+@media(max-width:1180px){.w.with-box{grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:28px}.with-box>.toc{display:none}}
 /* On a phone the computer comes before the steps: below them, nobody finds it. */
-@media(max-width:900px){.lab>.box,.with-box>.box{order:-1}.with-box>.toc{order:-2}}
+@media(max-width:900px){.w.with-box{grid-template-columns:minmax(0,1fr)}.with-box>.toc{display:block;order:-2}.lab>.box,.with-box>.box{order:-1}.lab>.box{padding:16px 16px 0}.win{position:static}.box[data-state=running] .win{height:min(440px,70vh)}.hello .ps,.box[data-state=off] .about{display:none}.hello{padding:20px 18px;gap:12px}.hello .lead{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.caret,.box[data-busy="1"] .line{animation:none}}

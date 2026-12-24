@@ -381,3 +381,30 @@ test('on a phone, the computer is on the first screen of a lesson and a lab', as
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
 });
+
+test('text that is not saved survives a look at the terminal, and Run goes back to it', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
+  await page.route('**/api/*', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ json: path === '/api/computer' ? { id: 'new-1', provider: 'e2b' } : path === '/api/file' ? { content: 'old', ok: true, folder: '/home/u' } : { exitCode: 0, output: 'Total: 10', folder: '~/lessons/first-code/my-first-tool' } });
+  });
+  await page.goto('/courses/first-code/your-first-program');
+  const panel = page.locator('[data-computer]'), text = page.getByLabel('File contents');
+  await panel.getByRole('button', { name: 'Edit price.js' }).click();
+  await text.fill('new');
+  await expect(panel.getByText('price.js (not saved)')).toBeVisible();
+  await panel.getByRole('button', { name: 'Terminal' }).click();
+  await expect(text).toBeHidden();
+  await panel.getByRole('button', { name: 'Edit price.js' }).click();
+  await expect(text).toHaveValue('new');
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(panel.locator('[data-term]')).toContainText('Total: 10');
+  await expect(panel.locator('[data-folder]')).toHaveText('~/lessons/first-code/my-first-tool');
+  await panel.locator('[name="command"]').press('ArrowUp');
+  await expect(panel.locator('[name="command"]')).toHaveValue('node price.js 4 2.5');
+  // The next page does not guess the folder: cd is kept on the computer, so only a command can tell.
+  await page.goto('/courses/first-code/the-terminal');
+  await expect(panel.locator('[data-folder]')).toBeEmpty();
+  await page.getByRole('button', { name: 'Run', exact: true }).first().click();
+  await expect(panel.locator('[data-folder]')).toHaveText('~/lessons/first-code/my-first-tool');
+});

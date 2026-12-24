@@ -3,7 +3,7 @@
 import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
 import { badgeStatus, exam, publicBadges } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
-import { courseId, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, safeFolder, stepOf } from './labs.js';
+import { courseId, endedIn, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, safeFolder, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { nameCookie } from './name-cookie.js';
@@ -151,7 +151,9 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
     const command = String(body.command || '').trim();
     if (!command || command.length > 2000) return json(400, { error: 'Type a command.' });
     const r = await fleet.run(id, course ? inLessonDir(course, command) : inLabDir(lab, command));
-    return r.error ? failed(r) : json(200, { exitCode: Number(r.data.exitCode), output: outputOf(r.data) });
+    if (r.error) return failed(r);
+    const { stdout, folder } = course ? endedIn(r.data.stdout) : r.data;
+    return json(200, { exitCode: Number(r.data.exitCode), output: outputOf({ ...r.data, stdout }), ...(course && folder && { folder }) });
   }
 
   if (path === '/api/file') {

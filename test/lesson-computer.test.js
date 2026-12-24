@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
 import { handle } from '../src/index.js';
-import { courseId, inLessonDir, lessonFolder, safeFile } from '../src/labs.js';
+import { courseId, endedIn, inLessonDir, lessonFolder, safeFile } from '../src/labs.js';
 import { canRun, lessonComputer, needsOwn } from '../src/lesson-computer.js';
 import { isSelfStep } from '../src/lab-steps.js';
 
@@ -54,7 +54,7 @@ describe('a lesson\'s commands, in a real shell', () => {
   const machine = () => {
     const home = mkdtempSync(join(tmpdir(), 'lesson-')); homes.push(home);
     // Fleet runs a command with `sh -c`, from the home folder.
-    return { home, sh: (command) => { const r = Bun.spawnSync(['sh', '-c', command], { cwd: home, env: { ...process.env, HOME: home } }); return { code: r.exitCode, out: r.stdout.toString().trim() }; } };
+    return { home, sh: (command) => { const r = Bun.spawnSync(['sh', '-c', command], { cwd: home, env: { ...process.env, HOME: home } }); const { stdout, folder } = endedIn(r.stdout.toString()); return { code: r.exitCode, out: stdout.trim(), folder }; } };
   };
   afterAll(() => { for (const h of homes) rmSync(h, { recursive: true, force: true }); });
 
@@ -68,6 +68,13 @@ describe('a lesson\'s commands, in a real shell', () => {
     expect(sh(inLessonDir('first-code', 'pwd')).out).toBe(`${home}/lessons/first-code`);
     expect(sh(inLessonDir('first-code', 'cd nowhere')).code).not.toBe(0);
     expect(sh(inLessonDir('first-code', 'false')).code).toBe(1);
+  });
+  test('the prompt is told where a command ended, and the output does not show it', () => {
+    const { sh } = machine();
+    expect(sh(inLessonDir('first-code', 'mkdir a && cd a && echo hi'))).toEqual({ code: 0, out: 'hi', folder: '~/lessons/first-code/a' });
+    expect(sh(inLessonDir('first-code', 'cd /; false'))).toEqual({ code: 1, out: '', folder: '/' });
+    expect(endedIn('cut off after 60 seconds')).toEqual({ stdout: 'cut off after 60 seconds' });
+    expect(endedIn(undefined)).toEqual({ stdout: '' });
   });
   test('a folder that was deleted does not lock the learner out, and two courses do not share one', () => {
     const { home, sh } = machine();
