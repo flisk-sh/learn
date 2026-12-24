@@ -298,6 +298,33 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   await patient(page.getByText('Your results are deleted.')).toBeVisible();
 });
 
+// docs/adr/0022: the end of a course with a certificate. The local run has a pretend app: "broken" in the name does not pass.
+test('the certificate: the code for Ship, a check that says what to fix, a pass, and the way to LinkedIn', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'a certificate on the live site belongs to a person');
+  test.setTimeout(90_000);
+  await page.route('https://badges.flisk.si/**', (r) => r.fulfill(pageAnswer(404)));
+  await page.goto('http://localhost:8899/courses/node-react#certificate');
+  const panel = page.locator('#certificate'), repo = panel.getByLabel('Your repository on GitHub'), check = panel.getByRole('button', { name: 'Check my app' });
+  await expect(panel.getByRole('textbox', { name: 'LEARN_CODE' })).toHaveValue(/^[0-9A-HJKMNP-TV-Z]{20}$/);
+  await expect(repo).toHaveValue('job-tracker');
+  await repo.fill('broken');
+  await check.click();
+  await expect(panel.getByText('3 of 6 done.')).toBeVisible();
+  await expect(panel.locator('[data-state="bad"]')).toHaveCount(3);
+  await repo.fill('job-tracker');
+  await check.click();
+  await expect(panel.getByRole('heading', { name: 'Your app passed every check' })).toBeVisible();
+  await expect(panel.locator('[data-state="ok"]')).toHaveCount(6);
+  await expect(panel.getByRole('button', { name: 'Download the picture' })).toBeVisible();
+  await expect(panel.getByText('Private. Only you can see it here.')).toBeVisible();
+  await panel.getByRole('button', { name: 'Make public' }).click();
+  const add = new URL(await panel.getByRole('link', { name: 'Add to LinkedIn profile' }).getAttribute('href'));
+  expect(add.searchParams.get('name')).toBe('Node.js and React on Flisk');
+  expect(add.searchParams.get('certUrl')).toMatch(/^https:\/\/badges\.flisk\.si\/learn\/[0-9A-HJKMNP-TV-Z]{12}\/$/);
+  const { certificates } = await (await page.request.get('http://localhost:8899/api/badges/public.json')).json();
+  expect(certificates).toMatchObject([{ badge: 'node-react', login: 'dev-learner', repo: 'job-tracker', host: 'job-tracker-dev-learner.app.flisk.si' }]);
+});
+
 // docs/adr/0010: a step on your own computer is marked by the learner, kept apart from a checked step, and old progress stays valid.
 test('a step for your own computer is marked by the learner and shown as not checked', async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('learn:done')) localStorage.setItem('learn:done', JSON.stringify({ '20-embeddings': ['embed', 'search'] })); });

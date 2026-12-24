@@ -13,9 +13,9 @@ sources:
 
 ## Add the site
 
-1. Open [analytics.flisk.si/new](https://analytics.flisk.si/new) and sign in with GitHub.
-2. Type your address without `https://`, such as `job-tracker-your-name.app.flisk.si`, and add it. Analytics accepts an address on `app.flisk.si` only when it ends in your own GitHub name.
-3. The next page shows one line to install. Choose **HTML** and copy it.
+1. Open your project in [Flisk Platform](https://platform.flisk.si). The step **Count your visits** is next. Press **Connect**. Analytics opens. Sign in with GitHub.
+2. Your address is in the form already. Read it, and press **Add website**. If you open [analytics.flisk.si/new](https://analytics.flisk.si/new) yourself, type the address without `https://`. Analytics accepts an address on `app.flisk.si` only when it ends in your own GitHub name.
+3. The next page shows one line to install. Choose **HTML** and copy it. **React (Vite)** has the same line, and an example of an event.
 
 The line looks like this. `data-domain` says which site the visit belongs to, so it must be your own address:
 

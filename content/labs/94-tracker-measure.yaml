@@ -19,7 +19,7 @@ steps:
   - id: site
     task: "Add your site in Flisk Analytics"
     product: "Flisk Analytics"
-    explain: "Sign in with GitHub and type your address without https://. Then choose HTML and copy the line."
+    explain: "In your project in Flisk Platform, press Connect: Analytics opens with your address in the form. Or open it here and type the address without https://. Press Add website, then choose HTML and copy the line."
     cmd: "echo Open https://analytics.flisk.si/new in your browser"
     expect: "A page that shows your line and waits for the first visit."
     check: hand
