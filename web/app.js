@@ -33,9 +33,9 @@ void (async () => {
     const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.append(a);
   }
   // Sign-in returns to /labs. Go back to the page the learner left.
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname); });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#certificate' : '')); });
   const back = store.get('learn:back', '');
-  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^\/(labs|courses|exam)\/[a-z0-9/-]+$/.test(back)) location.replace(back); }
+  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^\/(labs|courses|exam)\/[a-z0-9/-]+(#certificate)?$/.test(back)) location.replace(back); }
 
   // ---- progress: { lab id: [passed steps] } and [finished lessons]
   // learn:done holds the steps that a command checked. learn:self holds the steps that the learner says they did on their own
@@ -328,6 +328,145 @@ void (async () => {
     return [list, box];
   };
 
+  // ---- the badge panel (ADR 14, part 5; ADR 22). `a` is one passed exam, or one certificate for a project (then it has a `kind`). The
+  // panel keeps its own state in `a.badge` and in `latest`, so "See all my results" never shows an older state than the one the person
+  // just made.
+  const latest = {};
+  const utcDay = (t) => new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const utcMonth = (t) => new Date(t).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const BADGES = 'https://badges.flisk.si';
+  const outside = (href, text) => { const a = link(href, text); a.rel = 'noopener noreferrer'; a.target = '_blank'; a.append(el('span', 'vh', ' (opens in a new tab)')); return a; };
+  const copyButton = (what, box, say) => button('Copy', 'sm', async () => {
+    try { await navigator.clipboard.writeText(box.value); say(`${what} copied.`); } catch { say(`Your browser did not allow copying. Select the ${what.toLowerCase()} in the box and copy it by hand.`); }
+  });
+  const copyRow = (label, value, say, { rows = 0, edit = false } = {}) => {
+    const row = el('div', 'bf'), id = `bf-${Math.random().toString(36).slice(2, 8)}`, name = el('label', '', label), box = el(rows ? 'textarea' : 'input');
+    name.htmlFor = id; box.id = id; box.readOnly = !edit; box.value = value; if (rows) box.rows = rows;
+    if (!edit) box.addEventListener('focus', () => box.select());
+    const b = copyButton(label, box, say); b.setAttribute('aria-label', `Copy ${label.toLowerCase()}`);
+    row.append(name, box, b);
+    return row;
+  };
+  // A browser can read badges.flisk.si's answer: GitHub Pages sends `access-control-allow-origin: *`, also on a 404 (checked
+  // 2026-12-23). So one HEAD request tells 200 (live) from 404 (not built yet). It goes to GitHub, not to this Worker, and runs
+  // when the panel shows and when the person presses Check now: never on a timer.
+  const isLive = async (code) => {
+    const safe = /^[0-9A-HJKMNP-TV-Z]{12}$/.exec(code)?.[0];
+    if (!safe) return 'unsure';
+    try { const r = await fetch(`${BADGES}/learn/${encodeURIComponent(safe)}/`, { method: 'HEAD', cache: 'no-store', credentials: 'omit' }); return r.status === 200 ? 'live' : r.status === 404 ? 'waiting' : 'unsure'; } catch { return 'unsure'; }
+  };
+  // What the panel says about each kind.
+  const PROJECTS = { 'node-react': 'Node.js and React on Flisk' };
+  const COURSE = 'https://learn.flisk.si/courses/';
+  const aboutExam = (a) => ({
+    word: 'badge', name: 'Flisk Foundations',
+    shows: () => ['your GitHub name and number', 'the badge name, Flisk Foundations', `the date you passed, ${utcDay(a.started)}`, `the date it is valid until, ${utcDay(a.validUntil)}`, 'the badge code, a random 12-character code', 'the words "open book, not supervised"'],
+    never: 'Never your score, your answers or the questions.',
+    posts: (url) => [['Suggested post', `I passed the Flisk Foundations exam. It is open book, not supervised. My badge: ${url}`, { rows: 4 }]],
+  });
+  const aboutProject = (a) => {
+    const code = `https://github.com/${who || a.login}/${a.repo}`;
+    return {
+      word: 'certificate', name: PROJECTS[a.kind],
+      shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', `the certificate name, ${PROJECTS[a.kind]}`, `the date your app passed, ${utcDay(a.started)}`, `your repository, ${a.repo}, and the address of your app, ${a.host}`, 'the certificate code, a random 12-character code', 'what we checked, and the words "not supervised"'],
+      never: 'Never your password, your keys or the other settings of your app.',
+      posts: (url) => [
+        ['Post in English', `I built and deployed a job application tracker with Node.js and React. It has an API that takes changes only with a password, a React page, and analytics that I set up myself.\n\nThe code: ${code}\n\nI made it in a free course by Flisk, an open-source project: ${COURSE}${a.kind}\nMy certificate (Flisk Learn checked the live app; it is not a supervised exam): ${url}`, { rows: 10, edit: true }],
+        ['Post in Ukrainian', `Мій новий проєкт: трекер відгуків на вакансії на Node.js і React. У ньому є API, який приймає зміни лише з паролем, сторінка на React і аналітика відвідувань, налаштована власноруч. Застосунок працює в інтернеті.\n\nКод: ${code}\n\nПроєкт зроблено в безкоштовному курсі Flisk, це проєкт з відкритим кодом: ${COURSE}${a.kind}\nСертифікат (Flisk Learn перевірив живий застосунок; це не іспит під наглядом): ${url}`, { rows: 10, edit: true }],
+      ],
+    };
+  };
+  // The certificate itself: the sheet, the name on it, the print and the pictures are in web/certificate.js.
+  const certificateBox = (a, url, shown) => {
+    const parts = { preview: el('div'), form: el('div'), files: el('div'), note() {} };
+    parts.preview.append(el('p', 'm', 'Drawing your certificate…'));
+    import('/certificate.js').then((m) => {
+      const made = m.certificateParts(a, { login: who || a.login, title: PROJECTS[a.kind], date: utcDay(a.started), url }, {
+        save: (name) => post('/api/certificate/name', { course: a.kind, name }),
+        saved: () => { shown(true); return a.badge.public ? 'Saved. Your public page shows it when it is built again, in a few hours.' : 'Saved.'; },
+        tools: { el, button },
+      });
+      for (const k of ['preview', 'form', 'files']) parts[k].replaceChildren(made[k]);
+      parts.note = made.note; shown();
+    }).catch(() => { parts.preview.replaceChildren(el('p', '', 'The certificate did not load. Open this page again to try once more.')); });
+    return parts;
+  };
+  const badgePanel = (a) => {
+    const about = a.kind ? aboutProject(a) : aboutExam(a);
+    const box = el('div', 'bpanel'), status = el('p', 'm'), asOf = () => Date.now();
+    box.setAttribute('aria-live', 'off');
+    status.setAttribute('role', 'status');
+    a.badge = latest[a.started] || a.badge || { code: null, public: false };
+    const say = (t) => { status.textContent = t; };
+    const alertLine = (t) => { const p = el('p', 'bad', t); p.setAttribute('role', 'alert'); return p; };
+    const expired = () => Boolean(a.validUntil) && asOf() >= a.validUntil;
+    let live = 'checking', focusTo = '', posts = null; // made once, so a post the person has edited stays
+    const pic = a.kind ? certificateBox(a, `${BADGES}/learn/${a.badge.code}/`, (keepFocus) => draw(keepFocus ?? true)) : null;
+    const toggle = async (e, makePublic) => {
+      const b = e.currentTarget; b.disabled = true; say(`Making your ${about.word} ${makePublic ? 'public' : 'private'}…`);
+      const r = await post(makePublic ? '/api/exam/publish' : '/api/exam/unpublish', { started: a.started });
+      if (r.error || (r.public !== makePublic)) { b.disabled = false; say(''); box.querySelector('[data-berror]')?.remove(); const m = alertLine(r.error || 'That did not work. Try again.'); m.dataset.berror = ''; b.after(m); return; }
+      a.badge = latest[a.started] = { code: r.code || a.badge.code, public: makePublic };
+      live = 'checking'; focusTo = makePublic ? 'private' : 'public'; draw();
+      if (makePublic) void check();
+      else say(`Your ${about.word} is private. Its page says "withdrawn" when someone opens it. The old copy can stay for a few hours, sometimes longer.`);
+    };
+    const check = async () => {
+      live = 'checking'; say('Checking whether your page is live…');
+      live = await isLive(a.badge.code); draw(true);
+      say(live === 'live' ? 'Your page is live.' : live === 'waiting' ? 'Your page is not there yet. It is built a few times a day.' : 'This browser could not check. Open the link to see.');
+    };
+    const draw = (keepFocus) => {
+      const had = box.contains(document.activeElement) && document.activeElement.id;
+      const code = a.badge.code, url = `${BADGES}/learn/${code}/`, kids = [el('h3', '', `Your ${about.word}: ${about.name}`), ...(pic ? [pic.preview, pic.form] : [])];
+      pic?.note(!a.badge.public ? 'The QR code and the web address on it do not work yet. They work after you press Make public and your page is built, which takes a few hours. So press Make public first if other people will check it.'
+        : live === 'live' ? 'The QR code and the web address on it open your public page.' : 'The QR code and the web address on it work when your page is live. That takes a few hours. You can print it and download it now.');
+      if (expired()) {
+        kids.push(el('p', '', `This badge expired on ${utcDay(a.validUntil)}. An expired badge cannot be made public.`));
+        if (a.badge.public) { kids.push(el('p', '', 'It is still public, and its page says "expired". You can take it down.'), button('Make private', 'sm', (e) => { void toggle(e, false); })); }
+      } else if (!a.badge.public) {
+        kids.push(el('p', '', a.kind ? 'Private. Only you can see it here.' : 'Private. Only you can see this result.'));
+        const list = el('ul'); list.append(...about.shows().map((t) => el('li', '', t)));
+        const head = el('p', '', 'If you press Make public, anyone with the link can see:'); head.style.marginBottom = '0';
+        kids.push(head, list, el('p', 'm', `${about.never} You can make it private again at any time.`));
+        const b = button('Make public', 'p', (e) => { void toggle(e, true); }); b.id = `pub-${a.started}`; kids.push(b, ...(pic ? [pic.files] : []));
+      } else {
+        kids.push(el('p', '', `Public. Anyone with this address can see the ${about.word} page:`));
+        const p = el('p'); p.style.overflowWrap = 'anywhere'; p.append(outside(url, url)); kids.push(p);
+        const off = button('Make private', '', (e) => { void toggle(e, false); }); off.id = `priv-${a.started}`; kids.push(off);
+        const wait = el('div');
+        if (live === 'live') wait.append(el('p', '', 'Your page is live.'));
+        else if (live === 'checking') wait.append(el('p', 'm', 'Checking whether your page is live…'));
+        else {
+          wait.append(el('p', '', live === 'waiting' ? 'Your page is being published. This takes a few hours, sometimes longer.' : 'Your page may still be being published. This takes a few hours, sometimes longer.'));
+          const row = el('div', 'row left'); row.append(outside(url, 'Try your page'), (() => { const c = button('Check now', 'sm', () => { void check(); }); c.id = `chk-${a.started}`; return c; })());
+          wait.append(row, el('p', 'm', `You can close this page and come back later: your link stays the same. Check now asks GitHub, where the page is hosted, and not Flisk. GitHub can answer from a cache, so a "not yet" can be a few minutes old. This page checks when you open it and when you make the ${about.word} public. After that, press Check now.`));
+        }
+        kids.push(wait, ...(pic ? [pic.files] : []));
+        const share = el('div', 'bshare'), on = new Date(a.started), end = a.validUntil && new Date(a.validUntil);
+        const add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(about.name)}&organizationName=Flisk&issueYear=${on.getUTCFullYear()}&issueMonth=${on.getUTCMonth() + 1}${end ? `&expirationYear=${end.getUTCFullYear()}&expirationMonth=${end.getUTCMonth() + 1}` : ''}&certUrl=${encodeURIComponent(url)}&certId=${code}`;
+        const addLink = outside(add, 'Add to LinkedIn profile'); addLink.className = 'b p'; addLink.id = `add-${a.started}`;
+        share.append(el('h4', '', 'Add it to your LinkedIn profile'), addLink,
+          el('p', 'm', `LinkedIn may open an empty form and ignore what we send. If it does, copy each field below into the form. Dates are in UTC, as on the public page, and LinkedIn asks for month and year.${end ? '' : ' This certificate has no expiration date, so leave that field empty.'}`));
+        for (const [l, v] of [['Name', about.name], ['Issuing organization', 'Flisk'], ['Issue date', utcMonth(a.started)], ...(end ? [['Expiration date', utcMonth(a.validUntil)]] : []), ['Credential ID', code], ['Credential URL', url]]) share.append(copyRow(l, v, say));
+        const postLink = outside(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, 'Post on LinkedIn'); postLink.className = 'b';
+        share.append(el('h4', '', 'Post about it on LinkedIn'), postLink,
+          el('p', 'm', pic ? `${live === 'live' ? 'The button shows a preview without your name.' : 'The button needs your page to be live.'} To show your own certificate${live === 'live' ? '' : ' now'}, start a post on LinkedIn, add the picture above and paste one of these texts, in your own words.${live === 'live' ? '' : ' The link in it opens when your page is live.'}`
+            : live === 'live' ? 'LinkedIn takes only the address from the link. Copy this text to write your post:' : 'Wait until your page is live before you post, or LinkedIn shows no preview. LinkedIn takes only the address from the link. Copy this text to write your post:'),
+          ...(posts ??= about.posts(url).map(([l, v, how]) => copyRow(l, v, say, how))));
+        kids.push(share);
+      }
+      kids.push(status);
+      box.replaceChildren(...kids);
+      const target = keepFocus && had ? (document.getElementById(had) ? had : `priv-${a.started}`) : focusTo === 'private' ? `priv-${a.started}` : focusTo === 'public' ? `pub-${a.started}` : '';
+      if (target) document.getElementById(target)?.focus(); else if (focusTo === 'public') box.querySelector('button')?.focus();
+      focusTo = '';
+    };
+    draw();
+    if (a.badge.public && !expired()) void check();
+    return box;
+  };
+
   // ---- the real exam: the server picks the questions, keeps the time of the start, and grades. Answers wait in this browser until
   // they are sent, so a closed page or a lost connection loses nothing.
   const real = $('[data-foundations]');
@@ -343,102 +482,6 @@ void (async () => {
       return res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Try again.' }));
     };
     const line = (text) => { const p = el('p', '', text); p.setAttribute('role', 'status'); return p; };
-    // ---- the badge panel (ADR 14, part 5). `a` is one passed result; the panel keeps its own state in `a.badge` and in `latest`,
-    // so "See all my results" never shows an older state than the one the person just made.
-    const latest = {};
-    const utcDay = (t) => new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-    const utcMonth = (t) => new Date(t).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    const BADGES = 'https://badges.flisk.si';
-    const outside = (href, text) => { const a = link(href, text); a.rel = 'noopener noreferrer'; a.target = '_blank'; a.append(el('span', 'vh', ' (opens in a new tab)')); return a; };
-    const copyButton = (what, value, say) => button('Copy', 'sm', async () => {
-      try { await navigator.clipboard.writeText(value); say(`${what} copied.`); } catch { say(`Your browser did not allow copying. Select the ${what.toLowerCase()} in the box and copy it by hand.`); }
-    });
-    const copyRow = (label, value, say, multi) => {
-      const row = el('div', 'bf'), id = `bf-${Math.random().toString(36).slice(2, 8)}`, name = el('label', '', label), box = el(multi ? 'textarea' : 'input');
-      name.htmlFor = id; box.id = id; box.readOnly = true; box.value = value; if (multi) box.rows = 4;
-      box.addEventListener('focus', () => box.select());
-      const b = copyButton(label, value, say); b.setAttribute('aria-label', `Copy ${label.toLowerCase()}`);
-      row.append(name, box, b);
-      return row;
-    };
-    // A browser can read badges.flisk.si's answer: GitHub Pages sends `access-control-allow-origin: *`, also on a 404 (checked
-    // 2026-12-23). So one HEAD request tells 200 (live) from 404 (not built yet). It goes to GitHub, not to this Worker, and runs
-    // when the panel shows and when the person presses Check now: never on a timer.
-    const isLive = async (code) => {
-      const safe = /^[0-9A-HJKMNP-TV-Z]{12}$/.exec(code)?.[0];
-      if (!safe) return 'unsure';
-      try { const r = await fetch(`${BADGES}/learn/${encodeURIComponent(safe)}/`, { method: 'HEAD', cache: 'no-store', credentials: 'omit' }); return r.status === 200 ? 'live' : r.status === 404 ? 'waiting' : 'unsure'; } catch { return 'unsure'; }
-    };
-    const badgePanel = (a) => {
-      const box = el('div', 'bpanel'), status = el('p', 'm'), asOf = () => Date.now();
-      box.setAttribute('aria-live', 'off');
-      status.setAttribute('role', 'status');
-      Object.assign(a, { badge: latest[a.started] || a.badge || { code: null, public: false } });
-      const say = (t) => { status.textContent = t; };
-      const alertLine = (t) => { const p = el('p', 'bad', t); p.setAttribute('role', 'alert'); return p; };
-      const expired = () => asOf() >= a.validUntil;
-      let live = 'checking', focusTo = '';
-      const toggle = async (e, makePublic) => {
-        const b = e.currentTarget; b.disabled = true; say(makePublic ? 'Making your badge public…' : 'Making your badge private…');
-        const r = await post(makePublic ? '/api/exam/publish' : '/api/exam/unpublish', { started: a.started });
-        if (r.error || (r.public !== makePublic)) { b.disabled = false; say(''); box.querySelector('[data-berror]')?.remove(); const m = alertLine(r.error || 'That did not work. Try again.'); m.dataset.berror = ''; b.after(m); return; }
-        a.badge = latest[a.started] = { code: r.code || a.badge.code, public: makePublic };
-        live = 'checking'; focusTo = makePublic ? 'private' : 'public'; draw();
-        if (makePublic) void check();
-        else say('Your badge is private. Its page says "withdrawn" when someone opens it. The old copy can stay for a few hours, sometimes longer.');
-      };
-      const check = async () => {
-        live = 'checking'; say('Checking whether your page is live…');
-        live = await isLive(a.badge.code); draw(true);
-        say(live === 'live' ? 'Your page is live.' : live === 'waiting' ? 'Your page is not there yet. It is built a few times a day.' : 'This browser could not check. Open the link to see.');
-      };
-      const draw = (keepFocus) => {
-        const had = box.contains(document.activeElement) && document.activeElement.id;
-        const code = a.badge.code, url = `${BADGES}/learn/${code}/`, kids = [el('h3', '', 'Your badge: Flisk Foundations')];
-        if (expired()) {
-          kids.push(el('p', '', `This badge expired on ${utcDay(a.validUntil)}. An expired badge cannot be made public.`));
-          if (a.badge.public) { kids.push(el('p', '', 'It is still public, and its page says "expired". You can take it down.'), button('Make private', 'sm', (e) => { void toggle(e, false); })); }
-        } else if (!a.badge.public) {
-          kids.push(el('p', '', 'Private. Only you can see this result.'));
-          const list = el('ul'); list.append(...[`your GitHub name and number`, 'the badge name, Flisk Foundations', `the date you passed, ${utcDay(a.started)}`, `the date it is valid until, ${utcDay(a.validUntil)}`, 'the badge code, a random 12-character code', 'the words "open book, not supervised"'].map((t) => el('li', '', t)));
-          const head = el('p', '', 'If you press Make public, anyone with the link can see:'); head.style.marginBottom = '0';
-          kids.push(head, list, el('p', 'm', 'Never your score, your answers or the questions. You can make it private again at any time.'));
-          const b = button('Make public', 'p', (e) => { void toggle(e, true); }); b.id = `pub-${a.started}`; kids.push(b);
-        } else {
-          kids.push(el('p', '', 'Public. Anyone with this address can see the badge page:'));
-          const p = el('p'); p.style.overflowWrap = 'anywhere'; p.append(outside(url, url)); kids.push(p);
-          const off = button('Make private', '', (e) => { void toggle(e, false); }); off.id = `priv-${a.started}`; kids.push(off);
-          const wait = el('div');
-          if (live === 'live') wait.append(el('p', '', 'Your page is live.'));
-          else if (live === 'checking') wait.append(el('p', 'm', 'Checking whether your page is live…'));
-          else {
-            wait.append(el('p', '', live === 'waiting' ? 'Your page is being published. This takes a few hours, sometimes longer.' : 'Your page may still be being published. This takes a few hours, sometimes longer.'));
-            const row = el('div', 'row left'); row.append(outside(url, 'Try your page'), (() => { const c = button('Check now', 'sm', () => { void check(); }); c.id = `chk-${a.started}`; return c; })());
-            wait.append(row, el('p', 'm', 'You can close this page and come back to the exam page later: your link stays the same. Check now asks GitHub, where the page is hosted, and not Flisk. GitHub can answer from a cache, so a "not yet" can be a few minutes old. This page checks when you open it and when you make the badge public. After that, press Check now.'));
-          }
-          kids.push(wait);
-          const share = el('div', 'bshare'), add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent('Flisk Foundations')}&organizationName=Flisk&issueYear=${new Date(a.started).getUTCFullYear()}&issueMonth=${new Date(a.started).getUTCMonth() + 1}&expirationYear=${new Date(a.validUntil).getUTCFullYear()}&expirationMonth=${new Date(a.validUntil).getUTCMonth() + 1}&certUrl=${encodeURIComponent(url)}&certId=${code}`;
-          const addLink = outside(add, 'Add to LinkedIn profile'); addLink.className = 'b p'; addLink.id = `add-${a.started}`;
-          share.append(el('h4', '', 'Add it to your LinkedIn profile'), addLink,
-            el('p', 'm', 'LinkedIn may open an empty form and ignore what we send. If it does, copy each field below into the form. Dates are in UTC, as on the badge page, and LinkedIn asks for month and year.'));
-          for (const [l, v] of [['Name', 'Flisk Foundations'], ['Issuing organization', 'Flisk'], ['Issue date', utcMonth(a.started)], ['Expiration date', utcMonth(a.validUntil)], ['Credential ID', code], ['Credential URL', url]]) share.append(copyRow(l, v, say));
-          const text = `I passed the Flisk Foundations exam. It is open book, not supervised. My badge: ${url}`;
-          const postLink = outside(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, 'Post on LinkedIn'); postLink.className = 'b';
-          share.append(el('h4', '', 'Post about it on LinkedIn'), postLink,
-            el('p', 'm', live === 'live' ? 'LinkedIn takes only the address from the link. Copy this text to write your post:' : 'Wait until your page is live before you post, or LinkedIn shows no preview. LinkedIn takes only the address from the link. Copy this text to write your post:'),
-            copyRow('Suggested post', text, say, true));
-          kids.push(share);
-        }
-        kids.push(status);
-        box.replaceChildren(...kids);
-        const target = keepFocus && had ? (document.getElementById(had) ? had : `priv-${a.started}`) : focusTo === 'private' ? `priv-${a.started}` : focusTo === 'public' ? `pub-${a.started}` : '';
-        if (target) document.getElementById(target)?.focus(); else if (focusTo === 'public') box.querySelector('button')?.focus();
-        focusTo = '';
-      };
-      draw();
-      if (a.badge.public && !expired()) void check();
-      return box;
-    };
     const home = (data, note) => {
       clearInterval(tick);
       const out = note ? [line(note)] : [];
@@ -446,14 +489,19 @@ void (async () => {
       else if (data.error && !data.attempts) out.push(line(data.error));
       else if (data.nextAt) out.push(line(`You can start your next exam on ${moment(data.nextAt)}.`));
       else out.push(button('Start the exam', 'p', start));
-      if (data.attempts?.length) {
+      const projects = data.certificates || [];
+      if (data.attempts?.length || projects.length) {
         const box = el('div', 'c'); box.style.marginTop = '24px'; box.append(el('h2', '', 'Your results'));
-        for (const a of [...data.attempts].reverse()) {
+        for (const a of [...(data.attempts || [])].reverse()) {
           const row = el('div', 'row'); row.append(el('b', '', a.passed ? 'Passed' : 'Not passed'), el('span', '', `${a.right} of ${a.of} · ${day(a.started)}${a.validUntil ? ` · valid until ${day(a.validUntil)}` : ''}`)); box.append(row);
           if (a.passed && a.validUntil) box.append(badgePanel(a));
         }
+        for (const c of projects) {
+          const row = el('div', 'row'), course = link(`/courses/${c.kind}`, PROJECTS[c.kind]); course.style.fontWeight = '700';
+          row.append(course, el('span', '', `Your app passed on ${utcDay(c.started)}`)); box.append(row, badgePanel(c));
+        }
         const del = button('Delete my results', 'sm', async () => {
-          if (!confirm('Delete all your exam results? This cannot be undone.')) return;
+          if (!confirm(projects.length ? 'Delete all your exam results and your certificate? This cannot be undone.' : 'Delete all your exam results? This cannot be undone.')) return;
           del.disabled = true;
           const r = await post('/api/exam/delete', {});
           // A failed delete deletes nothing: the results and this button stay, and the error shows next to the button.
@@ -542,6 +590,54 @@ void (async () => {
     };
     const now = who ? await load() : { signIn: true };
     if (now.open) take(now.open); else home(now);
+  }
+
+  // ---- "Check my app" on a course page (ADR 22). Asked for only when the panel comes into view, so reading the course costs no request.
+  const cert = $('[data-certificate]');
+  if (cert) {
+    const state = $('[data-certificate-state]', cert), kind = cert.dataset.certificate;
+    const earned = (c, checks) => {
+      const title = el('h3', '', checks?.length ? 'Your app passed every check' : 'You have this certificate'); title.tabIndex = -1;
+      const more = el('p', 'm', 'It is also with your results on the '); more.append(link('/exam/foundations', 'exam page'), '. Delete my results there deletes it too.');
+      state.replaceChildren(title, ...(checks?.length ? [list(checks)] : []), badgePanel(c), more);
+      if (checks) title.focus({ preventScroll: true });
+    };
+    const MARK = { ok: 'Done', bad: 'To fix', wait: 'Wait', skip: 'Not yet' };
+    const list = (checks) => {
+      const ul = el('ul', 'checks');
+      for (const c of checks) { const li = el('li'), text = el('div'); li.dataset.state = c.state; text.append(el('b', '', c.title), el('p', '', c.text)); li.append(el('span', 'mark', MARK[c.state] || c.state), text); ul.append(li); }
+      return ul;
+    };
+    const ready = (me) => {
+      const say = el('p', 'm'), out = el('div'), form = el('form', 'cform'), input = el('input'), go = el('button', 'p', 'Check my app');
+      say.setAttribute('role', 'status');
+      const name = el('label', '', 'Your repository on GitHub'), field = el('span', 'crepo');
+      input.name = 'repo'; input.id = 'certificate-repo'; name.htmlFor = input.id; input.value = cert.dataset.repo; input.required = true; input.maxLength = 100;
+      input.autocomplete = 'off'; input.spellcheck = false; input.autocapitalize = 'off';
+      field.append(el('span', '', `${me.login}/`), input); form.append(name, field, go);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault(); go.disabled = true; out.replaceChildren(); say.textContent = 'Checking your app. This can take 30 seconds…';
+        const r = await post('/api/certificate/check', { course: kind, repo: input.value.trim() });
+        go.disabled = false;
+        if (r.certificate) { earned(r.certificate, r.checks); return; }
+        if (r.checks) out.append(list(r.checks));
+        const good = (r.checks || []).filter((c) => c.state === 'ok').length;
+        say.textContent = r.error ? `${r.error}${r.nextAt ? ` You can check again at ${new Date(r.nextAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}.` : ''}`
+          : `${good} of ${r.checks.length} done. You can check ${r.left} more time${r.left === 1 ? '' : 's'} this hour.`;
+      });
+      state.replaceChildren(el('h3', '', '1. Save your code in Ship'), el('p', '', 'Add it in the Secrets tab of your project as LEARN_CODE. It shows that the app and its settings are yours. It is not a password: your app shows it to everyone, and it works only for you.'),
+        copyRow('LEARN_CODE', me.code, (t) => { say.textContent = t; }), el('h3', '', '2. Check your live app'), form, say, out);
+    };
+    const start = async () => {
+      if (!who) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; state.replaceChildren(a); return; }
+      const res = await fetch(`/api/certificate?course=${encodeURIComponent(kind)}`).catch(() => null);
+      const me = res ? await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Open this page again.' })) : { error: 'No connection. Open this page again when you are online.' };
+      if (me.signIn) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; state.replaceChildren(a); return; }
+      if (me.error) { state.replaceChildren(el('p', '', me.error)); return; }
+      if (me.certificate) earned(me.certificate); else ready(me);
+    };
+    const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); void start(); } }, { rootMargin: '300px' });
+    seen.observe(cert);
   }
 
   // ---- the practice exam

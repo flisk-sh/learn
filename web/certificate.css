@@ -1,0 +1,29 @@
+/* The certificate for a finished project (docs/adr/0022): the panel on its course page and on the exam page, and the printed sheet. */
+.cert{padding:clamp(20px,4vw,32px);border-radius:12px}.cert h2{margin-bottom:12px}.cert h3{margin:24px 0 8px}
+.k2{color:var(--gd);font-weight:700;font-size:15px;margin:0 0 4px}
+.cert details{border-top:1px solid var(--line);margin-top:24px;padding-top:12px}.cert summary{cursor:pointer;font-weight:700;min-height:32px}.cert details p{margin:8px 0 0}
+.cform{display:grid;gap:8px;justify-items:start}.cform label{font-size:14px;font-weight:700}
+.crepo{display:flex;align-items:stretch;width:100%;border:2px solid var(--line);border-radius:4px;background:#fff;overflow:hidden}.crepo:focus-within{border-color:var(--link)}
+.crepo span{padding:11px 0 11px 12px;color:var(--mute);font-size:15px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crepo input{flex:1;min-height:44px;border:0;outline:0;padding:8px 12px 8px 2px;font:15px 'Flisk Sans',system-ui,sans-serif;background:none;color:var(--ink)}
+.checks{list-style:none;padding:0;margin:16px 0 0}.checks li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.checks p{margin:2px 0 0;font-size:15px;color:var(--mute);overflow-wrap:anywhere}
+.mark{align-self:start;font-size:13px;font-weight:700;text-align:center;padding:3px 0;border-radius:4px;background:#eef1ef;color:var(--mute)}
+[data-state=ok]>.mark{background:#dcf6e5;color:#0d5c2a}[data-state=bad]>.mark{background:#fde8e6;color:var(--bad)}[data-state=wait]>.mark{background:#fff1c2;color:#5c3d00}
+.csheet{margin:0 0 20px;border:1px solid var(--line);box-shadow:0 8px 24px #04120a26}.csheet svg{display:block;width:100%;height:auto}
+.cname{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 16px}.cname label{grid-column:1/-1;font-size:14px;font-weight:700}
+.cname input{min-height:44px;border:2px solid var(--line);border-radius:4px;padding:8px 12px;font:16px 'Flisk Sans',system-ui,sans-serif;background:#fff;color:var(--ink)}.cname input:focus{border-color:var(--link)}
+.cname p{grid-column:1/-1;margin:0;font-size:14px;overflow-wrap:anywhere}.cname p:empty,.cfiles p:empty{display:none}
+.cfiles{border-top:1px solid var(--line);margin:24px 0;padding-top:16px}.cfiles h4{margin:0 0 8px}.cfiles .row+p{margin:12px 0 0}
+.cform+p{margin:12px 0 0}
+@media(min-width:521px){.bf textarea+button{justify-self:start}}
+@media(max-width:520px){.cfiles button{width:100%}}
+/* Print or save as PDF: only the sheet, on one page. 0.1 mm less than A4, because a rounded pixel more would make a second page. */
+.cprint{display:none}
+@media print{
+.cprinting,.cprinting body{margin:0;padding:0;background:#fff}
+.cprinting body>:not(.cprint){display:none!important}
+.cprinting .cprint{display:block;max-height:209.9mm;overflow:hidden;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cprint svg{display:block;width:100%;height:auto}
+.cprint.cfree svg{width:88%;margin:auto}
+}

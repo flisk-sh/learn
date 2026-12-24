@@ -20,6 +20,7 @@ export function memoryExam({ bank = madeUpBank(), now = Date.now } = {}) {
       delete: async (k) => { for (const key of [k].flat()) data.delete(key); },
       deleteAll: async () => { data.clear(); alarm.at = null; },
       setAlarm: async (at) => { alarm.at = at; },
+      getAlarm: async () => alarm.at,
       deleteAlarm: async () => { alarm.at = null; },
     };
     return { data, alarm, record: new ExamRecord({ storage }, {}, now) };

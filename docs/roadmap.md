@@ -24,6 +24,7 @@ ICE = Impact x Confidence x Ease, each from 1 to 10. Impact: how much it helps a
 
 | Date | What | Decision |
 | --- | --- | --- |
+| 2026-12-24 | Node and React: a course where the learner builds an app, sets up every service and ships it | [ADR 21](adr/0021-the-learner-sets-everything-up.md) |
 | 2026-12-24 | A Fleet computer beside every lesson with commands, and first on a phone | [ADR 20](adr/0020-a-computer-beside-every-lesson-with-commands.md) |
 | 2026-12-23 | Short courses on Docker and Tilt, starting with how to install them | [ADR 12](adr/0012-short-docker-and-tilt-courses.md) |
 | 2026-12-23 | One path from course to lab, exam and book, and three categories | [ADR 11](adr/0011-one-path-from-course-to-book.md) |

@@ -1,0 +1,59 @@
+id: 94-tracker-measure
+title: "See who uses it"
+track: ecosystem
+level: intermediate
+duration_min: 30
+mode: guide
+runs_on: own
+project: job-tracker
+continues: [93-tracker-ship]
+goal: "Your own numbers: who opens the app, and how many add an application."
+build: "Visits and one event in Flisk Analytics, set up by you."
+needs:
+  - "Your live app from lab 93"
+  - "A phone, or a second browser where you are not signed in"
+docs:
+  - label: "Flisk Analytics"
+    url: https://github.com/flisk-sh/analytics#readme
+steps:
+  - id: site
+    task: "Add your site in Flisk Analytics"
+    product: "Flisk Analytics"
+    explain: "In your project in Flisk Platform, press Connect: Analytics opens with your address in the form. Or open it here and type the address without https://. Press Add website, then choose HTML and copy the line."
+    cmd: "echo Open https://analytics.flisk.si/new in your browser"
+    expect: "A page that shows your line and waits for the first visit."
+    check: hand
+    files: []
+  - id: tag
+    task: "Put the line into index.html"
+    explain: "The name in data-domain must be exactly the address in your project.env. A visit for another name is dropped."
+    cmd: |-
+      . ./project.env
+      grep 'https://analytics.flisk.si/a.js' index.html | grep "data-domain=\"${APP#*://}\"" || { echo "index.html has no line for ${APP#*://}"; exit 3; }
+    expect: "Your line, with your own address."
+    files: ["index.html"]
+  - id: event
+    task: "Send job_added when an application was added"
+    explain: "The build puts all your components into one file. This looks for the event there, because that file is what a visitor gets."
+    cmd: "npm install --no-audit --no-fund --silent && npm run build > /dev/null && grep -lE '(flisk).{0,40}job_added' dist/assets/*.js || exit 3"
+    expect: "The name of one file."
+    files: ["src/App.jsx"]
+  - id: live
+    task: "Push it, and check that the live page has it"
+    explain: "While the app runs, Ship deploys a push within a few minutes. If it sleeps, open it: it wakes with the newest code."
+    cmd: |-
+      . ./project.env
+      page=$(curl -fsS -m 20 "$APP/") || { echo "$APP does not answer. Open it in your browser, wait for your page, and try again"; exit 3; }
+      echo "$page" | grep "data-domain=\"${APP#*://}\"" || { echo The live page is still the old one; exit 3; }
+      script=$(echo "$page" | grep -oE '/assets/[^"]+\.js' | head -n 1)
+      curl -fsS -m 20 "$APP$script" | grep -c job_added || { echo The live page does not send job_added; exit 3; }
+    expect: "Your line, and the number 1 or more."
+    files: []
+  - id: visit
+    task: "Visit as somebody else, and find yourself"
+    product: "Flisk Analytics"
+    explain: "Open the app on your phone and add an application. You are not counted on the computer where you signed in to Analytics."
+    cmd: "echo Open https://analytics.flisk.si in your browser"
+    expect: "Under Today: a visitor, the page /, and job_added with a count of 1."
+    check: hand
+    files: []

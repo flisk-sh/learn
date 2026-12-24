@@ -2,14 +2,17 @@
 // so the whole page can be clicked through without a deploy, a key or a real computer.
 //   LEARN_DEV_MODEL=off     no written answers (shows the passages)
 //   LEARN_DEV_SIGNED_OUT=1  as a visitor who has not signed in
+// "Check my app" looks at a pretend app: it passes, unless the repository name has "asleep" (it is waking up) or "broken" in it.
 //   LEARN_DEV_SHELL=1       commands run for real, in an empty home folder in /tmp for each computer. The browser tests use it
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { handle } from '../src/index.js';
+import { learnCode } from '../src/certificate.js';
 import { nameCookie } from '../src/name-cookie.js';
 import { build } from './build.mjs';
 import { memoryExam } from './memory-exam.mjs';
+import { PACKAGE, pageWith, pretendApp, wakingPage } from './pretend-app.mjs';
 
 const PORT = Number(process.env.PORT) || 8894;
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -73,6 +76,7 @@ function fakeModel(init) {
 const fetchImpl = async (url, init = {}) => {
   const host = new URL(url).host;
   if (host === 'fleet.local') return fakeFleet(String(url), init);
+  if (host === 'raw.githubusercontent.com') return reply(200, PACKAGE);
   if (host === 'inference.local') return fakeModel(init);
   return reply(502, { error: `the local run does not call ${host}` });
 };
@@ -90,6 +94,14 @@ const env = {
   LOGIN_PUBLIC_KEY: 'local-run-only',
   ...(process.env.LEARN_DEV_MODEL === 'off' ? {} : { INFERENCE_URL: 'http://inference.local/v1/chat/completions', INFERENCE_KEY: 'local-run-only' }),
   ...(process.env.LEARN_DEV_SIGNED_OUT ? {} : { DEV_LOGIN: 'dev-learner' }),
+};
+
+env.SHIP = {
+  async fetch(request) {
+    const { host } = new URL(request.url), broken = { 'GET /': () => new Response(pageWith(host, '')), 'GET /api/learn': () => reply(200, { code: '' }), 'POST /api/jobs': () => reply(201, {}) };
+    const answers = host.includes('asleep') ? { 'GET /': () => wakingPage('dev-learner/asleep') } : host.includes('broken') ? broken : {};
+    return pretendApp({ code: await learnCode(env, 'node-react', 1), answers }).fetch(request);
+  },
 };
 
 // The static pages, built again for each request so an edit shows on reload. `wrangler dev` runs the real asset rules.

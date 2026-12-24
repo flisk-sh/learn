@@ -2,6 +2,7 @@
 // reading, the labs and the practice exam stay up when the shared daily request limit is used up. What depends on the
 // visitor (sign-in, progress, the computer) is added in the browser by web/app.js.
 import { isSelfStep } from './lab-steps.js';
+import { CERTIFICATES } from './certificate-kinds.js';
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const SITE = 'https://learn.flisk.si';
 export const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#04120a"/><path fill="#22c55e" d="M18 4 8 18h6l-1 10 11-14h-7z"/></svg>';
@@ -99,6 +100,12 @@ const coursePath = (course, current) => {
   const lab = itemsOf(course).find((i) => i.lab);
   return pathStrip(current, { course: `/courses/${course.id}`, lab: lab ? itemPath(course, lab) : '', exam: course.area ? `/exam#${course.area}` : '/certification', book: course.book?.[0]?.href || '/books' });
 };
+// The end of a course that has a certificate (docs/adr/0022). web/app.js fills it in.
+const CERTIFICATE_CSS = '<link rel="stylesheet" href="/certificate.css">';
+const certificatePanel = (id, { title, repo } = CERTIFICATES[id] || {}) => (title ? `${CERTIFICATE_CSS}<section class="s" id="certificate"><div class="w slim"><div class="c cert" data-certificate="${esc(id)}" data-repo="${esc(repo)}" data-signin-href="${SIGN_IN}"><p class="k2">Certificate</p><h2>${esc(title)}</h2>
+<p>Finish the app, and Flisk Learn opens it like a visitor and checks it. When every line passes, you get a certificate for your LinkedIn profile. Free, and private until you share it.</p>
+<noscript><p><b>The check needs JavaScript.</b></p></noscript><div data-certificate-state><p class="m">Loading…</p></div>
+<details><summary>What it proves</summary><p>That you, the owner of this GitHub account, control a working app with a Node.js API, a React page, a password, and its own analytics, on the day of the check. Nobody watched you build it, and help from AI was allowed. The certificate says so.</p></details></div></div></section>` : '');
 export const coursePage = (course, track) => {
   const first = itemsOf(course)[0];
   return layout({
@@ -112,7 +119,7 @@ ${course.chapters.map((ch, i) => `<div class="c"><h3><span class="n">${i + 1}</s
 ${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
 ${course.book?.length ? `<div class="c"><h3>Read in the handbook</h3><p style="margin:8px 0 0">${refLinks(course.book).split(' · ').join('<br>')}</p><p class="m" style="margin:8px 0 0">The page number is the one printed on the page. <a href="/books">About the books</a></p></div>` : ''}
 ${course.area ? `<div class="c"><h3>Check yourself</h3><p style="margin:8px 0 12px">Answer the practice questions for this course.</p><a class="b sm" href="/exam#${course.area}">Try the questions</a></div>` : ''}
-</div></div></section>`,
+</div></div></section>${certificatePanel(course.id)}`,
   });
 };
 
@@ -161,6 +168,14 @@ export const labsPage = (courses) => layout({
 <section class="s"><div class="w slim stack" style="gap:24px">${courses.filter((c) => itemsOf(c).some((i) => i.lab)).map((c) => `<div class="c" id="${c.id}"><h3><a href="/courses/${c.id}">${esc(c.title)}</a></h3><ul class="items">${itemsOf(c).filter((i) => i.lab).map((i) => row(c, i)).join('')}</ul></div>`).join('')}</div></section>`,
 });
 
+// A step that is only a visit gets a link to press. Its command says the address, for the test of the labs, and is nothing to copy.
+const VISIT = /^echo (?:Open (https?:\/\/\S+) )?/;
+const stepCommand = (s) => {
+  const visit = s.hand && VISIT.exec(s.cmd);
+  if (!visit) return `<div class="codebox"><pre><code>${esc(shownCommand(s.cmd))}</code></pre></div>`;
+  return visit[1] ? `<p><a class="b sm" href="${esc(visit[1])}" target="_blank" rel="noopener">Open ${esc(visit[1].replace(/^https?:\/\//, ''))}</a></p>` : '';
+};
+
 export const labPage = (course, item) => {
   const { lab } = item, next = nextOf(course, item);
   const everyStepOwn = lab.steps.every(isSelfStep);
@@ -171,15 +186,16 @@ export const labPage = (course, item) => {
 ${lab.platform ? `<div class="c safe" data-safe hidden><b>Try it safely</b><p>Get to know Flisk Platform with projects of your own that are not real, before you work on your client's. Nothing you do there is deployed, public or paid, and it ends by itself. You start it on Platform.</p><a class="b p" href="${PRACTICE_URL}">Try it safely</a></div>` : ''}
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
 ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-${lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id) => `<a href="/labs/${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(' and ')}:</p><div class="codebox"><pre><code>${esc(lab.continues.map((id) => `cp -r ../${id}/. .`).join(' && '))}</code></pre></div>` : ''}
+${lab.project ? `<p style="margin-top:12px"><b>Work in the folder</b> <code>${esc(lab.project)}</code>, the repository that you made in the first lesson. Run every command there.</p>` : lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id) => `<a href="/labs/${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(' and ')}:</p><div class="codebox"><pre><code>${esc(lab.continues.map((id) => `cp -r ../${id}/. .`).join(' && '))}</code></pre></div>` : ''}
 ${lab.env?.length ? `<div class="c keys"><b>Keys for this lab</b><p>This lab calls a model with your key. The key lives in a .env file in this lab's folder on the computer, and nowhere else. Each lab has its own folder, so each lab needs its own .env.</p><button type="button" class="sm" data-file=".env" data-template="${esc(lab.env.map((n) => `${n}=`).join('\n'))}\n">Edit .env</button></div>` : ''}
-${lab.after?.length || lab.continues?.length ? `<p class="before"><b>Do these first:</b> ${[...new Set([...(lab.continues || []), ...(lab.after || [])])].map((id) => `<a href="/labs/${esc(id)}" data-requires="${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(', ')}. This lab uses their files or what they started on the same computer.</p>` : ''}
-${everyStepOwn ? `<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that a Fleet computer does not have. Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
+${lab.after?.length || lab.continues?.length ? `<p class="before"><b>Do these first:</b> ${[...new Set([...(lab.continues || []), ...(lab.after || [])])].map((id) => `<a href="/labs/${esc(id)}" data-requires="${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(', ')}${lab.project ? '. You continue with the same files.' : '. This lab uses their files or what they started on the same computer.'}</p>` : ''}
+${everyStepOwn ? `<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>${lab.project ? 'Your repository is there, and so is the browser that shows your page.' : `It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that a Fleet computer does not have.`} Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
 ${lab.steps.some((s) => s.product) ? '<p class="m" data-notice>Stuck on a step? Skip it and keep building. When a step that uses a Flisk product does not work, or you skip it, Flisk gets the product, the lab, the step, the exit code or the button you pressed, and the version of Learn. Never your name, your files or the output. <a href="https://flisk.si/privacy/">Privacy</a></p>\n' : ''}<ol class="steps">${lab.steps.map((s, i) => `
-<li class="c" data-step="${esc(s.id)}"${isSelfStep(s) ? ' data-self-step' : ''}><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${isSelfStep(s) ? `<p class="own" data-own>${s.runs_on === 'own' ? 'Runs on your own computer, not on the Fleet computer.' : 'You check this one yourself.'}</p>` : ''}${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
-<div class="codebox"><pre><code>${esc(shownCommand(s.cmd))}</code></pre></div>
+<li class="c" data-step="${esc(s.id)}"${isSelfStep(s) ? ' data-self-step' : ''}><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${isSelfStep(s) && !lab.project ? `<p class="own" data-own>${s.runs_on === 'own' ? 'Runs on your own computer, not on the Fleet computer.' : 'You check this one yourself.'}</p>` : ''}${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
+${lab.project && s.files.length ? `<p class="m">You write: ${s.files.map((f) => `<code>${esc(f)}</code>`).join(', ')}</p>` : ''}
+${stepCommand(s)}
 <p><b>You pass when:</b> ${esc(s.expect)}</p>
-<div class="row left">${isSelfStep(s) ? `<button type="button" class="p sm" data-self="${esc(s.id)}" aria-pressed="false">I did this${s.runs_on === 'own' ? ' on my computer' : ''}</button>` : `<button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>`}${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
+<div class="row left">${isSelfStep(s) ? `<button type="button" class="p sm" data-self="${esc(s.id)}" aria-pressed="false">I did this${s.runs_on === 'own' && !s.hand ? ' on my computer' : ''}</button>` : `<button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>`}${lab.project ? '' : s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
 <pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p><ul class="next" data-hints hidden></ul>
 ${s.product ? `<div class="prod" data-product><span>This step uses <b>${esc(s.product)}</b>. Stuck?</span><button type="button" class="sm" data-report="failed" data-of="${esc(s.id)}">It did not work</button><button type="button" class="sm" data-report="could-not-try" data-of="${esc(s.id)}">Skip this step</button><span class="m" data-reported role="status"></span></div>` : ''}</li>`).join('')}
 </ol>
@@ -209,7 +225,7 @@ const RULE_LIST = [
 ];
 export const realExamPage = () => layout({
   path: '/exam/foundations', nav: '/certification', title: 'Take the Flisk Foundations exam | Flisk Learn', description: 'The Flisk Foundations exam: 40 questions, 60 minutes, pass at 70%. Free, with a GitHub sign-in.',
-  body: `<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="https://flisk.si/privacy/">Privacy</a></p></div></section>`,
+  body: `${CERTIFICATE_CSS}<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="https://flisk.si/privacy/">Privacy</a></p></div></section>`,
 });
 
 // ---- books

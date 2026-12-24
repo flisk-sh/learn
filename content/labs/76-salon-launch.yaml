@@ -20,13 +20,6 @@ steps:
     cmd: "bash status.sh https://learn.flisk.si | grep -i up || exit 3; if bash status.sh https://learn.flisk.si/no-such-page > down.txt; then exit 3; fi; grep -i down down.txt || exit 3"
     expect: "A line with up, and a line with down."
     files: ["status.sh"]
-  - id: mail
-    task: "See if mail from a domain will arrive"
-    product: "Email Domain Score"
-    explain: "Lena has no domain of her own yet. Try yours: run the command in the terminal with another name."
-    cmd: "curl -fsS -m 50 'https://mail-score.flisk.si/api/check?domain=flisk.si' > mail.json && grep -oE '\"score\": ?[0-9]+' mail.json | head -n 1 | grep ."
-    expect: "A line such as \"score\":84."
-    files: []
   - id: owner
     task: "Open the website in Flisk Business, as if Lena sits next to you"
     product: "Flisk Business"
@@ -49,22 +42,6 @@ steps:
     explain: "Sign in with GitHub."
     cmd: "echo Open https://platform.flisk.si/new in your browser"
     expect: "One page that shows everything that is connected to it."
-    check: hand
-    files: []
-  - id: picture
-    task: "Turn your README into a picture for your portfolio"
-    product: "README Diagram"
-    explain: "Paste your README, or the address of your repository."
-    cmd: "echo Open https://diagram.flisk.si in your browser"
-    expect: "A picture that shows how your project works."
-    check: hand
-    files: []
-  - id: launches
-    task: "See how others show a new product, and choose the sentence you like best"
-    product: "Voto"
-    explain: "If there is nothing today, open the past day."
-    cmd: "echo Open https://voto.flisk.si in your browser"
-    expect: "One sentence that makes you want to click."
     check: hand
     files: []
   - id: next

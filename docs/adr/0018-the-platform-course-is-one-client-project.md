@@ -1,6 +1,6 @@
 # 0018. The Flisk Platform course is one client project
 
-Status: Accepted (2026-12-24). The owner asked for real tasks, as in AWS courses. Learn's part of [.github ADR 0006](https://github.com/flisk-sh/.github/blob/main/docs/adr/0006-the-platform-course-finds-our-bugs.md). Extends [0013](0013-short-cloud-courses.md) and [0010](0010-a-lab-never-leaves-you-stuck.md).
+Status: Accepted (2026-12-24). The owner asked for real tasks, as in AWS courses. Learn's part of [.github ADR 0006](https://github.com/flisk-sh/.github/blob/main/docs/adr/0006-the-platform-course-finds-our-bugs.md). Extends [0013](0013-short-cloud-courses.md) and [0010](0010-a-lab-never-leaves-you-stuck.md). [0021](0021-the-learner-sets-everything-up.md) replaces point 6 for the Node and React course, and takes four products out of this one.
 
 ## Context
 
@@ -24,6 +24,6 @@ The Platform course had three lessons and no lab. A first draft had labs that ca
 
 ## Consequences
 
-Good: a learner ends with a live website and a portfolio page. CI runs the project with a worked solution each month, so a product that stops working is noticed without learners. That holds for the 16 steps that a machine can run. Studio, Flisk Chat, Flisk CLI, Ship, Flisk Business, Grow, README Diagram and Voto have only steps by hand, so this run does not see them.
+Good: a learner ends with a live website and a portfolio page. CI runs the project with a worked solution each month, so a product that stops working is noticed without learners. That holds for the 15 steps that a machine can run. Studio, Flisk Chat, Ship, Flisk Business and Grow have only steps by hand, so this run does not see them.
 
 Bad: a pull request that changes these labs can be red because a product is down. A learner with a broken `tool.mjs` that still parses can cause a false report.

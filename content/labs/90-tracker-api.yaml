@@ -1,0 +1,99 @@
+id: 90-tracker-api
+title: "Build the API, and lock it"
+track: ecosystem
+level: intermediate
+duration_min: 40
+mode: guide
+runs_on: own
+project: job-tracker
+goal: "An API that gives everybody the list of applications, and lets only you add to it."
+build: "server/, a password check and five tests, in a public repository of your own."
+needs:
+  - "Your own computer with Node.js 22.12 or newer and Git. On Windows, use Git Bash"
+  - "The repository and the files from the first three lessons"
+docs:
+  - label: "Express routing"
+    url: https://expressjs.com/en/guide/routing.html
+  - label: "Test runner of Node.js"
+    url: https://nodejs.org/api/test.html
+steps:
+  - id: node
+    task: "Check your Node.js"
+    explain: "Vite needs 22.12 or newer. If yours is older, install a new one from nodejs.org and open a new terminal."
+    cmd: "node -e \"const [a, b] = process.versions.node.split('.').map(Number); console.log(process.version); if (a < 22 || (a === 22 && b < 12)) process.exitCode = 3\""
+    expect: "v22.12.0 or a higher number."
+    files: []
+  - id: ignore
+    task: "Make sure that Git will never take your password"
+    explain: "Git answers with the names that it ignores. All three must come back."
+    cmd: "git check-ignore node_modules .env dist; [ \"$(git check-ignore node_modules .env dist | wc -l)\" -eq 3 ] && [ -z \"$(git ls-files .env)\" ] || exit 3"
+    expect: "node_modules, .env and dist, each on its own line."
+    files: [".gitignore"]
+  - id: install
+    task: "Install Express at one exact version"
+    explain: "package-lock.json is part of your code. Without it, the machine that runs your app could install something else."
+    cmd: "[ -s package.json ] || exit 3; npm install --no-audit --no-fund && npm ls express && [ -s package-lock.json ]"
+    expect: "A line with express@5.3.0."
+    files: ["package.json"]
+  - id: check
+    task: "Write the check of what comes in"
+    explain: "This sends one good application and one with two mistakes to your function. The word offer must not come through: a caller does not choose the status."
+    cmd: |-
+      [ -s server/jobs.js ] || exit 3
+      node -e "import('./server/jobs.js').then(({ checkJob }) => {
+        const good = checkJob({ company: ' Tall Pine Books ', role: 'Node developer', status: 'offer' });
+        const bad = checkJob({ company: '', role: 'x'.repeat(81) });
+        console.log(good, bad);
+        const right = good.job?.company === 'Tall Pine Books' && good.job.status === undefined && Object.keys(bad.problems || {}).length === 2 && checkJob(undefined).problems;
+        process.exitCode = right ? 0 : 3;
+      })"
+    expect: "The good one is a job with a company and a role. The bad one has two problems."
+    files: ["server/jobs.js"]
+  - id: read
+    task: "Start the server, and read the list as a stranger"
+    explain: "PORT=0 asks for any free port, so this works also when your server is running already. The command stops the server at the end."
+    cmd: |-
+      [ -s server/index.js ] && [ -s server/app.js ] || exit 3
+      log=$(mktemp)
+      PORT=0 node server/index.js > "$log" 2>&1 &
+      pid=$!
+      trap 'kill $pid' EXIT
+      for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; url=$(grep -oE 'http://localhost:[0-9]+' "$log") && break; done
+      curl -fsS "$url/api/jobs" || { cat "$log"; exit 3; }
+    expect: "A list in square brackets, with three examples."
+    files: ["server/index.js", "server/app.js"]
+  - id: lock
+    task: "Try to get in"
+    explain: "Four tries: without a password, with a wrong one, with the right one, and with the right one but a broken text. The first also sends a broken text. If it answers 400, your server reads the body before it checks the password."
+    cmd: |-
+      [ -s server/password.js ] || exit 3
+      log=$(mktemp)
+      APP_PASSWORD=right PORT=0 node server/index.js > "$log" 2>&1 &
+      pid=$!
+      trap 'kill $pid' EXIT
+      for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; url=$(grep -oE 'http://localhost:[0-9]+' "$log") && break; done
+      try() { curl -s -o /dev/null -w '%{http_code} ' "$url/api/jobs" -H 'content-type: application/json' "$@"; }
+      job='{"company":"Tall Pine Books","role":"Node developer"}'
+      got="$(try -d 'broken')$(try -H 'authorization: Bearer wrong' -d "$job")$(try -H 'authorization: Bearer right' -d "$job")$(try -H 'authorization: Bearer right' -d 'broken')"
+      echo "$got"; [ "$got" = '401 401 201 400 ' ] || exit 3
+    expect: "401 401 201 400"
+    files: ["server/password.js"]
+  - id: closed
+    task: "Forget the password on purpose"
+    explain: "Here the server starts without APP_PASSWORD, as it will on the first deploy. Nobody may write then, also not with an empty password."
+    cmd: |-
+      log=$(mktemp)
+      APP_PASSWORD= PORT=0 node server/index.js > "$log" 2>&1 &
+      pid=$!
+      trap 'kill $pid' EXIT
+      for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; url=$(grep -oE 'http://localhost:[0-9]+' "$log") && break; done
+      got=$(curl -s -o /dev/null -w '%{http_code}' "$url/api/jobs" -H 'authorization: Bearer ' -H 'content-type: application/json' -d '{"company":"A","role":"B"}')
+      echo "$got"; [ "$got" = 401 ] || exit 3
+    expect: "401"
+    files: []
+  - id: tests
+    task: "Run your tests"
+    explain: "Then take the password check out of the route for a moment and run them again, to see that they can fail. Put it back."
+    cmd: "[ -s test/api.test.js ] || exit 3; npm test"
+    expect: "pass 5 and fail 0."
+    files: ["test/api.test.js"]

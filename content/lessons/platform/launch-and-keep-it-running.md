@@ -6,7 +6,6 @@ sources:
   - [Grow, https://grow.flisk.si/llms.txt]
   - [Flisk Business, https://business.flisk.si]
   - [Email Domain Score, https://mail-score.flisk.si]
-  - [Voto, https://voto.flisk.si]
   - [Flisk Jobs, https://jobs.flisk.si/llms.txt]
 ---
 **A website that nobody visits is not finished.** A website that is down and nobody notices is worse.
@@ -15,7 +14,6 @@ sources:
 
 - [Grow](https://grow.flisk.si) reads the website and suggests who would come, where they are and what to write to them. Change the words so that they sound like Lena.
 - [Flisk Business](https://business.flisk.si) shows the website in words that an owner understands. Open it together with your client.
-- [Voto](https://voto.flisk.si) is a board where new products are shown for a day. It suits an app better than a salon, so keep it for your own ideas.
 
 ## Make sure that the mail arrives
 

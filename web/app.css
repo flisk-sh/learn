@@ -154,7 +154,7 @@ footer{background:var(--ink);color:#d5e0d9;padding:28px 0;font-size:15px}footer 
 .route{list-style:none;padding:0;margin:8px 0;flex:1}
 .route li{position:relative;display:flex;gap:12px;align-items:center;padding:6px 0;font-weight:500}
 .route li+li::before{content:'';position:absolute;left:17px;top:-6px;height:12px;border-left:2px solid #ffffff80}
-.route .ic{box-shadow:0 0 0 2px #ffffff59}
+.route .ic{flex:none;box-shadow:0 0 0 2px #ffffff59}
 .get{background:#00000040;border-radius:8px;padding:12px}
 .grid .c .cover{display:flex;align-items:center;justify-content:space-between;margin:-20px -20px 8px;padding:20px;border-radius:11px 11px 0 0;background:linear-gradient(135deg,#dcf6e5,#b9ead0)}
 .grid .c{border-radius:12px;transition:transform .15s,box-shadow .15s}
@@ -171,11 +171,14 @@ footer{background:var(--ink);color:#d5e0d9;padding:28px 0;font-size:15px}footer 
 .prod button{border-width:1px;font-weight:500}
 .pc-first-client{background:linear-gradient(150deg,#5a1a06,#c2560a)}
 .pc-owner{background:linear-gradient(150deg,#063c3a,#0b7a75)}
+.pc-developer{background:linear-gradient(150deg,#1b1f3b,#3f4fb8)}
 
 /* The Fleet computer beside a lab or a lesson (docs/adr/0020): one window, with the prompt inside the screen and files as tabs. */
 .codebox .copy.run{right:68px;background:var(--g);color:var(--ink);font-weight:700}.codebox:has(.run) pre{padding-right:132px}
 .box{--win:#0a1b11;--edge:#24392d;--dim:#a9b8af;color:#e4ede7}
 .lab>.box{padding:28px clamp(16px,2.5vw,32px) 28px 0}
+/* A lab with no step for the Fleet computer: the steps take the whole page, and long commands stay readable. */
+.lab:has(>.box[hidden]){grid-template-columns:minmax(0,880px);justify-content:center}
 .win{position:sticky;top:88px;display:flex;flex-direction:column;max-height:calc(100vh - 112px);background:var(--win);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px #04120a33,0 16px 40px -12px #04120a59}
 .box[data-state=running] .win{height:min(620px,calc(100vh - 112px))}
 .box p{margin:0}.box a:not(.b){color:#a7d8ff}

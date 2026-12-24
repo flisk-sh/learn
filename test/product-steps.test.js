@@ -76,8 +76,15 @@ describe('the course', () => {
     expect(platform.chapters).toHaveLength(5);
     for (const ch of platform.chapters) expect(ch.items.at(-1).lab, ch.title).toBeTruthy();
   });
-  test('uses more than 20 products', () => {
-    expect(new Set(platform.chapters.flatMap((ch) => ch.items).filter((i) => i.lab).flatMap((i) => i.lab.steps.map((s) => s.product)).filter(Boolean)).size).toBeGreaterThan(20);
+  test('no step for a developer only opens one of our checkers (docs/adr/0021)', () => {
+    const checkers = ['README Score', 'README Diagram', 'Link Preview', 'Citable', 'Email Domain Score', 'Actions Pin Check', 'Still Supported', 'Real Package'];
+    const built = ['platform', 'node-react'].flatMap((id) => courses.find((c) => c.id === id).chapters.flatMap((ch) => ch.items)).filter((i) => i.lab).map((i) => i.lab);
+    expect(built.length).toBeGreaterThan(10);
+    const opens = built.flatMap((l) => l.steps.filter((x) => x.hand && checkers.includes(x.product)).map((x) => `${l.id} ${x.id}`));
+    expect(opens).toEqual([]);
+  });
+  test('uses 20 products (docs/adr/0021)', () => {
+    expect(new Set(platform.chapters.flatMap((ch) => ch.items).filter((i) => i.lab).flatMap((i) => i.lab.steps.map((s) => s.product)).filter(Boolean)).size).toBe(20);
   });
   test('shows both buttons on a product step only', () => {
     const html = pages.get('/labs/72-salon-build');

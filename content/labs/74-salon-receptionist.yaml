@@ -59,11 +59,3 @@ steps:
     expect: "Two pages next to each other, and one idea that you take over."
     check: hand
     files: []
-  - id: run-it
-    task: "On your own computer, see what you need to run a bigger app"
-    product: "Flisk CLI"
-    explain: "This is for the day when Lena needs a server and a database."
-    cmd: "echo Open https://flisk.sh in your browser"
-    expect: "npx @flisk-sh/flisk doctor lists what is there and what is missing."
-    check: hand
-    files: []
