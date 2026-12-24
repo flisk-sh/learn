@@ -33,7 +33,8 @@ const json = (text) => { try { return JSON.parse(text); } catch { return undefin
 export function hasAnalytics(html, host) {
   const live = html.split('<!--').map((part, i) => { const end = part.indexOf('-->'); return i === 0 ? part : end < 0 ? '' : part.slice(end + 3); }).join('');
   let other = null;
-  for (const [tag] of live.matchAll(/<script\b[^>]{0,1000}>/gi)) {
+  // No "<" inside a tag: without that, a page of 300 KB full of "<script" takes more time than a free Worker has.
+  for (const [tag] of live.matchAll(/<script\b[^<>]{0,1000}>/gi)) {
     if (!/\ssrc\s*=\s*["']?https:\/\/(analytics\.flisk\.si|flisk\.sh)\/a\.js(?=["'\s>?])/i.test(tag)) continue;
     const domain = /\sdata-domain\s*=\s*["']?([a-z0-9.-]{1,253})/i.exec(tag)?.[1].toLowerCase() ?? '';
     if (domain === host) return { found: true };

@@ -37,7 +37,7 @@ It is 20 characters of HMAC-SHA256 with `SESSION_SECRET` over `learn-code:v1:<co
 - **It opens nothing else.** The session cookie is signed with the same key, but a cookie's text never has a `:`, and the code is cut to 100 bits. It gives no new way to guess the key: every signed-in person already holds a cookie signed with it.
 - **Two repositories can have one address**: `a-b` of `c`, and `a` of `b-c`. A long name can also cut the owner off. Ship gives the address to the first project and another name to the next, so an address has one owner at a time. Only the person whose code that app has gets the certificate.
 - **A second address.** If Ship had to give an app another name, Learn does not find it. The line says to rename the repository. Learn never takes an address from the learner.
-- **What it does not stop:** somebody who deploys another person's code as his own, or lets a friend do it. The page says so. The repository is linked, so a reader can look.
+- **What it does not stop:** somebody who deploys another person's code as his own, or lets a friend do it. Learn also does not compare the app with the repository: Ship can deploy any public repository. The page says so. The repository is linked, so a reader can look.
 
 ### 3. How Learn opens the app
 

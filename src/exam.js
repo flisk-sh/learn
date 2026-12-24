@@ -151,12 +151,15 @@ export class ExamRecord {
     if (have) return reply(200, { certificate: have });
     const checks = ((await this.storage.get('checks')) || []).filter((t) => t > this.now() - HOUR);
     if (checks.length >= RULES.checksPerHour) return reply(429, { nextAt: checks[0] + HOUR });
-    await this.storage.put('checks', [...checks, this.now()]);
-    return reply(200, { left: RULES.checksPerHour - checks.length - 1 });
+    const at = this.now();
+    await this.storage.put('checks', [...checks, at]);
+    return reply(200, { at, left: RULES.checksPerHour - checks.length - 1 });
   }
 
   // `started` is when the app passed, and the certificate's own number, as for an exam. So publish, unpublish and mark work for both.
-  async earn({ kind, login, repo, host, version }) {
+  // `at` is the check that passed. When it is gone, the person deleted their results while the check ran, and nothing is stored.
+  async earn({ kind, login, repo, host, version, at }) {
+    if (!((await this.storage.get('checks')) || []).includes(at)) return reply(410, { error: 'You deleted your results during the check. Press Check my app again.' });
     const [attempts, certificates] = [(await this.storage.get('attempts')) || [], (await this.storage.get('certificates')) || []];
     const have = certificates.find((c) => c.kind === kind);
     if (have) return reply(200, { certificate: have });
@@ -171,10 +174,12 @@ export class ExamRecord {
   // at once. They go when their time is over.
   async forget() {
     const last = await this.storage.get('last');
-    const checked = ((await this.storage.get('checks')) || []).at(-1);
+    const checks = (await this.storage.get('checks')) || [], checked = checks.at(-1);
     const until = Math.max((last || 0) + RULES.waitDays * DAY, (checked || 0) + HOUR);
     // By name, not deleteAll(): a write right after deleteAll() breaks the object in Cloudflare's runtime (SQLITE_IOERR).
     await this.storage.delete(['open', 'seen', 'attempts', 'certificates']);
+    // Moved by a millisecond: they still count for the limit, and a check that is running now finds its own time gone.
+    if (checks.length) await this.storage.put('checks', checks.map((t) => t - 1));
     if (until > this.now()) await this.storage.setAlarm(until);
     else await this.storage.deleteAll();
     return reply(200, await this.status());

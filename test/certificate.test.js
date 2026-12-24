@@ -293,6 +293,16 @@ describe('public, private and delete, as for an exam pass', () => {
     expect(await publicList(s)).toEqual({ badges: [] });
     expect((await mine(me)).body.certificate).toBeNull();
   });
+  test('a delete while the check runs wins: nothing is stored after it', async () => {
+    const s = site(), me = s.person('ada', 7);
+    s.app.answers = { 'POST /api/jobs': async () => { await me('POST', '/api/exam/delete', {}); return new Response('{}', { status: 401 }); } };
+    const r = await press(me);
+    expect([r.status, r.body.certificate]).toEqual([409, undefined]);
+    expect(r.body.error).toMatch(/deleted your results during the check/);
+    expect([...s.object('github:7').data.keys()]).toEqual(['checks']);
+    s.app.answers = {};
+    expect((await press(me)).body.certificate.kind).toBe('node-react');
+  });
   test('what is left after a delete goes by itself, but never a certificate that was earned since', async () => {
     const s = site(), me = s.person('ada', 7), o = s.object('github:7');
     await press(me);

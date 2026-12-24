@@ -42,7 +42,8 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
     if (!(await takeToday(cache, 'app-checks', CHECKS_PER_DAY))) return [429, { error: 'Learn has done all its checks for today. Your app and your code stay as they are. Try again after 00:00 UTC.' }];
     const result = await checkApp({ login: person.login, repo, code: await learnCode(env, kind, person.id), ship: env.SHIP, fetchImpl });
     if (!result.passed) return [200, { ...result, left: turn.data.left }];
-    const earned = await callRecord(env, person, 'earn', { kind, login: person.login, repo, host: result.host, version: CERTIFICATES[kind].version });
+    const earned = await callRecord(env, person, 'earn', { kind, login: person.login, repo, host: result.host, version: CERTIFICATES[kind].version, at: turn.data.at });
+    if (earned.status === 410) return [409, earned.data];
     if (earned.status !== 200) return [503, { ...result, passed: false, error: 'Your app passed, but we could not save it. Press Check my app again.' }];
     return [200, { ...result, certificate: earned.data.certificate }];
   } catch (err) {
