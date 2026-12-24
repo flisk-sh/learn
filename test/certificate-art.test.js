@@ -20,6 +20,9 @@ describe('what stands on it', () => {
     const all = texts(post({ ...facts, name: 'Ada Example' })).map((t) => t.text);
     for (const must of ['Ada Example', 'github.com/ada-example', facts.title, facts.date, facts.code]) expect(all).toContain(must);
   });
+  test('a screen reader gets the account with the name, because nobody checked the name', () => {
+    for (const draw of [sheet, post]) expect(draw({ ...facts, name: 'Ada Example' })).toContain('role="img" aria-label="Certificate: Ada Example, Node.js and React on Flisk, December 24, 2026, code K7QF3M9XH2TD, github.com/ada-example"');
+  });
   test('without a name the GitHub login stands there', () => {
     for (const draw of [sheet, post]) for (const name of ['', undefined]) expect(texts(draw({ ...facts, name })).map((t) => t.text)).toContain('ada-example');
   });

@@ -336,15 +336,16 @@ describe('public, private and delete, as for an exam pass', () => {
 describe('the name on the certificate', () => {
   const save = (me, name, more = {}) => me('POST', '/api/certificate/name', { course: 'node-react', name, ...more });
   test('names from many places pass, in one form', () => {
-    for (const name of ['Ada Example', "Conan O'Brien", 'Д’Артаньян', 'Олександра Христофоренко-Кучеренко', 'J. R. R. Tolkien', 'José María', 'Nguyễn Thị Ánh', '山田 太郎', '김민준', 'محمد علي', 'अनुष्का शर्मा', 'สมชาย ใจดี', 'Ng', 'x'.repeat(60)]) expect(certificateName(name)).toEqual({ name });
+    for (const name of ['Ada Example', "Conan O'Brien", 'Д’Артаньян', 'Олександра Христофоренко-Кучеренко', 'J. R. R. Tolkien', 'J.R.R. Tolkien', 'Ada Example Ph.D.', 'José María', 'Nguyễn Thị Ánh', '山田 太郎', '김민준', 'محمد علي', 'अनुष्का शर्मा', 'สมชาย ใจดี', 'Ng', 'x'.repeat(60)]) expect(certificateName(name)).toEqual({ name });
     expect(certificateName('  Ada \u00a0  Example ')).toEqual({ name: 'Ada Example' });
     expect(certificateName('Jose\u0301')).toEqual({ name: 'José' });
     expect(certificateName('   ')).toEqual({ name: '' });
+    expect(certificateName('J.Smith').error).toMatch(/space after the dot/);
     expect(certificateName(`${'e\u0301'.repeat(60)}`).name).toHaveLength(60); // counted after NFC
   });
   test('everything else is refused', () => {
     for (const bad of ['A', 'x'.repeat(61), 'https://evil.example', 'Ada <b>', 'Ada 2', 'Ada\u0660', 'Ada 🎉', 'a\nb', 'a\tb', 'Ada\u0000', 'Ada\u202eelpmaxE', 'Ada\u200bB', 'Ada\u2066B', 'Ada_B', 'ada@example.com', 'Ada & Bob', '“Ada”', '...', "-'", '\u3164\u3164', 'Ada\ufe0f', '\u0301Ada',
-      `A${'\u0332'.repeat(5)}`, 'x'.repeat(5000), null, undefined, 5, {}, ['Ada']]) expect([bad, certificateName(bad).name]).toEqual([bad, undefined]);
+      `A${'\u0332'.repeat(5)}`, `A${'\u0300\u0301\u0302\u0303\u0489'.repeat(11)}`, `A${'\u0300\u0301\u0302\u0303\u0903'.repeat(11)}`, 'A\u0302\u0303\u0302\u0302da', 'evil.com', 'Ada www.evil.com', 'x.co', 'приклад.укр', 'x'.repeat(5000), null, undefined, 5, {}, ['Ada']]) expect([bad, certificateName(bad).name]).toEqual([bad, undefined]);
   });
   test('is saved on the own certificate, is private, and an empty one brings the login back', async () => {
     const s = site(), me = s.person('ada', 7);

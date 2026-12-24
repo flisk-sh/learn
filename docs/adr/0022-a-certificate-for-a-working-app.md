@@ -74,8 +74,8 @@ It must be good enough to print, to send and to show on LinkedIn. The first draw
 
 **The name.** The person types it, because a CV has a name and not a GitHub login. Learn cannot check it. So the sheet and the picture always show the GitHub account too, and the public page says that the account holder wrote the name. Without a name the login stands there.
 
-- 2 to 60 characters: letters and accents of any script, spaces, and `. ' ’ -`. So there are no links, digits, emoji, control characters or characters that turn the direction of a text. The text is kept in Unicode form NFC.
-- Letters that nobody can see, and more than four accents on one letter, are refused as well. The rules are in `web/certificate-name.js`, for the page and the server.
+- 2 to 60 characters: letters and accents of any script, spaces, and `. ' ’ -`. So there are no digits, emoji, control characters or characters that turn the direction of a text. Between a dot and a word there must be a space (`J. Smith`), because LinkedIn and mail programs make a link of `evil.com`. The text is kept in Unicode form NFC.
+- Letters that nobody can see, and a pile of more than three accents on one letter (four marks in scripts that need them), are refused as well. The rules are in `web/certificate-name.js`, for the page and the server.
 - `POST /api/certificate/name` saves it on the person's own certificate, at most 10 changes an hour. When the certificate is public, the public list follows at once and the page when it is built again. If the list fails, the person is told; the next save or visit repairs it.
 - Text gets smaller until it fits. The width of each letter is counted a little too large, so this also holds for 60 times the letter W, and when Flisk Sans did not load.
 

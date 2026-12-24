@@ -11,8 +11,11 @@ export function certificateName(text) {
   // The second pattern is about letters that nobody can see, such as U+3164.
   if (!/^[\p{L}\p{M} .'’-]+$/u.test(name) || /\p{Default_Ignorable_Code_Point}/u.test(name)) return { error: "Use only letters, spaces, and . ' ’ - in your name." };
   if (!/\p{L}/u.test(name)) return { error: 'A name needs a letter.' };
-  // Many marks on one letter would run over the lines above and below. No language needs five.
-  if (/^\p{M}|\p{Mn}{5}/u.test(name)) return { error: 'There are too many accents on one letter.' };
+  // evil.com is made of allowed characters, and many apps make a link of it. With a space after the dot it is no address.
+  if (/\.\p{L}\p{M}*\p{L}/u.test(name)) return { error: 'Put a space after the dot, as in J. Smith.' };
+  // Many marks on one letter would run over the lines above and below. No language needs five, and none needs four accents of the kind
+  // that Latin and Cyrillic letters have, where ẫ counts as two. A mark that takes room of its own (Mc) does not start a new letter.
+  if (/^\p{M}|(?:[\p{Mn}\p{Me}]\p{Mc}*){5}/u.test(name) || /[\u0300-\u036f\u0483-\u0489\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]{4}/.test(name.normalize('NFD'))) return { error: 'There are too many accents on one letter.' };
   const { length } = [...name];
   return length < MIN || length > MAX ? { error: `Use ${MIN} to ${MAX} characters.` } : { name };
 }

@@ -81,7 +81,7 @@ export function qr(modules, x, y, size) {
 /** A4, landscape, in 1/10 mm, so 2970 x 2100. */
 export function sheet(c) {
   const X = 1070, name = c.name || c.login, ns = fit(name, 1690, 168);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2970 2100" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}`)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2970 2100" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}, github.com/${c.login}`)}">
 <rect width="2970" height="2100" fill="${PAPER}"/>
 <clipPath id="sb"><path d="M0 0H860V2100H0Z"/></clipPath>
 <rect width="860" height="2100" fill="${DEEP}"/><g clip-path="url(#sb)">${rosette(430, 800, 620, 150, 18, 18, `stroke="${MINT}" stroke-opacity=".13" stroke-width="2"`)}${rosette(430, 800, 980, 120, 26, 12, `stroke="${GOLD}" stroke-opacity=".14" stroke-width="2"`)}</g>
@@ -109,7 +109,7 @@ ${text(X, 1942, 'Checked automatically on the live app. The work was not supervi
 /** LinkedIn's shape, 1200 x 627. */
 export function post(c) {
   const X = 432, name = c.name || c.login, ns = fit(name, 704, 70);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}`)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}, github.com/${c.login}`)}">
 <rect width="1200" height="627" fill="${PAPER}"/><clipPath id="pb"><path d="M0 0H372V627H0Z"/></clipPath><rect width="372" height="627" fill="${DEEP}"/>
 <g clip-path="url(#pb)">${rosette(186, 300, 265, 60, 18, 16, `stroke="${MINT}" stroke-opacity=".14" stroke-width="1"`, 2)}${rosette(186, 300, 420, 50, 26, 10, `stroke="${GOLD}" stroke-opacity=".15" stroke-width="1"`, 2)}</g>
 <rect x="372" width="5" height="627" fill="${GOLD}"/>${emblem(186, 312, 0.72, c.badge, 'p')}
