@@ -19,7 +19,7 @@ sources:
 | What it costs | Nothing | What your provider charges |
 | What can go wrong at night | Almost nothing | More |
 
-Start with the left side. Move to the right when Lena needs something that a page cannot do.
+Start with the left side. There the receptionist does not answer, because Pages runs no server, and your form says *Please call us.* When Lena wants the receptionist online too, move to the right: the same files, started with `node server.mjs`.
 
 ## Write the decision down
 

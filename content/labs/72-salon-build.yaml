@@ -5,7 +5,7 @@ level: beginner
 duration_min: 45
 mode: guide
 goal: "Lena takes bookings on paper. Build her a website with prices, free times and two languages."
-build: "A website in three files, and the small program that you use all week."
+build: "A website in two files, and the small program that you use all week."
 needs:
   - "The computer for this lab, or your own terminal with Node.js and curl"
   - "The files from the lesson \"Your first client\""
@@ -38,6 +38,12 @@ steps:
     cmd: "grep -q 'type=\"module\"' index.html && grep -q 'booking.mjs' index.html && grep -q 'id=\"slots\"' index.html && echo The page uses your function || exit 3"
     expect: "The page uses your function"
     files: []
+  - id: style
+    task: "Make it look like a salon"
+    explain: "Black text on white looks like a mistake. The lesson has a small style to start from. Choose your own colors and letters, then open the page in a browser and look at it."
+    cmd: "grep -q '<style' index.html && grep -q 'font-family' index.html && grep -q 'max-width' index.html && grep -qE 'background|color' index.html && echo It has your colors and your letters || exit 3"
+    expect: "It has your colors and your letters"
+    files: ["index.html"]
   - id: translate
     task: "Get the Slovenian text for the website"
     product: "Translate"

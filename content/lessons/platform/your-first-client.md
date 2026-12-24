@@ -1,6 +1,6 @@
 ---
 title: Your first client
-minutes: 7
+minutes: 9
 icons: [platform, build-me-an-app]
 sources:
   - [Build Me an App, https://build.flisk.si]
@@ -60,3 +60,20 @@ node tool.mjs build.flisk.si plan_app '{"what":"a booking website for a small ha
 ```
 
 [Build Me an App](https://build.flisk.si) answers with the parts that such an app has. A big version has a website, a server and a database. Lena needs the small version first. Knowing what to leave out is part of the job.
+
+## A page that looks like a salon
+
+A page without a style is black text on white, and nobody books there. A few lines between `<style>` and `</style>` in the head change that:
+
+```html
+<style>
+  body { margin: 0 auto; max-width: 40rem; padding: 2rem 1.25rem; background: #fbf6f1; color: #2b1d16; font-family: Georgia, serif; line-height: 1.6; }
+  h1 { font-size: 3rem; line-height: 1.1; }
+  #slots { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+  #slots li { padding: .5rem 1rem; border: 1px solid #c9a48c; border-radius: 2rem; }
+</style>
+```
+
+Change the colors and the letters until it feels like Lena's place. `max-width` keeps the lines short enough to read.
+
+A page with a module does not work when you open it as a file. On your own computer, start a small web server in the folder with `npx serve`, and open the address that it prints.

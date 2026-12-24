@@ -1,8 +1,10 @@
 // A lab step that uses a Flisk product reports a failure to Flisk Traces (docs/adr/0018), without anything from the learner.
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { build } from '../scripts/build.mjs';
 import { labsData, productOf } from '../scripts/labs-data.mjs';
 import { handle } from '../src/index.js';
+import { esc, shownCommand } from '../src/site.js';
 import { fliskSession } from '../src/flisk-session.js';
 
 const { labs } = labsData();
@@ -75,6 +77,30 @@ describe('the course', () => {
     const html = pages.get('/labs/72-salon-build');
     expect(html).toContain('data-report="failed" data-of="translate"');
     expect(html).not.toContain('data-of="page"');
+  });
+  test('a copied command never closes the terminal of the learner', async () => {
+    let seen = 0;
+    for (const lab of Object.values(labs)) for (const step of lab.steps.filter((x) => /\bexit \d/.test(x.cmd))) {
+      seen++;
+      expect(pages.get(`/labs/${lab.id}`), `${lab.id} ${step.id}`).toContain(`<pre><code>${esc(`(${step.cmd})`)}</code></pre>`);
+      const run = Bun.spawnSync(['bash', '-n', '-c', shownCommand(step.cmd)]);
+      expect(run.exitCode, `${lab.id} ${step.id}`).toBe(0);
+    }
+    expect(seen).toBeGreaterThan(10);
+    const run = Bun.spawnSync(['bash', '-c', `${shownCommand('false || exit 3')}\necho still here`]);
+    expect(run.stdout.toString()).toBe('still here\n');
+  });
+  test('the server in the solution sends the website and nothing else from the folder', () => {
+    const lesson = readFileSync(new URL('../content/lessons/platform/an-ai-receptionist.md', import.meta.url), 'utf8');
+    const server = readFileSync(new URL('../solutions/74-salon-receptionist/server.mjs', import.meta.url), 'utf8');
+    expect(lesson).toContain(server.split('\n').slice(1).join('\n')); // what the lesson shows is what runs
+  });
+  test('a shared link has a picture', () => {
+    const html = pages.get('/courses/platform');
+    expect(html).toContain('<meta property="og:image" content="https://learn.flisk.si/og.png">');
+    const png = readFileSync(new URL('../web/og.png', import.meta.url));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    expect(png.length).toBeLessThan(300_000);
   });
   test('no step sends a key or changes something at a product', () => {
     for (const lab of Object.values(labs)) for (const s of lab.steps.filter((x) => x.product && !x.hand)) expect(s.cmd, `${lab.id} ${s.id}`).not.toMatch(/authorization|DELETE|PUT|create_|publish/i);

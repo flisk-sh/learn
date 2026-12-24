@@ -19,6 +19,8 @@ const NAV = [['/', 'Courses'], ['/labs', 'Labs'], ['/certification', 'Exam'], ['
 const icon = (name, cls = 'ic') => `<img class="${cls}" src="/assets/icons/${name}.svg" alt="" width="36" height="36">`;
 const level = (l) => ({ beginner: 'Basic', intermediate: 'Medium', advanced: 'Advanced' })[l] || l;
 export const time = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} hr${min % 60 ? ` ${min % 60} min` : ''}`);
+// A check may end with `exit 3`. In the learner's own terminal that would close the window, so the page shows it in ( ), a shell of its own.
+export const shownCommand = (cmd) => (/\bexit \d/.test(cmd) ? `(${cmd})` : cmd);
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function layout({ path, title, description, body, nav = '', robots = '' }) {
@@ -32,7 +34,7 @@ export function layout({ path, title, description, body, nav = '', robots = '' }
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" href="${esc(url)}">
-<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(description)}"><meta name="twitter:card" content="summary">`}
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(description)}"><meta property="og:site_name" content="Flisk Learn"><meta property="og:image" content="${SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Flisk Learn: courses, labs and an exam"><meta name="twitter:card" content="summary_large_image">`}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
@@ -148,7 +150,7 @@ ${lab.after?.length || lab.continues?.length ? `<p class="before"><b>Do these fi
 ${everyStepOwn ? `<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that a Fleet computer does not have. Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
 <ol class="steps">${lab.steps.map((s, i) => `
 <li class="c" data-step="${esc(s.id)}"${isSelfStep(s) ? ' data-self-step' : ''}><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${isSelfStep(s) ? `<p class="own" data-own>${s.runs_on === 'own' ? 'Runs on your own computer, not on the Fleet computer.' : 'You check this one yourself.'}</p>` : ''}${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
-<div class="codebox"><pre><code>${esc(s.cmd)}</code></pre></div>
+<div class="codebox"><pre><code>${esc(shownCommand(s.cmd))}</code></pre></div>
 <p><b>You pass when:</b> ${esc(s.expect)}</p>
 <div class="row left">${isSelfStep(s) ? `<button type="button" class="p sm" data-self="${esc(s.id)}" aria-pressed="false">I did this${s.runs_on === 'own' ? ' on my computer' : ''}</button>` : `<button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>`}${s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
 <pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p><ul class="next" data-hints hidden></ul>

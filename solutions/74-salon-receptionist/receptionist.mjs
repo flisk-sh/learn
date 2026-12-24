@@ -23,5 +23,5 @@ export async function answer(question) {
   }
 }
 
-// The answer comes from outside, so it is printed on one line.
-console.log((await answer(process.argv[2] ?? '')).replace(/[\r\n]+/g, ' '));
+// Only when somebody typed a question, so that server.mjs can use answer() too. The answer comes from outside: print it on one line.
+if (process.argv[2]) console.log((await answer(process.argv[2])).replace(/[\r\n]+/g, ' '));
