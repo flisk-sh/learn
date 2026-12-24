@@ -1,6 +1,7 @@
 // learn.flisk.si. The pages are static files (dist/, built by scripts/build.mjs) and do not come through here.
 // This Worker runs for what needs a server: signing in, the learner's computer, questions to the docs, and the exam.
 import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
+import { certificate } from './certificate.js';
 import { badgeStatus, exam, publicBadges } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
 import { courseId, endedIn, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, safeFolder, stepOf } from './labs.js';
@@ -183,6 +184,7 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
 }
 
 const EXAM_SIGN_IN = { error: 'Sign in with GitHub to take the exam.', signIn: true };
+const CERTIFICATE_SIGN_IN = { error: 'Sign in with GitHub to get your code and check your app.', signIn: true };
 const signedInPerson = (request, env) => (env.DEV_LOGIN ? { login: env.DEV_LOGIN, id: 1 } : auth.read(request, env));
 
 export async function handle(request, env, { fetchImpl = fetch, cache = globalThis.caches?.default, ctx } = {}) {
@@ -223,6 +225,11 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
       return person ? json(...await exam('status', env, person)) : json(401, EXAM_SIGN_IN);
     }
 
+    if (path === '/api/certificate') {
+      const person = await signedInPerson(request, site);
+      return person ? json(...await certificate('status', env, person, url.searchParams.get('course'), null, { fetchImpl, cache })) : json(401, CERTIFICATE_SIGN_IN);
+    }
+
     return message('Page not found', 'The address may be old, or mistyped.', 404);
   }
 
@@ -241,6 +248,12 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     const person = await signedInPerson(request, site);
     return person ? json(...await exam(step, env, person, await readJson(request))) : json(401, EXAM_SIGN_IN);
   }
+  if (path === '/api/certificate/check') {
+    const person = await signedInPerson(request, site);
+    if (!person) return json(401, CERTIFICATE_SIGN_IN);
+    const body = await readJson(request);
+    return json(...await certificate('check', env, person, body?.course, body, { fetchImpl, cache }));
+  }
   if (['/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop'].includes(path)) {
     const session = await signedInPerson(request, site);
     if (!session) return json(401, { error: 'Start free with GitHub to open a computer.', signIn: true });
@@ -250,7 +263,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 }
 
 // The paths a problem is reported under in full. Any other is cut to its first part.
-const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/auth/login', '/auth/logout'];
+const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/auth/login', '/auth/logout'];
 export default {
   // A lab command may run for 60 seconds, so only a longer answer is slow.
   fetch: traced(async (request, env, ctx) => withSecurityHeaders(await handle(request, env, { ctx }).catch((err) => {

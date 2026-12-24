@@ -6,7 +6,7 @@ Status: Accepted (2026-12-23). The owner accepted the design as written, with "F
 
 ![Flow: the person passes and presses Make public; badges.flisk.si reads a public list from Learn a few times a day and builds the page; LinkedIn links to that page; a visitor's browser asks Learn if the badge is still valid](0014-flow.svg)
 
-- **One badge in the first version: Flisk Foundations.** It is the only thing Learn can check by itself. A course badge would rest on progress that sits in the learner's browser, so there is no course badge until a server has seen the work (part 1).
+- **One badge in the first version: Flisk Foundations.** It is the only thing Learn can check by itself. A course badge would rest on progress that sits in the learner's browser, so there is no course badge until a server has seen the work (part 1). *Since 2026-12-24 there is one such certificate, for a working app: [0022](0022-a-certificate-for-a-working-app.md).*
 - **The page lives on badges.flisk.si**, as a static page. **Learn calls nobody.** badges.flisk.si is a static site on GitHub Pages and cannot receive a call anyway; its build reads a public list from Learn. No service token, no connectors ADR needed (part 2).
 - **Private until the person presses "Make public".** "Make private" and "Delete my results" take it down. Valid 12 months, then the page says "Expired". Every page says "open book, not supervised".
 - **LinkedIn:** a button opens LinkedIn's "Add to profile" form, and next to it Learn shows every field with a copy button. LinkedIn's own help says the link no longer fills the form in, so the copy buttons are the plan, not a fallback (part 5).
