@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readdirSync } from 'node:fs';
 import { labsData } from '../scripts/labs-data.mjs';
-import { isDown } from '../scripts/test-labs.mjs';
+import { isDown, report } from '../scripts/test-labs.mjs';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const { labs } = labsData();
@@ -22,4 +22,18 @@ test('only a product that says it is down is forgiven, never a wrong command', (
   for (const output of ['curl: (22) The requested URL returned error: 502', 'curl: (22) The requested URL returned error: 429', 'curl: (28) Operation timed out', 'TypeError: fetch failed']) expect(isDown(step, output)).toBe(true);
   for (const output of ['', 'curl: (22) The requested URL returned error: 404', 'bash: node: command not found', 'grep: sl.json: No such file or directory']) expect(isDown(step, output)).toBe(false);
   expect(isDown({}, 'curl: (22) The requested URL returned error: 502')).toBe(false); // the learner's own step
+});
+
+test('the monthly run names the product, the lab and the step, and only when the product failed', async () => {
+  const sent = [];
+  const fetchImpl = async (url, init) => { sent.push([url, JSON.parse(init.body)]); return Response.json({ ok: true, kept: true }); };
+  const env = { REPORT_FAILURES: 'yes' };
+  const step = { id: 'translate', product: 'Translate' };
+  expect(await report('72-salon-build', step, 22, { env, fetchImpl })).toBe(true);
+  expect(sent).toEqual([['https://learn.flisk.si/api/report', { lab: '72-salon-build', step: 'translate', answer: 'run' }]]);
+  expect(await report('72-salon-build', step, 3, { env, fetchImpl })).toBe(false); // a file that is not ready
+  expect(await report('72-salon-build', { id: 'page' }, 1, { env, fetchImpl })).toBe(false); // no product
+  expect(await report('72-salon-build', step, 22, { env: {}, fetchImpl })).toBe(false); // a pull request or a laptop
+  expect(sent).toHaveLength(1);
+  expect(await report('72-salon-build', step, 22, { env, fetchImpl: async () => { throw new Error('down'); } })).toBe(false);
 });

@@ -15,7 +15,8 @@ const MINUTES = 15; // only stops a step that hangs: the test machine runs the m
 const sh = async (cwd, command, env = {}) => {
   const run = Bun.spawn(['bash', '-c', `${command}\n`], { cwd, stdout: 'pipe', stderr: 'pipe', timeout: MINUTES * 60_000, env: { ...process.env, ...env } });
   const [out, err] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text()]);
-  return { ok: (await run.exited) === 0, output: `${out}${err}` };
+  const code = await run.exited;
+  return { ok: code === 0, code, output: `${out}${err}` };
 };
 
 // A step that uses a live Flisk product can meet a bad minute there. It is tried again; when the product still says that it is down or
@@ -23,6 +24,16 @@ const sh = async (cwd, command, env = {}) => {
 // wrong command or an answer that changed, always fails.
 const DOWN = /returned error: (?:429|5\d\d)\b|curl: \((?:28|52|56)\)|TimeoutError|fetch failed/;
 export const isDown = (step, output) => Boolean(step.product) && DOWN.test(output);
+// The monthly run tells Flisk Traces which product a failed step used, as the site does for a learner (docs/adr/0018): the lab, the step and
+// nothing else. Exit 3 means that a file is not ready, which is never the product's fault. Never from a pull request or a laptop.
+export async function report(lab, step, code, { env = process.env, fetchImpl = fetch } = {}) {
+  if (env.REPORT_FAILURES !== 'yes' || !step.product || !code || code === 3) return false;
+  const site = 'https://learn.flisk.si';
+  const res = await fetchImpl(`${site}/api/report`, { method: 'POST', headers: { origin: site, 'content-type': 'application/json' }, body: JSON.stringify({ lab, step: step.id, answer: 'run' }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  const kept = res?.ok ? (await res.json().catch(() => null))?.kept === true : false;
+  console.log(kept ? `reported to Traces: ${step.product}, ${lab} ${step.id}` : `::warning::could not report ${step.product}, ${lab} ${step.id}`);
+  return kept;
+}
 const WAIT_MS = 20_000;
 const down = [];
 async function runStep(dir, step) {
@@ -61,6 +72,7 @@ async function testLab(id) {
     const after = await hook('after');
     const missing = (step.files || []).filter((file) => !existsSync(join(dir, file)));
     const ok = before.ok && run.ok && after.ok && !missing.length;
+    if (!run.ok) await report(id, step, run.code);
     if (!ok && isDown(step, run.output) && process.env.GITHUB_EVENT_NAME === 'pull_request') {
       down.push(`${id} ${step.id}`);
       console.log(`::warning::${step.product} did not answer, so ${id} ${step.id} was not checked`);

@@ -25,6 +25,7 @@ So 25 labs have never been checked, and we should expect more of them to be brok
 5. **What a runner cannot do is checked by hand,** and the lab's file says when: lab 24 (needs a Mac or a GPU), lab 31 (needs your own coding agent) and the inspector steps of lab 32.
 6. **A lab that continues another says so,** with the command that copies the earlier files.
 7. **A product that is down does not block a change** (2026-12-24). The Platform course calls more than 20 live products. A step that gets a clear "down" or "busy" answer is tried three times; then a pull request gets a warning, and the monthly run fails.
+   The monthly run also tells Flisk Traces which product failed, through the same open address as the "It did not work" button. Trace watch then files it with the product. It runs on the 3rd at 04:41 UTC, when the free AI allowance is fresh.
 8. **Learners can see the solution,** as a link at the end of the lab.
 
 ## Considered options
