@@ -254,7 +254,7 @@ void (async () => {
         const box = report.closest('[data-product]'), id = report.dataset.of;
         for (const b of $$('button', box)) b.disabled = true;
         const r = await post('/api/report', { lab: LAB, step: id, answer: report.dataset.report });
-        $('[data-reported]', box).textContent = r.error || 'Fine, go on with the next step. We are told which step it was, and nothing about you.';
+        $('[data-reported]', box).textContent = r.error || `Fine, keep building: go on with the next step.${r.kept ? ' Flisk gets the product, the lab, the step, the button you pressed and the version of Learn, not your name or anything you typed.' : ''}`;
         if (r.error) for (const b of $$('button', box)) b.disabled = false;
         // A service that does not answer, or is not open to the learner, never stops the project.
         const d = selfDone();
@@ -414,7 +414,7 @@ void (async () => {
           else {
             wait.append(el('p', '', live === 'waiting' ? 'Your page is being published. This takes a few hours, sometimes longer.' : 'Your page may still be being published. This takes a few hours, sometimes longer.'));
             const row = el('div', 'row left'); row.append(outside(url, 'Try your page'), (() => { const c = button('Check now', 'sm', () => { void check(); }); c.id = `chk-${a.started}`; return c; })());
-            wait.append(row, el('p', 'm', 'You can close this page and come back to the exam page later: your link stays the same. Check now asks GitHub, where the page is hosted, and not Flisk. GitHub can answer from a cache, so a "not yet" can be a few minutes old. Nothing here checks by itself.'));
+            wait.append(row, el('p', 'm', 'You can close this page and come back to the exam page later: your link stays the same. Check now asks GitHub, where the page is hosted, and not Flisk. GitHub can answer from a cache, so a "not yet" can be a few minutes old. This page checks when you open it and when you make the badge public. After that, press Check now.'));
           }
           kids.push(wait);
           const share = el('div', 'bshare'), add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent('Flisk Foundations')}&organizationName=Flisk&issueYear=${new Date(a.started).getUTCFullYear()}&issueMonth=${new Date(a.started).getUTCMonth() + 1}&expirationYear=${new Date(a.validUntil).getUTCFullYear()}&expirationMonth=${new Date(a.validUntil).getUTCMonth() + 1}&certUrl=${encodeURIComponent(url)}&certId=${code}`;

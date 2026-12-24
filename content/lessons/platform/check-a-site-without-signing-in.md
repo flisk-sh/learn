@@ -25,7 +25,7 @@ Open platform.flisk.si, type a website such as `learn.flisk.si`, and press Enter
 | Supported versions | With a repository: is something it uses past its end of life |
 | Stars | With a repository: how many stars Ranker counts for it |
 
-Each check ends as **ok**, **bad** or **unknown**.
+The page shows a score, **Connected**, **To do** or **Could not check** for each one. In the terminal, `state` is `ok` when the check got its answer, `unknown` when it did not, and `bad` when the website is down.
 
 ## Do it from the terminal
 
@@ -59,4 +59,6 @@ The platform does not run your page's JavaScript. If your analytics tag is added
 
 ## Try it
 
-Check your own site, and one of Flisk's. Read each **bad** and **unknown**. What would fix it? The next lesson shows how to keep a site as a project.
+Check the website that you built for Lena, at its pages.flisk.si address. Look for a low score or **To do**, and choose one to improve first. This is what a developer does for a client. **Could not check** means that the check got no answer, so try it again later.
+
+Is your website not online yet? Publish it first with [Choose where to ship](/courses/platform/choose-and-ship). On Day 5 you learn how to keep a site as a project.

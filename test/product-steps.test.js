@@ -79,6 +79,19 @@ describe('the course', () => {
     expect(html).toContain('data-report="failed" data-of="translate"');
     expect(html).not.toContain('data-of="page"');
   });
+  test('says before a button is pressed what is sent, once in each lab with a product step', () => {
+    for (const lab of Object.values(labs)) {
+      const uses = lab.steps.some((s) => s.product);
+      const html = pages.get(`/labs/${lab.id}`);
+      expect(html.split('data-notice').length - 1, lab.id).toBe(uses ? 1 : 0);
+      if (uses) expect(html.indexOf('data-notice'), lab.id).toBeLessThan(html.indexOf('<ol class="steps">'));
+    }
+    expect(pages.get('/labs/72-salon-build')).toContain('Never your name, your files or the output.');
+  });
+  test('never sends the learner to look for faults on a site of Flisk', () => {
+    const lesson = readFileSync(new URL('../content/lessons/platform/check-a-site-without-signing-in.md', import.meta.url), 'utf8');
+    expect(lesson).not.toMatch(/one of Flisk's/);
+  });
   test('a copied command never closes the terminal of the learner', async () => {
     let seen = 0;
     for (const lab of Object.values(labs)) for (const step of lab.steps.filter((x) => /\bexit \d/.test(x.cmd))) {

@@ -71,6 +71,7 @@ These things leave your browser:
 ## Other services a page loads
 
 - flisk.si: the Flisk bar.
+- badges.flisk.si (GitHub Pages): when your badge is public, the exam page asks whether the badge's page is live, so GitHub receives your IP address and the badge code.
 - flisk.sh and analytics.flisk.si: Flisk Analytics counts page views, link clicks and how far a page is scrolled. It sets no cookies; it keeps a random visit id in `sessionStorage` until you close the tab. Open any page with `#flisk-ignore` at the end of its address to stop being counted.
 
 The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. Inter and Space Grotesk, the fonts of the Flisk bar, are served from this site. No page asks Google Fonts or cdnjs for anything.
