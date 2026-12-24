@@ -254,7 +254,7 @@ void (async () => {
         const box = report.closest('[data-product]'), id = report.dataset.of;
         for (const b of $$('button', box)) b.disabled = true;
         const r = await post('/api/report', { lab: LAB, step: id, answer: report.dataset.report });
-        $('[data-reported]', box).textContent = r.error || `Fine, keep building: go on with the next step.${r.kept ? ' Flisk gets the product, the lab, the step and the button you pressed, and nothing about you.' : ''}`;
+        $('[data-reported]', box).textContent = r.error || `Fine, keep building: go on with the next step.${r.kept ? ' Flisk gets the product, the lab, the step, the button you pressed and the version of Learn, not your name or anything you typed.' : ''}`;
         if (r.error) for (const b of $$('button', box)) b.disabled = false;
         // A service that does not answer, or is not open to the learner, never stops the project.
         const d = selfDone();

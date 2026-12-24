@@ -82,7 +82,9 @@ describe('the course', () => {
   test('says before a button is pressed what is sent, once in each lab with a product step', () => {
     for (const lab of Object.values(labs)) {
       const uses = lab.steps.some((s) => s.product);
-      expect(pages.get(`/labs/${lab.id}`).split('data-notice').length - 1, lab.id).toBe(uses ? 1 : 0);
+      const html = pages.get(`/labs/${lab.id}`);
+      expect(html.split('data-notice').length - 1, lab.id).toBe(uses ? 1 : 0);
+      if (uses) expect(html.indexOf('data-notice'), lab.id).toBeLessThan(html.indexOf('<ol class="steps">'));
     }
     expect(pages.get('/labs/72-salon-build')).toContain('Never your name, your files or the output.');
   });
