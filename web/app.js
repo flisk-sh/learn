@@ -165,7 +165,7 @@ void (async () => {
     if (!who) say(`Sign in to open a computer for this ${what}. You can also run the commands on your own.`);
     // A session that ended, or a computer that is gone, is said once and the panel goes back to its start.
     const lost = (r) => {
-      if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('That computer has stopped. Open a new one: your passed steps are kept, and the files that you saved in the editor come back.', true); return true; }
+      if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('The new computer stopped too. Look at your provider in Fleet, then open a computer again. Your saved files are kept.', true); return true; }
       if (r.signIn) {
         // The name in the header comes from a cookie of its own, which can outlive the session. Without this the page says both.
         document.cookie = 'learn_name=; Path=/; Secure; SameSite=Lax; Max-Age=0';
@@ -185,6 +185,16 @@ void (async () => {
       $('[data-state-text]', panel).textContent = `running${r.provider ? ` on ${r.provider}` : ''}`;
       await putBack();
       return computer;
+    };
+    // A computer stops by itself, and the page cannot know before it asks. Then a new one opens, the saved files go back, and
+    // the same thing is done again, once. `extra` is asked for again, because a new computer starts in the first folder.
+    const send = async (path, extra) => {
+      const r = await post(path, { computer, ...at, ...extra() });
+      if (!r.gone) return r;
+      computer = null; store.set('learn:computer', null);
+      if (!(await open())) return { error: 'Your earlier computer had stopped, and a new one did not open yet.', waiting: true };
+      print('Your earlier computer had stopped. This is a new one.\n', 'at');
+      return post(path, { computer, ...at, ...extra() });
     };
     $('[data-open]', panel).addEventListener('click', open);
     $('[data-connect]', panel).addEventListener('submit', async (e) => {
@@ -219,10 +229,10 @@ void (async () => {
       if (field.disabled) { say('The command before this one is still running. Wait for it, then press Run again.', true); return; }
       show(false); field.disabled = true; panel.dataset.busy = '1'; past.push(command); seen = past.length;
       print(where.textContent, 'at'); print(` $ ${command}\n`, 'cmd');
-      const r = await post('/api/run', { computer, ...at, command });
+      const r = await send('/api/run', () => ({ command }));
       if (r.error) print(`${r.error}\n`, 'bad');
       else { if (r.output) print(`${r.output}\n`); if (r.exitCode) print(`(exit ${r.exitCode})\n`, 'bad'); if (r.folder) where.textContent = r.folder; }
-      field.disabled = false; panel.dataset.busy = ''; say(''); if (!lost(r)) field.focus({ preventScroll: true });
+      field.disabled = false; panel.dataset.busy = ''; if (!r.waiting) say(''); if (!lost(r) && computer) field.focus({ preventScroll: true });
     };
     $('[data-line]', panel).addEventListener('submit', async (e) => { e.preventDefault(); const command = field.value.trim(); if (field.disabled) return; field.value = ''; await run(command); });
     // A command in a lesson has a Run button next to Copy.
@@ -266,8 +276,8 @@ void (async () => {
         const path = named + name;
         if (path === file && unsaved()) { show(true); text.focus({ preventScroll: true }); return; }
         if (!mayLeave()) return;
-        const r = await post('/api/file', { computer, ...at, path });
-        if (r.error) { if (!lost(r)) say(r.error, true); return; }
+        const r = await send('/api/file', () => ({ path }));
+        if (r.error) { if (!lost(r) && !r.waiting) say(r.error, true); return; }
         file = path; folder = r.folder; say('');
         $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
         text.value = r.content || (r.fresh ? fileBtn.dataset.template || '' : ''); loaded = text.value; show(true);
@@ -275,15 +285,16 @@ void (async () => {
       }
       if (e.target.closest('[data-close]') && mayLeave()) { file = null; show(false); }
       if (e.target.closest('[data-save]') && file) {
-        const content = text.value, r = await post('/api/file', { computer, ...at, path: file, folder, content });
-        if (r.error) { if (!lost(r)) say(r.error, true); return; }
+        const content = text.value, r = await send('/api/file', () => ({ path: file, folder, content }));
+        if (computer) show(true);
+        if (r.error) { if (!lost(r) && !r.waiting) say(r.error, true); return; }
         loaded = content; $('[data-editor-name]', editor).textContent = `${file} (${unsaved() ? 'not saved' : 'saved'})`; print(`saved ${file}\n`, 'at'); keep(file, content);
       }
       if (check) {
         const li = check.closest('[data-step]'), out = $('[data-out]', li), verdict = $('[data-verdict]', li);
         if (!(await open())) { verdict.hidden = false; verdict.dataset.ok = '0'; verdict.textContent = who ? 'Open a computer first.' : 'Sign in first: the check runs on your computer.'; return; }
         check.disabled = true; out.hidden = false; out.textContent = 'Running the check on your computer…'; verdict.hidden = true;
-        const r = await post('/api/check', { computer, lab: LAB, step: check.dataset.check });
+        const r = await send('/api/check', () => ({ step: check.dataset.check }));
         check.disabled = false;
         if (r.error) { out.textContent = r.error; lost(r); return; }
         out.textContent = `$ ${r.command}\n${r.output || '(no output)'}`;
