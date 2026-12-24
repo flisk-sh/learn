@@ -169,6 +169,19 @@ void (async () => {
     });
     document.addEventListener('click', async (e) => {
       const fileBtn = e.target.closest('[data-file]'), check = e.target.closest('[data-check]'), self = e.target.closest('button[data-self]');
+      const report = e.target.closest('[data-report]');
+      if (report) {
+        const box = report.closest('[data-product]'), id = report.dataset.of;
+        for (const b of $$('button', box)) b.disabled = true;
+        const r = await post('/api/report', { lab: LAB, step: id, answer: report.dataset.report });
+        $('[data-reported]', box).textContent = r.error || 'Fine, go on with the next step. We are told which step it was, and nothing about you.';
+        if (r.error) for (const b of $$('button', box)) b.disabled = false;
+        // A service that does not answer, or is not open to the learner, never stops the project.
+        const d = selfDone();
+        d[LAB] = [...new Set([...(d[LAB] || []), id])];
+        store.set('learn:self', d); passed();
+        return;
+      }
       if (self) {
         const d = selfDone(), id = self.dataset.self, was = d[LAB] || [];
         d[LAB] = was.includes(id) ? was.filter((s) => s !== id) : [...was, id];

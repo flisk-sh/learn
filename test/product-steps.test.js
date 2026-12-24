@@ -1,0 +1,89 @@
+// A lab step that uses a Flisk product reports a failure to Flisk Traces (docs/adr/0018), without anything from the learner.
+import { describe, expect, test } from 'bun:test';
+import { build } from '../scripts/build.mjs';
+import { labsData, productOf } from '../scripts/labs-data.mjs';
+import { handle } from '../src/index.js';
+import { fliskSession } from '../src/flisk-session.js';
+
+const { labs } = labsData();
+const { pages, courses } = build();
+const KID = '202612210923';
+const key = Buffer.from(await crypto.subtle.exportKey('pkcs8', (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])).privateKey)).toString('base64url');
+
+async function post(path, body, { exitCode = 0, origin = 'https://learn.flisk.si', cache } = {}) {
+  const rows = [], work = [];
+  const env = { PUBLIC_ORIGIN: 'https://learn.flisk.si', SESSION_SECRET: 'test-secret', [`FS1_KEY_${KID}`]: key, FLEET_URL: 'https://fleet.test', TRACES: { report: async (r) => { rows.push(r); return { ok: true }; } } };
+  const cookie = (await fliskSession({ slug: 'learn', days: 7 }).cookie(env, { login: 'ada', id: 7 }, Date.now())).split(';')[0];
+  const fetchImpl = async () => Response.json({ exitCode, stdout: 'ada secret output', stderr: '' });
+  const res = await handle(new Request(`https://learn.flisk.si${path}`, { method: 'POST', headers: { origin, 'content-type': 'application/json', ...(path === '/api/check' && { cookie }) }, body: JSON.stringify(body) }), env, { fetchImpl, cache, ctx: { waitUntil: (p) => work.push(p) } });
+  await Promise.all(work);
+  return { status: res.status, body: await res.json(), rows };
+}
+
+describe('a failed step', () => {
+  const at = { computer: 'pod-1', lab: '75-salon-ship' };
+  test('is one row with the product, the lab and the step, and no output', async () => {
+    const { body, rows } = await post('/api/check', { ...at, step: 'found' }, { exitCode: 22 });
+    expect(body.ok).toBe(false);
+    expect(rows).toEqual([{ route: '/labs/75-salon-ship', kind: 'unexpected', why: 'Citable: step found failed, exit 22' }]);
+  });
+  test('that passes, or uses no product, is not reported', async () => {
+    expect((await post('/api/check', { ...at, step: 'found' })).rows).toEqual([]);
+    expect((await post('/api/check', { ...at, step: 'decision' }, { exitCode: 1 })).rows).toEqual([]);
+  });
+  test('because the learner is not done yet (exit 3) is not reported, and gets a kind hint', async () => {
+    const { body, rows } = await post('/api/check', { computer: 'pod-1', lab: '73-salon-ready', step: 'readme' }, { exitCode: 3 });
+    expect(rows).toEqual([]);
+    expect(body.hints[0]).toStartWith('Almost.');
+  });
+});
+
+describe('the buttons', () => {
+  const at = { lab: '76-salon-launch', step: 'customers' };
+  test('work without a sign-in, and send only words from the lab', async () => {
+    const failed = await post('/api/report', { ...at, answer: 'failed', note: 'my name is Ada' });
+    expect(failed.body).toEqual({ ok: true, kept: true });
+    expect(failed.rows).toEqual([{ route: '/labs/76-salon-launch', kind: 'unexpected', why: 'Grow: step customers failed, a learner says' }]);
+    expect((await post('/api/report', { ...at, answer: 'could-not-try' })).rows[0].why).toBe('Grow: step customers could not be tried');
+  });
+  test('refuse another answer, an unknown step, a step with no product and another site', async () => {
+    for (const bad of [{ ...at, answer: 'hello' }, { ...at, answer: 'constructor' }, { ...at, step: 'nope', answer: 'failed' }, { lab: '72-salon-build', step: 'page', answer: 'failed' }, {}]) {
+      const r = await post('/api/report', bad);
+      expect([r.status, r.rows]).toEqual([400, []]);
+    }
+    expect((await post('/api/report', { ...at, answer: 'failed' }, { origin: 'https://evil.example' })).status).toBe(403);
+  });
+  test('stop counting after 60 a day from one visitor', async () => {
+    const kept = new Map();
+    const cache = { match: async (r) => kept.get(r.url)?.clone(), put: async (r, res) => { kept.set(r.url, res); } };
+    let sent = 0;
+    for (let i = 0; i < 65; i++) sent += (await post('/api/report', { ...at, answer: 'failed' }, { cache })).rows.length;
+    expect(sent).toBe(60);
+  });
+});
+
+describe('the course', () => {
+  const platform = courses.find((c) => c.id === 'platform');
+  test('has five parts, and each ends with a lab', () => {
+    expect(platform.chapters).toHaveLength(5);
+    for (const ch of platform.chapters) expect(ch.items.at(-1).lab, ch.title).toBeTruthy();
+  });
+  test('uses more than 20 products', () => {
+    expect(new Set(platform.chapters.flatMap((ch) => ch.items).filter((i) => i.lab).flatMap((i) => i.lab.steps.map((s) => s.product)).filter(Boolean)).size).toBeGreaterThan(20);
+  });
+  test('shows both buttons on a product step only', () => {
+    const html = pages.get('/labs/72-salon-build');
+    expect(html).toContain('data-report="failed" data-of="translate"');
+    expect(html).not.toContain('data-of="page"');
+  });
+  test('no step sends a key or changes something at a product', () => {
+    for (const lab of Object.values(labs)) for (const s of lab.steps.filter((x) => x.product && !x.hand)) expect(s.cmd, `${lab.id} ${s.id}`).not.toMatch(/authorization|DELETE|PUT|create_|publish/i);
+  });
+  test('speaks about building and shipping, never about testing Flisk', () => {
+    const texts = platform.chapters.flatMap((ch) => ch.items).map((i) => (i.lab ? JSON.stringify(i.lab) : i.html));
+    for (const text of [platform.title, platform.text, ...texts]) expect(text).not.toMatch(/you are the test|find what breaks|tester|report a bug|\bbugs?\b/i);
+  });
+  test('a product name that could carry something else is refused', () => {
+    expect(() => productOf({ id: 'x' }, { id: 'y', product: 'a@b.c' })).toThrow('product');
+  });
+});

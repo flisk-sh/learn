@@ -1,0 +1,63 @@
+id: 74-salon-receptionist
+title: "Day 3: a receptionist that answers with AI"
+track: ecosystem
+level: beginner
+duration_min: 40
+mode: guide
+continues: [73-salon-ready]
+goal: "Write a small program that answers the questions of customers, says when it does not know, and never shows an error."
+build: "receptionist.mjs, which you can put behind any website."
+needs:
+  - "The computer for this lab, or your own terminal with Node.js and curl"
+  - "Your files from day 2"
+docs:
+  - label: "Flisk Inference"
+    url: https://inference.flisk.si/llms.txt
+steps:
+  - id: model
+    task: "Say hello to the model"
+    product: "Flisk Inference"
+    explain: "No key is needed. Everybody shares one daily allowance."
+    cmd: "curl -fsS -m 55 https://inference.flisk.si/v1/guest/messages -H 'content-type: application/json' -d '{\"model\":\"flisk-wolf-chat\",\"max_tokens\":40,\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one word\"}]}' | grep -oE '\"text\": ?\"[^\"]+\"'"
+    expect: "A short hello."
+    files: []
+  - id: price
+    task: "Write receptionist.mjs, and ask it what a haircut costs"
+    explain: "The question is process.argv[2]. Put the prices, the opening times and the address into system. Print only the answer."
+    cmd: "node --check receptionist.mjs || exit 3; a=$(node receptionist.mjs 'How much is a haircut?'); echo \"$a\"; echo \"$a\" | grep -q 25 || exit 3"
+    expect: "An answer with 25."
+    files: ["receptionist.mjs"]
+  - id: honest
+    task: "Ask something that Lena does not offer"
+    explain: "Tell the model in system what to say when it does not know: Please call us."
+    cmd: "a=$(node receptionist.mjs 'Do you sell cars?'); echo \"$a\"; echo \"$a\" | grep -qi call || exit 3"
+    expect: "An answer that asks the customer to call."
+    files: []
+  - id: bad-day
+    task: "Take the model away. The customer must still get a useful answer"
+    explain: "Let the program read the address from process.env.MODEL_URL, and use the real one when it is empty. Here it gets an address where nobody answers. Catch that with try and catch."
+    cmd: "a=$(MODEL_URL=http://127.0.0.1:9 node receptionist.mjs 'Hello' 2>&1) || exit 3; echo \"$a\"; echo \"$a\" | grep -qi call && ! echo \"$a\" | grep -qi error || exit 3"
+    expect: "Please call us, or your own words with \"call\", and no error."
+    files: []
+  - id: limit
+    task: "Refuse a question that is too long, without asking the model"
+    explain: "300 characters are plenty for a question to a salon."
+    cmd: "a=$(MODEL_URL=http://127.0.0.1:9 node receptionist.mjs \"$(printf 'long %.0s' $(seq 200))\"); echo \"$a\"; echo \"$a\" | grep -qi short || exit 3"
+    expect: "A sentence that asks for a shorter question."
+    files: []
+  - id: second-opinion
+    task: "Ask Chat for a website for the same salon, and compare it with yours"
+    product: "Flisk Chat"
+    explain: "Give it the real prices. Then check that it used them."
+    cmd: "echo Open https://chat.flisk.si in your browser"
+    expect: "Two pages next to each other, and one idea that you take over."
+    check: hand
+    files: []
+  - id: run-it
+    task: "On your own computer, see what you need to run a bigger app"
+    product: "Flisk CLI"
+    explain: "This is for the day when Lena needs a server and a database."
+    cmd: "echo Open https://flisk.sh in your browser"
+    expect: "npx @flisk-sh/flisk doctor lists what is there and what is missing."
+    check: hand
+    files: []

@@ -63,6 +63,16 @@ paths:
     who: You can write a small program and want AI to be your job.
     outcome: An assistant that answers from your own documents, measured and ready to hand to a customer.
     courses: [models, knowledge, harness, reliable, deliver]
+  - id: first-client
+    title: From beginner to your first client
+    who: You wrote your first program, and you want to build something that somebody uses.
+    outcome: A website for a client, live at a public address, and a page for your portfolio.
+    courses: [first-code, platform, publish, change]
+  - id: owner
+    title: From website owner to more customers
+    who: You run a shop, a studio or a small company. You do not want to write code.
+    outcome: One thing on your website repaired, and one real person contacted.
+    courses: [business, publish]
 tracks:
   - id: start
     title: Start from zero
@@ -161,15 +171,34 @@ courses:
         items: [identity/one-login, identity/connectors]
   - id: platform
     track: ecosystem
-    title: Flisk Platform
+    title: "Flisk Platform: your first client"
     level: Basic
     icon: platform
-    text: Check any site without signing in, keep it as a project, and know what the platform may do in your name.
-    learn: [Check a site and read what is bad or unknown, Find the code samples and the SDK for your project, Say what Deploy through Ship may and may not do]
-    before: Nothing to install. A GitHub account if you want to save a project.
+    text: Lena needs a website for her hair salon. Build it, add an AI receptionist, ship it and find the first customers. Five days, one real project.
+    learn: [Build a website from an empty folder, Use other people's services from your own program, Add an AI that knows when to say "please call us", Choose a place and put your work online, Win the first customers and keep the site running]
+    before: The course "Your first program", or the same knowledge. A free GitHub account. Nothing to install and no card.
     chapters:
-      - title: One place for every Flisk service
-        items: [platform/check-a-site-without-signing-in, platform/projects-connections-and-code, platform/deploy-through-ship]
+      - title: "Day 1. Build it"
+        items: [platform/your-first-client, lab:72-salon-build]
+      - title: "Day 2. Get it ready"
+        items: [platform/ready-for-launch, lab:73-salon-ready]
+      - title: "Day 3. Add an AI receptionist"
+        items: [platform/an-ai-receptionist, lab:74-salon-receptionist]
+      - title: "Day 4. Ship it"
+        items: [platform/choose-and-ship, platform/check-a-site-without-signing-in, platform/deploy-through-ship, lab:75-salon-ship]
+      - title: "Day 5. Launch it and keep it running"
+        items: [platform/launch-and-keep-it-running, platform/projects-connections-and-code, lab:76-salon-launch]
+  - id: business
+    track: ecosystem
+    title: Flisk Business for owners
+    level: Basic
+    icon: business
+    text: No code. See your website as a customer does, understand what is wrong, and fix one thing today.
+    learn: [Look at your website from outside, Understand a score without technical words, Hand a repair to somebody so that it gets done]
+    before: A website, yours or a friend's. No account and nothing to install.
+    chapters:
+      - title: From your address to one repair
+        items: [business/add-your-website, business/read-the-answers, business/fix-one-thing, lab:77-one-repair]
   - id: docker
     track: tools
     title: Docker, as far as Flisk needs it

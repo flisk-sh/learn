@@ -1,0 +1,80 @@
+id: 75-salon-ship
+title: "Day 4: ship Salon Lena"
+track: ecosystem
+level: beginner
+duration_min: 45
+mode: guide
+continues: [74-salon-receptionist]
+goal: "Compare places and prices, write down your choice, and put the website online."
+build: "A public address that you can send to anybody."
+needs:
+  - "The computer for this lab, or your own terminal with Node.js and curl"
+  - "Your files from day 3"
+  - "A GitHub account to publish"
+docs:
+  - label: "Pages"
+    url: https://pages.flisk.si/about
+steps:
+  - id: prices
+    task: "See what a computer in the cloud costs today"
+    product: "Fleet"
+    explain: "An hour looks cheap. Multiply it by 730 to get a month."
+    cmd: "curl -fsS -m 50 https://fleet.flisk.si/v1/prices > prices.json && node -e \"const { prices } = JSON.parse(require('fs').readFileSync('prices.json')); for (const p of prices.filter((x) => typeof x.pricePerHour === 'number').sort((a, b) => a.pricePerHour - b.pricePerHour).slice(0, 5)) console.log(p.label, p.pricePerHour, 'dollars an hour')\" | grep ."
+    expect: "The five cheapest places."
+    files: []
+  - id: free
+    task: "Find places that need no card"
+    product: "Host"
+    explain: "Free places have a catch. The file hosts.json says which one."
+    cmd: "curl -fsS -m 50 https://host.flisk.si/v1/hosts-catalog > hosts.json && node -e \"const { hosts } = JSON.parse(require('fs').readFileSync('hosts.json')); console.log(hosts.filter((h) => h.card === false).map((h) => h.name).join(', '))\" | grep ."
+    expect: "Some names."
+    files: []
+  - id: decision
+    task: "Write decision.md: the place, the price, and the reason"
+    explain: "For a page without a server, Pages is a good answer. It is your decision, so write your own reason."
+    cmd: "grep -qiE 'free|euro|dollar|[0-9]' decision.md && grep -qi because decision.md && cat decision.md || exit 3"
+    expect: "Your decision, with a price and the word because."
+    files: ["decision.md"]
+  - id: publish
+    task: "Put the website online with Pages"
+    product: "Pages"
+    explain: "The page explains the ways to publish. Put the function from booking.mjs into the page first, so that it is one file."
+    cmd: "echo Open https://pages.flisk.si/about in your browser"
+    expect: "The website opens at a public address, also on your phone."
+    check: hand
+    files: []
+  - id: project
+    task: "Write down your address in project.env"
+    explain: "The first time, the file names this website. Press \"Edit project.env\" and put your own address in, without https://. REPO is your repository on GitHub, as owner/name."
+    cmd: "[ -s project.env ] || printf 'SITE=learn.flisk.si\\nREPO=flisk-sh/learn\\n' > project.env; cat project.env; . ./project.env; curl -fsS -o /dev/null -m 20 \"https://$SITE\" && echo It is online || exit 3"
+    expect: "Your address, and It is online"
+    files: ["project.env"]
+  - id: look
+    task: "Look at your live website with every service of Flisk Platform"
+    product: "Platform"
+    explain: "bad is a task for you. Open platform.flisk.si to read it in words."
+    cmd: ". ./project.env; curl -fsS -m 55 \"https://platform.flisk.si/api/check?site=$SITE&repo=$REPO\" > check.ndjson && grep -oE '\"check\":\"[a-z]+\",\"state\":\"[a-z]+\"' check.ndjson && ! grep -q '\"state\":\"unknown\"' check.ndjson"
+    expect: "Nine lines, each ok or bad."
+    files: []
+  - id: preview
+    task: "See how your link looks when somebody shares it"
+    product: "Link Preview"
+    explain: "A low score mostly means that the picture is missing. Put a real one online and change og:image."
+    cmd: ". ./project.env; curl -fsS -m 50 \"https://link-preview.flisk.si/api/check?url=$SITE\" > preview.json; grep -oE '\"score\": ?[0-9]+' preview.json | head -n 1 | grep ."
+    expect: "A line such as \"score\":80."
+    files: []
+  - id: found
+    task: "See if ChatGPT and other AI can quote the website"
+    product: "Citable"
+    explain: "The file found.json lists every check, and how to pass it."
+    cmd: ". ./project.env; curl -fsS -m 50 \"https://citable.flisk.si/api/check?url=$SITE\" > found.json; grep -oE '\"score\": ?[0-9]+' found.json | head -n 1 | grep ."
+    expect: "A line such as \"score\":80."
+    files: []
+  - id: ship
+    task: "Optional: deploy an app from GitHub with Ship, open it, and stop it again"
+    product: "Ship"
+    explain: "You need an account at a provider, and it may charge you. If you do not have one, skip this step."
+    cmd: "echo Open https://ship.flisk.si in your browser"
+    expect: "The app opens at its address. After you stop it, it does not."
+    check: hand
+    files: []

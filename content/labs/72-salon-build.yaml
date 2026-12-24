@@ -1,0 +1,60 @@
+id: 72-salon-build
+title: "Day 1: build the website for Salon Lena"
+track: ecosystem
+level: beginner
+duration_min: 45
+mode: guide
+goal: "Lena takes bookings on paper. Build her a website with prices, free times and two languages."
+build: "A website in three files, and the small program that you use all week."
+needs:
+  - "The computer for this lab, or your own terminal with Node.js and curl"
+  - "The files from the lesson \"Your first client\""
+docs:
+  - label: "HTML basics"
+    url: https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Your_first_website/Creating_the_content
+steps:
+  - id: tool
+    task: "Save tool.mjs from the lesson, and ask what parts a booking website has"
+    product: "Build Me an App"
+    explain: "Press \"Edit tool.mjs\", copy the file from the lesson and save it. The plan is for the big version. This week you build the small one."
+    cmd: "node --check tool.mjs || exit 3; node tool.mjs build.flisk.si plan_app '{\"what\":\"a booking website for a small hair salon\"}' > plan.json && grep -oE '\"you_get\":\"[^\"]+\"' plan.json"
+    expect: "One line that names the parts, such as a website, a server and a database."
+    files: ["tool.mjs"]
+  - id: page
+    task: "Write index.html with the name of the salon as the heading, and both prices"
+    explain: "A haircut is 25 euro and a beard is 15 euro. Start from the page that you made in \"Your first program\". The viewport line makes it fit a phone: <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+    cmd: "grep -qi '<h1>.*Lena' index.html && grep -q '25' index.html && grep -q '15' index.html && grep -q 'name=\"viewport\"' index.html && echo The page has a name, two prices and fits a phone || exit 3"
+    expect: "The page has a name, two prices and fits a phone"
+    files: ["index.html"]
+  - id: slots
+    task: "Write booking.mjs: a function freeSlots(booked) that returns the hours that are still free"
+    explain: "The salon is open from 9 to 17 and each visit takes an hour, so the last one starts at 16:00. The function gets a list of booked hours and leaves them out. Begin with: export function freeSlots(booked) {"
+    cmd: "node -e \"import('./booking.mjs').then(({ freeSlots }) => { const free = freeSlots(['10:00', '13:00']); console.log(free.join(' ')); if (free.length !== 6 || free[0] !== '09:00' || free.includes('10:00') || freeSlots([]).length !== 8) process.exitCode = 3; }).catch((e) => { console.log(e.message); process.exitCode = 3; })\""
+    expect: "09:00 11:00 12:00 14:00 15:00 16:00"
+    files: ["booking.mjs"]
+  - id: connect
+    task: "Show the free hours on the page"
+    explain: "Give the list on the page id=\"slots\". In a <script type=\"module\"> import freeSlots from ./booking.mjs and fill the list."
+    cmd: "grep -q 'type=\"module\"' index.html && grep -q 'booking.mjs' index.html && grep -q 'id=\"slots\"' index.html && echo The page uses your function || exit 3"
+    expect: "The page uses your function"
+    files: []
+  - id: translate
+    task: "Get the Slovenian text for the website"
+    product: "Translate"
+    explain: "Half of the customers speak Slovenian. A machine translation is a first version: a client who speaks the language should read it."
+    cmd: "curl -fsS -m 50 'https://translate.flisk.si/api/translate?q=Haircuts%20and%20beards.%20Open%20Tuesday%20to%20Saturday.&from=en&to=sl' > sl.json && grep -oE '\"text\":\"[^\"]+\"' sl.json"
+    expect: "The sentence in Slovenian."
+    files: []
+  - id: address
+    task: "Find how the address of the street is written"
+    product: "Search"
+    explain: "The salon is at Mestni trg 5. Never type an address from memory."
+    cmd: "curl -fsS -m 50 'https://search.flisk.si/api/places?q=Ljubljana%20Mestni%20trg' > place.json && grep -oE '\"address\":\"[^\"]+\"' place.json | head -n 1 | grep ."
+    expect: "1000 Ljubljana, Slovenia"
+    files: []
+  - id: two-languages
+    task: "Put the Slovenian sentence and the address on the page"
+    explain: "Mark the sentence with lang=\"sl\", so that a screen reader says it right. Put the address between <address> and </address>."
+    cmd: "grep -q 'lang=\"sl\"' index.html && grep -q '<address>' index.html && grep -q '1000 Ljubljana' index.html && echo Two languages and an address || exit 3"
+    expect: "Two languages and an address"
+    files: []

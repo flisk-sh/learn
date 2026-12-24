@@ -36,6 +36,7 @@ export const hintFor = (lab, step, { exitCode, output = '' } = {}) => {
   const text = String(output), hints = [];
   const earlier = [...(lab.continues || []), ...(lab.after || [])];
   if (step.hint) hints.push(step.hint);
+  if (exitCode === 3) hints.push('Almost. Your file is not there yet, or something is still missing in it. Read the output, change the file, save it and press Check again.');
   if (exitCode === 124 || exitCode === 137 || /timed? ?out/i.test(text)) hints.push('The command ran out of time: a computer stops a command after 60 seconds. Downloads are kept, so press Check again. The second try is usually faster.');
   if (exitCode === 127 || /command not found/i.test(text)) hints.push(`A program is missing. Check the steps of this lab in order${earlier.length ? `, and finish lab ${first(earlier)} on this computer first` : ''}.`);
   if (lab.env?.length && /KeyError|API[_ ]?KEY|\b401\b|Unauthorized|MODEL/i.test(`${text}\n${step.cmd}`)) hints.push(`Your key is not set for this lab. Press "Edit .env" at the top of the lab, add ${lab.env.map((n) => `${n}=…`).join(' and ')}, save, then check again. Every lab has its own folder, so each one needs its own .env.`);

@@ -22,7 +22,7 @@ A project has a **name**, a **site address** and, if you want, a **GitHub reposi
 
 ## Connections
 
-For a project, the platform shows one line for every Flisk service. According to its README, each line says one of four things: **connected**, **to do**, **ready**, or **not open yet**. The screen explains each in words, next to the line. Read the line before you press anything.
+For a project, the platform shows one line for each of 14 Flisk services. The others are on the [services page](https://platform.flisk.si/services), as links. According to its README, each line says one of four things: **connected**, **to do**, **ready**, or **not open yet**. The screen explains each in words, next to the line. Read the line before you press anything.
 
 Two services are not open to everyone yet. Analytics is invite only, and Traces takes reports from Flisk's own apps only. The platform tells you, so you do not look for a button that is not there. The README for the platform names what is not done yet.
 

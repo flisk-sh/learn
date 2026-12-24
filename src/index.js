@@ -8,7 +8,7 @@ import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { nameCookie } from './name-cookie.js';
 import { withSecurityHeaders } from './security-headers.js';
-import { failed, traced } from './trace.js';
+import { failed, sendTrace, traced } from './trace.js';
 
 export { ExamRecord } from './exam.js';
 
@@ -70,8 +70,24 @@ async function ask(request, env, { fetchImpl, cache }) {
   return json(200, { answer: done.text, sources: sources.filter((s) => cited.has(s.n)).length ? sources.filter((s) => cited.has(s.n)) : sources, passages: [], labs });
 }
 
+// One row for Flisk Traces about a product that a lab step uses. Every word in it comes from the lab, none from the learner.
+const stepRow = (lab, step, what) => ({ route: `/labs/${lab.id}`, kind: 'unexpected', why: `${step.product}: step ${step.id} ${what}` });
+
+// "It did not work" and "Skip this step" (docs/adr/0018). No sign-in, because most products are tried without one.
+const REPORTS = { failed: 'failed, a learner says', 'could-not-try': 'could not be tried' };
+const REPORTS_PER_VISITOR = 60, REPORTS_PER_DAY = 1000;
+async function report(request, env, { cache, ctx }) {
+  const body = await readJson(request);
+  const lab = labById(body?.lab), step = stepOf(lab, body?.step);
+  if (!step?.product || !Object.hasOwn(REPORTS, String(body.answer))) return json(400, { error: 'No such step.' });
+  const visitor = request.headers.get('cf-connecting-ip') || 'local';
+  if (!(await takeToday(cache, `report/${visitor}`, REPORTS_PER_VISITOR)) || !(await takeToday(cache, 'reports', REPORTS_PER_DAY))) return json(200, { ok: true, kept: false });
+  sendTrace(env, ctx, stepRow(lab, step, REPORTS[body.answer]));
+  return json(200, { ok: true, kept: true });
+}
+
 // Everything Practice does on a computer. The learner is signed in; Fleet checks that the computer is theirs.
-async function practice(path, request, env, login, fetchImpl) {
+async function practice(path, request, env, login, fetchImpl, ctx) {
   if (!fleetReady(env)) return json(503, { error: 'Computers are not set up on this site yet.' });
   const fleet = fleetClient(env, login, fetchImpl);
   const body = await readJson(request);
@@ -122,6 +138,9 @@ async function practice(path, request, env, login, fetchImpl) {
     const r = await fleet.run(id, inLabDir(lab, step.cmd));
     if (r.error) return failed(r);
     const exitCode = Number(r.data.exitCode), output = outputOf(r.data);
+    // Exit 3 means that the learner's own file is not ready yet. Any other failure of a step that uses a Flisk product is most likely
+    // the product's, and is reported (docs/adr/0018). The output is never sent.
+    if (step.product && exitCode !== 0 && exitCode !== 3) sendTrace(env, ctx, stepRow(lab, step, `failed, exit ${exitCode}`));
     return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output }) }) });
   }
 
@@ -153,7 +172,7 @@ async function practice(path, request, env, login, fetchImpl) {
 const EXAM_SIGN_IN = { error: 'Sign in with GitHub to take the exam.', signIn: true };
 const signedInPerson = (request, env) => (env.DEV_LOGIN ? { login: env.DEV_LOGIN, id: 1 } : auth.read(request, env));
 
-export async function handle(request, env, { fetchImpl = fetch, cache = globalThis.caches?.default } = {}) {
+export async function handle(request, env, { fetchImpl = fetch, cache = globalThis.caches?.default, ctx } = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
   const origin = env.PUBLIC_ORIGIN || url.origin;
@@ -203,6 +222,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     return new Response(null, { status: 303, headers });
   }
   if (path === '/api/ask') return ask(request, env, { fetchImpl, cache });
+  if (path === '/api/report') return report(request, env, { cache, ctx });
   const step = /^\/api\/exam\/(start|finish|delete|publish|unpublish)$/.exec(path)?.[1];
   if (step) {
     const person = await signedInPerson(request, site);
@@ -211,16 +231,16 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
   if (['/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop'].includes(path)) {
     const session = await signedInPerson(request, site);
     if (!session) return json(401, { error: 'Start free with GitHub to open a computer.', signIn: true });
-    return practice(path, request, env, session.login, fetchImpl);
+    return practice(path, request, env, session.login, fetchImpl, ctx);
   }
   return json(404, { error: 'not found' });
 }
 
 // The paths a problem is reported under in full. Any other is cut to its first part.
-const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/auth/login', '/auth/logout'];
+const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/auth/login', '/auth/logout'];
 export default {
   // A lab command may run for 60 seconds, so only a longer answer is slow.
-  fetch: traced(async (request, env) => withSecurityHeaders(await handle(request, env).catch((err) => {
+  fetch: traced(async (request, env, ctx) => withSecurityHeaders(await handle(request, env, { ctx }).catch((err) => {
     console.error('[learn]', err);
     failed(request, err);
     return json(500, { error: 'Something broke on our side.' });

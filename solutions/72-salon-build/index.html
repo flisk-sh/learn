@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salon Lena</title>
+</head>
+<body>
+<h1>Salon Lena</h1>
+<p>Haircuts and beards. Open Tuesday to Saturday.</p>
+<p lang="sl">Frizure in brade. Odprto od torka do sobote.</p>
+<ul>
+<li>Haircut: 25 euro</li>
+<li>Beard: 15 euro</li>
+</ul>
+<h2>Free today</h2>
+<ul id="slots"></ul>
+<address>Mestni trg 5, 1000 Ljubljana, Slovenia</address>
+<script type="module">
+import { freeSlots } from './booking.mjs';
+
+const list = document.querySelector('#slots');
+for (const hour of freeSlots(['10:00', '13:00'])) {
+  const item = document.createElement('li');
+  item.textContent = hour;
+  list.append(item);
+}
+</script>
+</body>
+</html>
