@@ -21,17 +21,21 @@ export const labDir = (lab) => `labs/${lab.id}`;
 // lab's folder is loaded before every command instead: that is where a lab's keys and settings go.
 // A cloud computer starts bare and small: put uv and flisk on the PATH (installed once, quietly) and pick a model its
 // two CPUs can answer with. npm installs into the learner's home, because /usr/local belongs to root. A learner's .env, loaded after, can still change LAB_MODEL.
-export const SETUP = 'export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; command -v flisk || npm install -g @flisk-sh/flisk; } >/dev/null 2>&1';
+// Flisk needs Node 22.12, and some computers come with an older one (E2B: 20.9). The npm package `node` puts a newer one in the
+// learner's home, in about 7 seconds and without root.
+export const NODE = `node -e "const [a, b] = process.versions.node.split('.'); process.exit(a > 22 || (a == 22 && b >= 12) ? 0 : 1)" || npm install -g node@22`;
+export const SETUP = `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; ${NODE}; command -v flisk || npm install -g @flisk-sh/flisk; } >/dev/null 2>&1`;
 export const inLabDir = (lab, command) => `${SETUP}; mkdir -p ${labDir(lab)} && cd ${labDir(lab)} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ${command}\n)`;
 // A lesson's commands run in one folder for the whole course, so a file from one lesson is there in the next. A lesson teaches
 // `cd`, so the folder the learner went to is remembered between commands, as in a real terminal. Only the tool that a command
 // names is installed first (the program flisk, not an address such as build.flisk.si): somebody's first `pwd` must not wait for an install. See docs/adr/0020.
 export const courseId = (id) => (typeof id === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(id) ? id : null);
 const TOOLS = { uv: 'curl -LsSf https://astral.sh/uv/install.sh | sh', flisk: 'npm install -g @flisk-sh/flisk' };
+const BEFORE = { flisk: `${NODE}; ` };
 const AT = '::learn-folder:';
 export const lessonFolder = (course) => `cat "$HOME/.learn-${course}" 2>/dev/null || echo "$HOME/lessons/${course}"`;
 export const inLessonDir = (course, command) => {
-  const install = Object.entries(TOOLS).filter(([name]) => new RegExp(String.raw`(?<![\w.@/-])${name}(?![\w.-])`).test(command)).map(([name, get]) => `{ command -v ${name} || ${get}; } >/dev/null 2>&1; `).join('');
+  const install = Object.entries(TOOLS).filter(([name]) => new RegExp(String.raw`(?<![\w.@/-])${name}(?![\w.-])`).test(command)).map(([name, get]) => `{ ${BEFORE[name] || ''}command -v ${name} || ${get}; } >/dev/null 2>&1; `).join('');
   return `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global; ${install}mkdir -p "$HOME/lessons/${course}"; cd "$(${lessonFolder(course)})" 2>/dev/null || cd "$HOME/lessons/${course}"; trap 'pwd > "$HOME/.learn-${course}"; printf "\\n${AT}%s" "$(pwd | sed "s|^$HOME|~|")"' EXIT\n${command}\n`;
 };
 // The last line that such a command prints is the folder it ended in, for the prompt. It is taken off the output here.
