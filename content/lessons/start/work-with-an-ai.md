@@ -1,6 +1,7 @@
 ---
 title: Work with an AI, and check its answer
 minutes: 10
+files: [index.html, price.js]
 icons: [first-code]
 sources:
   - [Command line crash course (MDN), https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line]

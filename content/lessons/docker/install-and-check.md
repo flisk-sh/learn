@@ -1,6 +1,7 @@
 ---
 title: Install Docker and check it
 minutes: 6
+computer: own
 icons: [package]
 sources:
   - [Docker Desktop for Mac, https://docs.docker.com/desktop/setup/install/mac-install/]

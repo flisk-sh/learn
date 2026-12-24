@@ -1,6 +1,7 @@
 ---
 title: Share something private
 minutes: 4
+computer: own
 icons: [put-my-page-online]
 sources:
   - [Private files, https://github.com/flisk-sh/pages#private-files-that-are-never-hosted]

@@ -4,7 +4,7 @@ One place to learn Flisk and AI engineering, in three steps:
 
 | Step | What it is | Needs |
 | --- | --- | --- |
-| **Course** | Short lessons to read. The Flisk Ecosystem track prepares you for the exam. | Nothing |
+| **Course** | Short lessons to read. A lesson with commands has a computer beside it to run them. The Flisk Ecosystem track prepares you for the exam. | Nothing to read; the same as a lab to use the computer |
 | **Lab** | Work on a computer. A step passes when its command exits with 0 there. | Sign-in (through login.flisk.si) and a Fleet provider, or your own computer |
 | **Exam** | A practice exam with a reason and a source for each answer. The real exam is not open yet. | Nothing |
 
@@ -30,7 +30,7 @@ bun test test
 | To change | Edit | Then run |
 | --- | --- | --- |
 | A course, or the order of lessons | `content/courses.yaml` | |
-| A lesson | `content/lessons/<course>/<lesson>.md` | |
+| A lesson | `content/lessons/<course>/<lesson>.md`. `files: [a.js]` adds Edit buttons, `computer: own` says it is not for a Fleet computer ([ADR 20](docs/adr/0020-a-computer-beside-every-lesson-with-commands.md)) | |
 | A lab | `content/labs/<lab>.yaml` (the AI Engineering order is in `content/parts.yaml`) | `bun scripts/labs-data.mjs` |
 | A practice question | `content/exam/foundations-practice-1.json`. The right answers come first in `options`; the page shuffles them | |
 | The short handbook | `docs/handbook/handbook.html` | `sh docs/handbook/build.sh` |
@@ -56,7 +56,7 @@ A merge to `main` deploys. `wrangler.toml` lists the address, the Inference bind
 
 - A written answer is capped at 60 a day for everyone and 12 a day per visitor (`LEARN_AI_PER_DAY`).
 - A command on a computer may run for 60 seconds at most (Fleet's limit).
-- Each command is a new shell. A `.env` file in the lab's folder is loaded before every command.
+- Each command is a new shell. In a lab, a `.env` file in the lab's folder is loaded before every command. In a lesson, the folder you went to with `cd` is kept.
 - Finished lessons and passed steps are kept in the learner's browser, not on the server.
 
 ## Licence

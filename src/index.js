@@ -3,7 +3,7 @@
 import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
 import { badgeStatus, exam, publicBadges } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
-import { hintFor, inLabDir, isSelfStep, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
+import { courseId, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { nameCookie } from './name-cookie.js';
@@ -126,8 +126,10 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
     return r.error && !isGone(r) ? failed(r) : json(200, { ok: true });
   }
 
-  const lab = labById(body.lab);
-  if (!lab) return json(404, { error: 'No such lab.' });
+  // A lesson has a computer too (docs/adr/0020). It has no steps, so there is nothing to check: only commands and files.
+  const course = body.lab === undefined && path !== '/api/check' ? courseId(body.course) : null;
+  const lab = course ? null : labById(body.lab);
+  if (!lab && !course) return json(404, { error: 'No such lab.' });
 
   // The check is the lab's own command, read here from the lab, never from the page: a step passes on the
   // computer's exit code, not on the learner's word.
@@ -148,17 +150,20 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
   if (path === '/api/run') {
     const command = String(body.command || '').trim();
     if (!command || command.length > 2000) return json(400, { error: 'Type a command.' });
-    const r = await fleet.run(id, inLabDir(lab, command));
+    const r = await fleet.run(id, course ? inLessonDir(course, command) : inLabDir(lab, command));
     return r.error ? failed(r) : json(200, { exitCode: Number(r.data.exitCode), output: outputOf(r.data) });
   }
 
   if (path === '/api/file') {
     const file = safeFile(body.path);
     if (!file) return json(400, { error: 'That file name is not allowed.' });
-    const full = `${labDir(lab)}/${file}`;
+    // In a lesson, a file opens in the folder that the learner went to with cd: the last line, after any greeting of the computer.
+    const at = course ? await fleet.run(id, lessonFolder(course)) : null;
+    if (at?.error) return failed(at);
+    const full = `${course ? String(at.data.stdout || '').trim().split('\n').at(-1) || `lessons/${course}` : labDir(lab)}/${file}`;
     if (typeof body.content === 'string') {
-      if (file.includes('/')) await fleet.run(id, `mkdir -p ${labDir(lab)}/${file.slice(0, file.lastIndexOf('/'))}`);
-      else await fleet.run(id, `mkdir -p ${labDir(lab)}`);
+      // Fleet makes the folder of a file that it writes; a lab's own folder is made here first.
+      if (lab) await fleet.run(id, `mkdir -p ${full.slice(0, full.lastIndexOf('/'))}`);
       const r = await fleet.write(id, full, body.content);
       return r.error ? failed(r) : json(200, { ok: true });
     }

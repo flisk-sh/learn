@@ -119,14 +119,31 @@ ${course.area ? `<div class="c"><h3>Check yourself</h3><p style="margin:8px 0 12
 const toc = (course, current) => `<aside class="toc"><a href="/courses/${course.id}" style="display:block;font-weight:700">${esc(course.title)}</a><nav aria-label="Course outline">${course.chapters.map((ch) => `<h3>${esc(ch.title)}</h3>${ch.items.map((it) => `<a href="${itemPath(course, it)}" data-item="${esc(itemKey(course, it))}"${it === current ? ' aria-current="page"' : ''}><span class="tick" style="width:16px;height:16px;margin-top:4px"></span><span>${it.lab ? 'Lab: ' : ''}${esc(it.title)}</span></a>`).join('')}`).join('')}</nav></aside>`;
 const nextOf = (course, item) => { const all = itemsOf(course); return all[all.indexOf(item) + 1]; };
 
+// The learner's Fleet computer: the terminal and the editor beside a lab or a lesson. web/app.js makes it work.
+const computerPanel = ({ what, note, hidden = false, files = [] }) => `<section class="box" data-computer data-state="off" aria-label="Your computer"${hidden ? ' hidden' : ''}><div class="in">
+<h2>Your computer <span class="st" data-state-text>off</span></h2>
+<p class="say" data-say role="status">Open a computer to run this ${what}. It is yours, from the provider you connect to Fleet.</p>
+<div class="row left"><button type="button" class="p" data-open>Open a computer</button><a class="b p" href="${SIGN_IN}" data-signin hidden>Start free with GitHub</a>${files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">Edit ${esc(f)}</button>`).join('')}<button type="button" class="sm" data-stop hidden>Stop the computer</button></div>
+<form class="stack" data-connect hidden><p>Fleet has no computer provider for you yet. Paste one key. Fleet keeps it; this site does not.</p>
+<label class="field">Provider<select name="provider">${PROVIDERS.map((p) => `<option value="${p.id}">${esc(p.label)} · ${esc(p.note)}</option>`).join('')}</select></label>
+<label class="field">Key<input name="key" type="password" autocomplete="off" required minlength="8"></label>
+<p>Get a key: ${PROVIDERS.map((p) => `<a href="${p.url}" target="_blank" rel="noopener">${esc(p.label)}</a>`).join(' · ')}</p><button class="p">Connect and open</button></form>
+<div class="stack" data-shell hidden><pre class="term" data-term tabindex="0" aria-label="Terminal output"></pre>
+<form class="line" data-line><span>$</span><input name="command" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command" placeholder="type a command, press Enter"></form>
+<div class="ed" data-editor hidden><b data-editor-name></b><textarea spellcheck="false" aria-label="File contents"></textarea><div class="row left"><button type="button" class="p sm" data-save>Save to the computer</button><button type="button" class="sm" data-close>Close</button></div></div>
+<p class="m" style="color:#a9b8af">${note}</p></div>
+</div></section>`;
+
+const OWN_LESSON = '<p class="own">Run the commands of this lesson on your own computer. They need something that a Fleet computer does not have, such as Docker or your own sign-in.</p>';
+
 export const lessonPage = (course, item) => {
-  const next = nextOf(course, item);
+  const next = nextOf(course, item), fleet = item.computer === 'fleet';
   return layout({
     path: itemPath(course, item), nav: '/', title: `${item.title} | Flisk Learn`, description: item.description,
-    body: `<div class="w read">${toc(course, item)}<article class="prose">${coursePath(course, 'course')}${item.icons.length ? `<div class="icons">${item.icons.map((n) => icon(n)).join('')}</div>` : ''}<h1>${esc(item.title)}</h1><p class="m">${item.minutes} min</p>${item.html}
+    body: `<div class="w read${fleet ? ' with-box" data-lesson="' + esc(course.id) : ''}">${toc(course, item)}<article class="prose">${coursePath(course, 'course')}${item.icons.length ? `<div class="icons">${item.icons.map((n) => icon(n)).join('')}</div>` : ''}<h1>${esc(item.title)}</h1><p class="m">${item.minutes} min</p>${item.computer === 'own' ? OWN_LESSON : ''}${item.html}
 ${readInBook(item.book || [])}
 <p class="src">Source: ${item.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}</p>
-<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : 'Done. Finish the course'}</a></div></article></div>`,
+<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', files: item.files, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
   });
 };
 
@@ -161,19 +178,7 @@ ${s.product ? `<div class="prod" data-product><span>This step uses <b>${esc(s.pr
 </ol>
 <p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when". A step that only a Fleet computer can check stays unchecked until you open one.</p>
 <div class="pager"><a class="b" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : 'Back to the course'}</a></div></div>
-<section class="box" data-computer data-state="off" aria-label="Your computer"${everyStepOwn ? ' hidden' : ''}><div class="in">
-<h2>Your computer <span class="st" data-state-text>off</span></h2>
-<p class="say" data-say role="status">Open a computer to run this lab. It is yours, from the provider you connect to Fleet.</p>
-<div class="row left"><button type="button" class="p" data-open>Open a computer</button><a class="b p" href="${SIGN_IN}" data-signin hidden>Start free with GitHub</a><button type="button" class="sm" data-stop hidden>Stop the computer</button></div>
-<form class="stack" data-connect hidden><p>Fleet has no computer provider for you yet. Paste one key. Fleet keeps it; this site does not.</p>
-<label class="field">Provider<select name="provider">${PROVIDERS.map((p) => `<option value="${p.id}">${esc(p.label)} · ${esc(p.note)}</option>`).join('')}</select></label>
-<label class="field">Key<input name="key" type="password" autocomplete="off" required minlength="8"></label>
-<p>Get a key: ${PROVIDERS.map((p) => `<a href="${p.url}" target="_blank" rel="noopener">${esc(p.label)}</a>`).join(' · ')}</p><button class="p">Connect and open</button></form>
-<div class="stack" data-shell hidden><pre class="term" data-term tabindex="0" aria-label="Terminal output"></pre>
-<form class="line" data-line><span>$</span><input name="command" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command" placeholder="type a command, press Enter"></form>
-<div class="ed" data-editor hidden><b data-editor-name></b><textarea spellcheck="false" aria-label="File contents"></textarea><div class="row left"><button type="button" class="p sm" data-save>Save to the computer</button><button type="button" class="sm" data-close>Close</button></div></div>
-<p class="m" style="color:#a9b8af">Commands run in <code style="background:#1c2b22">labs/${esc(lab.id)}</code> for up to 60 seconds. Each one starts a new shell, so put keys in a <code style="background:#1c2b22">.env</code> file there.</p></div>
-</div></section></div>`,
+${computerPanel({ what: 'lab', hidden: everyStepOwn, note: `Commands run in <code style="background:#1c2b22">labs/${esc(lab.id)}</code> for up to 60 seconds. Each one starts a new shell, so put keys in a <code style="background:#1c2b22">.env</code> file there.` })}</div>`,
   });
 };
 

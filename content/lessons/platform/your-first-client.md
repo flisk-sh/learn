@@ -1,6 +1,7 @@
 ---
 title: Your first client
 minutes: 9
+files: [tool.mjs, index.html]
 icons: [platform, build-me-an-app]
 sources:
   - [Build Me an App, https://build.flisk.si]

@@ -183,3 +183,13 @@ footer{background:var(--ink);color:#d5e0d9;padding:28px 0;font-size:15px}footer 
 .prod button{border-width:1px;font-weight:500}
 .pc-first-client{background:linear-gradient(150deg,#5a1a06,#c2560a)}
 .pc-owner{background:linear-gradient(150deg,#063c3a,#0b7a75)}
+
+/* The Fleet computer beside a lesson (docs/adr/0020): the same panel as in a lab, as a card next to the text. */
+.codebox .copy.run{right:78px;background:var(--g);color:var(--ink);font-weight:700}.codebox:has(.run) pre{padding-right:140px}
+.w.with-box{max-width:1440px;grid-template-columns:210px minmax(0,1fr) minmax(360px,460px);gap:32px}
+.with-box>.box{align-self:stretch;min-width:0;color:#d5e0d9}
+.with-box>.box .in{top:88px;max-height:calc(100vh - 110px);background:var(--ink);border-radius:8px;padding:20px}
+@media(max-width:1180px){.w.with-box{grid-template-columns:minmax(0,1fr) minmax(320px,400px)}.with-box>.toc{display:none}}
+@media(max-width:900px){.w.with-box{grid-template-columns:minmax(0,1fr)}.with-box>.toc{display:block}.with-box>.box .in{max-height:none}}
+/* On a phone the computer comes before the steps: below them, nobody finds it. */
+@media(max-width:900px){.lab>.box,.with-box>.box{order:-1}.with-box>.toc{order:-2}}

@@ -1,6 +1,7 @@
 ---
 title: Pages or Ship?
 minutes: 5
+computer: own
 icons: [put-my-page-online, host]
 sources:
   - [Pages, https://github.com/flisk-sh/pages#readme]

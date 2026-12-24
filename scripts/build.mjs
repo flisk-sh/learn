@@ -9,6 +9,7 @@ import { labsData } from './labs-data.mjs';
 import { appleTouchIcon } from '../src/apple-touch-icon.js';
 import { SECURITY_HEADERS } from '../src/security-headers.js';
 import { checkBooks, resolveRefs } from '../src/books.js';
+import { lessonComputer } from '../src/lesson-computer.js';
 import * as site from '../src/site.js';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
@@ -31,14 +32,14 @@ function lesson101(file, courseId) {
     const url = new URL(to, `${DOCS}/101/`).href;
     return `](${url})`;
   });
-  return { slug: file, title, description: goal[0].toUpperCase() + goal.slice(1), minutes, icons: [], sources: [['Flisk 101', `${DOCS}/101/${file}.md`]], html: `<p>${markdown(goal[0].toUpperCase() + goal.slice(1)).replace(/<\/?p>/g, '').trim()}</p>${markdown(body)}` };
+  return { slug: file, title, description: goal[0].toUpperCase() + goal.slice(1), minutes, icons: [], sources: [['Flisk 101', `${DOCS}/101/${file}.md`]], ...lessonComputer(`<p>${markdown(goal[0].toUpperCase() + goal.slice(1)).replace(/<\/?p>/g, '').trim()}</p>${markdown(body)}`) };
 }
 function lesson(ref, books) {
   const [, front, ...rest] = text(`content/lessons/${ref}.md`).split(/^---\n/m); // --- front --- body
   const body = rest.join('---\n');
   const f = Bun.YAML.parse(front);
   const first = body.split('\n').find((l) => /^[A-Z*]/.test(l)).replace(/[*`]/g, '').replace(/\[([^[\]]+)\]\([^()]+\)/g, '$1');
-  return { slug: ref.split('/').pop(), title: f.title, description: first.slice(0, 180), minutes: f.minutes, icons: f.icons || [], sources: f.sources, book: resolveRefs(f.book, books, `content/lessons/${ref}.md`), html: markdown(body) };
+  return { slug: ref.split('/').pop(), title: f.title, description: first.slice(0, 180), minutes: f.minutes, icons: f.icons || [], sources: f.sources, book: resolveRefs(f.book, books, `content/lessons/${ref}.md`), ...lessonComputer(markdown(body), f) };
 }
 
 export function catalog() {

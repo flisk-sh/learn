@@ -10,6 +10,10 @@ A **terminal** is a window where you type what you want the computer to do. A pr
 
 ## Open it
 
+The quickest way is on this page: press **Open a computer**. You get a small Linux computer with a terminal, and nothing you type there can harm your own. Press **Run** on a command below, or type it yourself.
+
+Your own computer has a terminal too:
+
 - **Mac:** press Command and Space, type `Terminal`, press Return.
 - **Windows:** open the Start menu, type `Terminal`, press Enter.
 - **Linux:** open the app called Terminal.
@@ -27,7 +31,7 @@ ls
 
 ## Install Node.js
 
-**Node.js** runs programs written in JavaScript. Get it from [nodejs.org](https://nodejs.org/en/download), then close the terminal, open it again and type:
+**Node.js** runs programs written in JavaScript. The computer on this page has it. For your own computer, get it from [nodejs.org](https://nodejs.org/en/download), then close the terminal and open it again. Check it:
 
 ```bash
 node --version
