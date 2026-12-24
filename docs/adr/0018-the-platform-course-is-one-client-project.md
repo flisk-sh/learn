@@ -1,6 +1,6 @@
 # 0018. The Flisk Platform course is one client project
 
-Status: Accepted (2026-12-24). The owner asked for real tasks, as in AWS courses. Learn's part of [.github ADR 0006](https://github.com/flisk-sh/.github/blob/main/docs/adr/0006-the-platform-course-finds-our-bugs.md). Extends [0013](0013-short-cloud-courses.md) and [0010](0010-a-lab-never-leaves-you-stuck.md).
+Status: Accepted (2026-12-24). The owner asked for real tasks, as in AWS courses. Learn's part of [.github ADR 0006](https://github.com/flisk-sh/.github/blob/main/docs/adr/0006-the-platform-course-finds-our-bugs.md). Extends [0013](0013-short-cloud-courses.md) and [0010](0010-a-lab-never-leaves-you-stuck.md). [0021](0021-the-learner-sets-everything-up.md) replaces point 6 for the Node and React course, and takes four products out of this one.
 
 ## Context
 

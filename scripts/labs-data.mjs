@@ -15,6 +15,14 @@ export const runsOn = (lab, step) => {
   return where;
 };
 
+// project: the folder of the learner's own repository. Labs with the same project continue in that folder, so no files are copied (docs/adr/0021).
+export const projectOf = (lab) => {
+  if (lab.project === undefined) return undefined;
+  if (!/^[a-z][a-z0-9-]{1,39}$/.test(lab.project)) throw new Error(`${lab.id}: project must be the name of a folder`);
+  if (lab.steps.some((s) => runsOn(lab, s) !== 'own')) throw new Error(`${lab.id}: a lab in the learner's own repository runs on their own computer`);
+  return lab.project;
+};
+
 // The Flisk product that a step uses. When the step fails, Learn reports it to Flisk Traces under this name (docs/adr/0018).
 export const productOf = (lab, step) => {
   if (step.product !== undefined && !/^[A-Z][A-Za-z ]{1,29}$/.test(step.product)) throw new Error(`${lab.id} ${step.id}: product must be a product's name`);
@@ -27,7 +35,7 @@ export function labsData() {
     const lab = yaml(`content/labs/${file}`);
     labs[lab.id] = {
       id: lab.id, title: lab.title, level: lab.level, minutes: lab.duration_min, goal: lab.goal, build: lab.build || '',
-      needs: lab.needs || [], ...(lab.continues && { continues: lab.continues }), ...(lab.after && { after: lab.after }), ...(lab.env && { env: lab.env }), ...(lab.steps.some((s) => s.product === 'Platform') && { platform: true }), docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
+      needs: lab.needs || [], ...(projectOf(lab) && { project: lab.project }), ...(lab.continues && { continues: lab.continues }), ...(lab.after && { after: lab.after }), ...(lab.env && { env: lab.env }), ...(lab.steps.some((s) => s.product === 'Platform') && { platform: true }), docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
       steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [], ...(runsOn(lab, s) === 'own' && { runs_on: 'own' }), ...(s.check === 'hand' && { hand: true }), ...(productOf(lab, s) && { product: s.product }), ...(s.hint && { hint: s.hint }) })),
     };
   }

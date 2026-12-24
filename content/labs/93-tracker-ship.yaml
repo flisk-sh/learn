@@ -1,0 +1,85 @@
+id: 93-tracker-ship
+title: "Put it online with Ship"
+track: ecosystem
+level: intermediate
+duration_min: 45
+mode: guide
+runs_on: own
+project: job-tracker
+continues: [92-tracker-one-app]
+goal: "Your app at a public address, on your own provider account, with settings that only you can change."
+build: "A live app that answers with your code, and that lets only you write."
+needs:
+  - "Your repository from lab 92, pushed to GitHub"
+  - "A free account at a provider. Ship shows you which ones it can use"
+docs:
+  - label: "Ship"
+    url: https://github.com/flisk-sh/ship#readme
+steps:
+  - id: deploy
+    task: "Connect a provider, and deploy your repository"
+    product: "Ship"
+    explain: "Sign in, choose job-tracker, press Deploy, and follow the steps for the provider. Then read the full log from top to bottom. You know every command in it."
+    cmd: "echo Open https://ship.flisk.si in your browser"
+    expect: "Ship says that job-tracker is live, and your page opens at its address."
+    check: hand
+    files: []
+  - id: address
+    task: "Write down your address, and call your own API"
+    explain: "Add a line to project.env: APP=https://job-tracker-your-name.app.flisk.si. Copy the address from Ship. If the app sleeps, open it in your browser first and wait for your page: a command does not wake it."
+    cmd: |-
+      grep -qE '^APP=https?://' project.env || { echo Add APP=https://... to project.env first; exit 3; }
+      . ./project.env
+      curl -fsS -m 20 "$APP/api/jobs" || { echo "$APP does not answer. Open it in your browser, wait for your page, and try again"; exit 3; }
+    expect: "The list, from the internet."
+    files: ["project.env"]
+  - id: locked
+    task: "Try to add something as a stranger"
+    explain: "The same request as in lab 90, now against the app that everybody can reach."
+    cmd: |-
+      . ./project.env
+      code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$APP/api/jobs" -H 'content-type: application/json' -d '{"company":"A","role":"B"}')
+      echo "$code"; [ "$code" = 401 ] || exit 3
+    expect: "401"
+    files: []
+  - id: secrets
+    task: "Save APP_PASSWORD and LEARN_CODE, and deploy again"
+    product: "Ship"
+    explain: "The password is in your password manager. The code is on the page of this course, under the certificate, when you are signed in. Save both in the tab Secrets, then press Redeploy with these secrets."
+    cmd: "echo Open https://ship.flisk.si in your browser"
+    expect: "The new log names both secrets, and shows no value."
+    check: hand
+    files: []
+  - id: code
+    task: "See that the setting arrived"
+    explain: "Your code did not change. Only the environment did."
+    cmd: |-
+      . ./project.env
+      got=$(curl -fsS -m 20 "$APP/api/learn") || { echo "$APP does not answer. Open it in your browser, wait for your page, and try again"; exit 3; }
+      echo "$got"; echo "$got" | grep -qE '"code":"[^"]+"' || { echo There is no code yet. Save LEARN_CODE in Ship and deploy again; exit 3; }
+    expect: "A line with your own code from Learn."
+    files: []
+  - id: phone
+    task: "Add an application from your phone, and find it from your computer"
+    explain: "Open the app on the phone and use your password there. Then run this command. It looks for a fourth application in the live list."
+    cmd: |-
+      . ./project.env
+      count=$(curl -fsS -m 20 "$APP/api/jobs" | grep -o '"id":' | wc -l)
+      echo "Applications: $((count))"; [ "$count" -gt 3 ] || exit 3
+    expect: "Applications: 4, or more."
+    files: []
+  - id: sleep
+    task: "Let it sleep, and wake it"
+    product: "Ship"
+    explain: "Half an hour after the deploy Ship stops the machine. Come back then and open your address. Before the page appears, write down what you expect to find in the list."
+    cmd: "echo Open your address in your browser"
+    expect: "A waiting page, then your app with three applications. The fourth is gone, and you can say why."
+    check: hand
+    files: []
+  - id: project
+    task: "Add the address to your project in Flisk Platform"
+    explain: "Open the project, add the website, and look at the connections again."
+    cmd: "echo Open https://platform.flisk.si in your browser"
+    expect: "Your project has a repository and a website, and Ship is connected."
+    check: hand
+    files: []

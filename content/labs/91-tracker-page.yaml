@@ -1,0 +1,78 @@
+id: 91-tracker-page
+title: "Build the page"
+track: ecosystem
+level: intermediate
+duration_min: 45
+mode: guide
+runs_on: own
+project: job-tracker
+continues: [90-tracker-api]
+goal: "A React page that shows the list, adds to it, and says what is happening when something goes wrong."
+build: "Three components, a style, and a build with Vite."
+needs:
+  - "Your repository from lab 90"
+  - "The files from the lesson \"A page in React\""
+docs:
+  - label: "Thinking in React"
+    url: https://react.dev/learn/thinking-in-react
+  - label: "Labels for forms"
+    url: https://www.w3.org/WAI/tutorials/forms/labels/
+steps:
+  - id: install
+    task: "Install React and Vite"
+    explain: "React goes to the visitor, so it is a dependency. Vite only builds, so it is a dev dependency."
+    cmd: "grep -q '\"vite\"' package.json || exit 3; npm install --no-audit --no-fund && npm ls react vite --depth 0"
+    expect: "react@19.3.1 and vite@8.4.4."
+    files: ["package.json"]
+  - id: build
+    task: "Build the page"
+    explain: "A mistake in a file stops the build and names the line. Read the first error, not the last one."
+    cmd: "for f in vite.config.js index.html src/main.jsx src/App.jsx src/api.js src/style.css; do [ -s $f ] || { echo $f is missing; exit 3; }; done; npm run build && ls dist/assets"
+    expect: "One file that ends in .css and one that ends in .js."
+    files: ["vite.config.js", "index.html", "src/main.jsx", "src/App.jsx", "src/api.js", "src/style.css"]
+  - id: states
+    task: "Show the list in all four states"
+    explain: "React can also draw a component to text, without a browser. This draws your list four times: loading, failed, empty and with one job. The name of the company has a script tag in it, which must come out as harmless text."
+    cmd: |-
+      [ -s src/JobList.jsx ] || exit 3
+      npx vite build --ssr src/JobList.jsx --outDir node_modules/.check --logLevel error || exit 3
+      cat > node_modules/.check/list.mjs <<'END'
+      import { createElement } from 'react';
+      import { renderToStaticMarkup } from 'react-dom/server';
+      import { JobList } from './JobList.js';
+      const draw = (state, jobs = []) => renderToStaticMarkup(createElement(JobList, { state, jobs }));
+      const all = [draw('loading'), draw('error'), draw('ready'), draw('ready', [{ id: 1, company: '<script>', role: 'Developer', status: 'applied' }])];
+      console.log(all.join('\n'));
+      const right = new Set(all).size === 4 && all[1].includes('role="alert"') && all[3].includes('&lt;script&gt;');
+      process.exitCode = right ? 0 : 3;
+      END
+      node node_modules/.check/list.mjs
+    expect: "Four different texts. The second has role=\"alert\", and the last has &lt;script&gt;."
+    files: ["src/JobList.jsx"]
+  - id: labels
+    task: "Give every field a label"
+    explain: "This draws your form and looks for the label of each field, as a screen reader does."
+    cmd: |-
+      [ -s src/JobForm.jsx ] || exit 3
+      npx vite build --ssr src/JobForm.jsx --outDir node_modules/.check --logLevel error || exit 3
+      cat > node_modules/.check/form.mjs <<'END'
+      import { createElement } from 'react';
+      import { renderToStaticMarkup } from 'react-dom/server';
+      import { JobForm } from './JobForm.js';
+      const html = renderToStaticMarkup(createElement(JobForm, { onAdded() {} }));
+      const ids = [...html.matchAll(/<input[^>]* id="([^"]+)"/g)].map((m) => m[1]);
+      const labels = ids.map((id) => html.split(`for="${id}">`)[1]?.split('<')[0]);
+      console.log(labels.join('\n'));
+      const right = labels.length === 3 && labels.every(Boolean) && html.split('<input').length === 4;
+      process.exitCode = right ? 0 : 3;
+      END
+      node node_modules/.check/form.mjs
+    expect: "Company, Role and Password."
+    files: ["src/JobForm.jsx"]
+  - id: look
+    task: "Use it in your browser, and try to break it"
+    explain: "Start npm run dev:server in one terminal and npm run dev in another. Add an application with a wrong password, then with the right one. Stop the server and reload the page. Make the window as narrow as a phone, and go through the form with the Tab key only."
+    cmd: "echo Open http://localhost:5173 in your browser"
+    expect: "Each time the page says what happened, and your text stays after an error."
+    check: hand
+    files: []
