@@ -27,7 +27,10 @@ export const isDown = (step, output) => Boolean(step.product) && DOWN.test(outpu
 // The monthly run tells Flisk Traces which product a failed step used, as the site does for a learner (docs/adr/0018): the lab, the step and
 // nothing else. Exit 3 means that a file is not ready, which is never the product's fault. Never from a pull request or a laptop.
 export async function report(lab, step, code, { env = process.env, fetchImpl = fetch } = {}) {
-  if (env.REPORT_FAILURES !== 'yes' || !step.product || !code || code === 3) return false;
+  if (env.REPORT_FAILURES !== 'yes' || !step.product || !code) return false;
+  // Here the files are our finished solution, so "not ready" means that the product answers in another form or that the solution is old.
+  // A person has to look which of the two it is.
+  if (code === 3) { console.log(`::warning::${lab} ${step.id}: the solution is not accepted any more, or ${step.product} answers in another form. Not reported to Traces`); return false; }
   const site = 'https://learn.flisk.si';
   const res = await fetchImpl(`${site}/api/report`, { method: 'POST', headers: { origin: site, 'content-type': 'application/json' }, body: JSON.stringify({ lab, step: step.id, answer: 'run' }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
   const kept = res?.ok ? (await res.json().catch(() => null))?.kept === true : false;

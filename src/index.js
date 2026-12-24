@@ -6,6 +6,7 @@ import { fleetClient, fleetReady } from './fleet.js';
 import { courseId, endedIn, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, safeFolder, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
+import { logError } from './log.js';
 import { nameCookie } from './name-cookie.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { failed, sendTrace, traced } from './trace.js';
@@ -61,7 +62,7 @@ async function ask(request, env, { fetchImpl, cache }) {
   try {
     reply = await askModel(env, answerMessages(question, passages), fetchImpl);
   } catch (err) {
-    console.error('[ask] model call failed:', String(err.message).replace(/[\r\n]+/g, ' '));
+    logError('[ask] model call failed:', err);
     return json(200, { ...read, why: failureOf(err) });
   }
   const done = finishAnswer(reply, passages);
@@ -83,7 +84,19 @@ async function report(request, env, { cache, ctx }) {
   if (!step?.product || !Object.hasOwn(REPORTS, String(body.answer))) return json(400, { error: 'No such step.' });
   const visitor = request.headers.get('cf-connecting-ip') || 'local';
   if (!(await takeToday(cache, `report/${visitor}`, REPORTS_PER_VISITOR)) || !(await takeToday(cache, 'reports', REPORTS_PER_DAY))) return json(200, { ok: true, kept: false });
-  sendTrace(env, ctx, stepRow(lab, step, REPORTS[body.answer]));
+  const row = stepRow(lab, step, REPORTS[body.answer]);
+  // The monthly run waits for the answer of Traces: a lost report must not look like a delivered one. A learner does not wait.
+  if (body.answer === 'run') {
+    const sha = String(env.CF_VERSION_METADATA?.tag ?? '');
+    try {
+      const answer = await env.TRACES?.report({ ...row, ...(/^[0-9a-f]{7,40}$/i.test(sha) && { sha }) });
+      return json(200, { ok: true, kept: answer?.ok === true });
+    } catch (err) {
+      logError('[report]', err);
+      return json(200, { ok: true, kept: false });
+    }
+  }
+  sendTrace(env, ctx, row);
   return json(200, { ok: true, kept: true });
 }
 
@@ -254,7 +267,7 @@ const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api
 export default {
   // A lab command may run for 60 seconds, so only a longer answer is slow.
   fetch: traced(async (request, env, ctx) => withSecurityHeaders(await handle(request, env, { ctx }).catch((err) => {
-    console.error('[learn]', err);
+    logError('[learn]', err);
     failed(request, err);
     return json(500, { error: 'Something broke on our side.' });
   })), { routes: ROUTES, slowMs: 65_000 }),
