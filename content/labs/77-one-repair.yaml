@@ -1,0 +1,58 @@
+id: 77-one-repair
+title: "One repair for your website"
+track: ecosystem
+level: beginner
+duration_min: 20
+mode: guide
+runs_on: own
+goal: "Look at your website from outside, choose one problem, and hand it to somebody."
+build: "A message that gets one thing repaired."
+needs:
+  - "Your website address"
+  - "A browser. No account"
+docs:
+  - label: "Every Flisk service"
+    url: https://platform.flisk.si/services
+steps:
+  - id: look
+    task: "Look at your website"
+    product: "Flisk Business"
+    cmd: "echo Open https://business.flisk.si in your browser"
+    expect: "Four answers. Read all of them before you decide anything."
+    check: hand
+    files: []
+  - id: ai
+    task: "Find the answer about ChatGPT and other AI, and read the first thing to fix"
+    product: "Flisk Business"
+    cmd: "echo Open https://business.flisk.si in your browser"
+    expect: "You can say it in your own words."
+    check: hand
+    files: []
+  - id: links
+    task: "See how your link looks in a chat"
+    product: "Link Preview"
+    cmd: "echo Open https://link-preview.flisk.si in your browser"
+    expect: "A picture, a title and a sentence that you would click on."
+    check: hand
+    files: []
+  - id: mail
+    task: "Check the part of your email address after the @"
+    product: "Email Domain Score"
+    cmd: "echo Open https://mail-score.flisk.si in your browser"
+    expect: "A score, and what to add if something is missing."
+    check: hand
+    files: []
+  - id: message
+    task: "Choose one problem and send the four lines from the lesson to whoever can fix it"
+    explain: "One problem, not five. The others wait until this one is done."
+    cmd: "echo Send one message, about one problem"
+    expect: "The message names your address, one problem, and how you will check it."
+    check: hand
+    files: []
+  - id: contact
+    task: "Read who to contact today, and write to one person"
+    product: "Grow"
+    cmd: "echo Open https://business.flisk.si/example in your browser"
+    expect: "One message to one person, in your own words."
+    check: hand
+    files: []

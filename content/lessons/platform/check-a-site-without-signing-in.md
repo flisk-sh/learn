@@ -21,6 +21,9 @@ Open platform.flisk.si, type a website such as `learn.flisk.si`, and press Enter
 | Citable | Can an AI answer cite the page |
 | Mail | Whether the domain's mail records are set up |
 | README and GEL | With a GitHub repository: how good the README is, and whether GEL guards the repository |
+| Pinned actions | With a repository: can the tools in its build change without you |
+| Supported versions | With a repository: is something it uses past its end of life |
+| Stars | With a repository: how many stars Ranker counts for it |
 
 Each check ends as **ok**, **bad** or **unknown**.
 

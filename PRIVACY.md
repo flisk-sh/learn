@@ -64,6 +64,7 @@ These things leave your browser:
 - **Signing in.** login.flisk.si signs you in with GitHub and tells Learn your GitHub name and number. Learn does not talk to GitHub itself.
 - **Labs.** Commands and files you run, open or save in a lab go through Learn to fleet.flisk.si with your GitHub name, and on to your computer there. A provider key you paste goes to Fleet, which keeps it; Learn does not. See [Fleet's privacy page](https://fleet.flisk.si/privacy).
 - **Questions on the Ask page.** The question goes to Learn, and with matching passages from the Flisk docs to the model on inference.flisk.si. Do not put secrets in a question. To limit questions per visitor, Learn keeps a counter under your IP address for about a day.
+- **When a Flisk product fails in a lab.** If a step that uses a Flisk product fails, or you press "It failed" or "I could not try", Learn writes a row to traces.flisk.si: the product, the lab, the step and the exit code. It holds no name, no website, no output and nothing you typed, and it is deleted after 14 days. To limit the buttons per visitor, Learn keeps a counter under your IP address for about a day.
 - **When something breaks.** If Learn answers with an error, is very slow, or refuses a request because of a limit, it writes a row to traces.flisk.si: which part of Learn, the status, how long it took, and a short error message with quoted text, addresses and emails taken out. It holds no name and nothing you typed or ran, and it is deleted after 14 days.
 
 ## Other services a page loads

@@ -55,7 +55,7 @@ test('steps finished on practice.flisk.si arrive with the learner', async ({ pag
 
 test('no page is wider than a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', '/books', `/labs/${LAB}`, '/courses/run', '/paths/first-app', '/courses/publish/pages-or-ship', '/exam']) {
+  for (const path of ['/', '/books', `/labs/${LAB}`, '/courses/run', '/paths/first-app', '/labs/76-the-grand-tour', '/courses/publish/pages-or-ship', '/exam']) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }

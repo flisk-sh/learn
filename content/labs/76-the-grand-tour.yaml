@@ -1,0 +1,122 @@
+id: 76-the-grand-tour
+title: "The grand tour: try the rest, and note what breaks"
+track: ecosystem
+level: beginner
+duration_min: 30
+mode: guide
+goal: "Use the products that you have not met yet, and give each one an honest answer."
+build: "A list of what works and what does not, from someone who really tried."
+needs:
+  - "A computer for the lab, or your own terminal with curl"
+  - "A browser for the steps by hand"
+docs:
+  - label: "Every Flisk service"
+    url: https://platform.flisk.si/services
+steps:
+  - id: search
+    task: "Search the web"
+    product: "Search"
+    cmd: "curl -fsS -m 50 'https://search.flisk.si/api/search?q=how+does+https+work' | grep -oE '\"title\":\"[^\"]+\"' | head -n 3 | grep ."
+    expect: "Titles that have something to do with https. If they do not, press \"It failed\"."
+    files: []
+  - id: translate
+    task: "Translate a sentence"
+    product: "Translate"
+    cmd: "curl -fsS -m 50 'https://translate.flisk.si/api/translate?q=Dober%20dan&to=en' | grep -oE '\"text\":\"[^\"]+\"' | head -n 3 | grep ."
+    expect: "Good day, or something close."
+    files: []
+  - id: library
+    task: "Look up a word in the encyclopedia"
+    product: "Library"
+    cmd: "curl -fsS -m 50 'https://library.flisk.si/api/search?q=compiler&lang=en' | grep -oE '\"title\":\"[^\"]+\"' | head -n 3 | grep ."
+    expect: "Compiler is one of the titles."
+    files: []
+  - id: videos
+    task: "Find a free video"
+    product: "Videos"
+    cmd: "curl -fsS -m 50 'https://videos.flisk.si/api/search?q=javascript&src=all' | grep -oE '\"title\":\"[^\"]+\"' | head -n 3 | grep ."
+    expect: "Titles of videos about JavaScript."
+    files: []
+  - id: maps
+    task: "Plan a day out near Breda"
+    product: "Maps"
+    cmd: "curl -fsS -m 50 'https://maps.flisk.si/api/dayout?near=Breda&date=2027-01-09' | grep -oE '\"name\":\"[^\"]+\",\"kind\":\"[^\"]+\"' | head -n 3 | grep ."
+    expect: "Up to three places and what kind they are."
+    files: []
+  - id: diagram
+    task: "Turn a README into a picture"
+    product: "README Diagram"
+    cmd: "echo Open https://diagram.flisk.si in your browser"
+    expect: "A diagram that shows what the project really does."
+    check: hand
+    files: []
+  - id: gardener
+    task: "Grow a tower from a repository"
+    product: "Gardener"
+    cmd: "echo Open https://gardener.flisk.si in your browser"
+    expect: "A picture for the repository that you typed."
+    check: hand
+    files: []
+  - id: studio
+    task: "Make a photo smaller"
+    product: "Studio"
+    cmd: "echo Open https://studio.flisk.si in your browser"
+    expect: "A smaller file, and it still looks fine."
+    check: hand
+    files: []
+  - id: games
+    task: "Start one game and play for a minute"
+    product: "Games"
+    cmd: "echo Open https://games.flisk.si in your browser"
+    expect: "The game starts and answers your keys."
+    check: hand
+    files: []
+  - id: voto
+    task: "Open a launch of today"
+    product: "Voto"
+    cmd: "echo Open https://voto.flisk.si in your browser"
+    expect: "The page of one product, with a link that works."
+    check: hand
+    files: []
+  - id: websites
+    task: "Compare two sites that AI models made"
+    product: "Websites"
+    cmd: "echo Open https://websites.flisk.si in your browser"
+    expect: "Two pages open side by side."
+    check: hand
+    files: []
+  - id: cilytics
+    task: "Scan the builds of a public repository"
+    product: "Cilytics"
+    cmd: "echo Open https://cilytics.flisk.si in your browser"
+    expect: "Numbers for the repository that you typed."
+    check: hand
+    files: []
+  - id: demo
+    task: "Get a demo made for you"
+    product: "Personal Demos"
+    cmd: "echo Open https://demo.flisk.si in your browser"
+    expect: "A demo that fits what you typed."
+    check: hand
+    files: []
+  - id: tools
+    task: "Open a small tool"
+    product: "Flisk Tools"
+    cmd: "echo Open https://tools.flisk.si in your browser"
+    expect: "The page opens and one tool starts."
+    check: hand
+    files: []
+  - id: founder
+    task: "Describe a company in one sentence"
+    product: "Founder"
+    cmd: "echo Open https://founder.flisk.si in your browser"
+    expect: "A first plan, or a clear message that says what you need first."
+    check: hand
+    files: []
+  - id: roadmap
+    task: "Find a tool that you know on the map"
+    product: "DevEx Roadmap"
+    cmd: "echo Open https://roadmap.flisk.si in your browser"
+    expect: "The tool is there and its link works."
+    check: hand
+    files: []

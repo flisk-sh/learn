@@ -63,6 +63,16 @@ paths:
     who: You can write a small program and want AI to be your job.
     outcome: An assistant that answers from your own documents, measured and ready to hand to a customer.
     courses: [models, knowledge, harness, reliable, deliver]
+  - id: whole-platform
+    title: From user to the one who finds the bugs
+    who: You like to try things, and you notice when they break. No code needed to start.
+    outcome: Your own project checked by more than 30 products, and real failures that you reported.
+    courses: [platform, publish, identity]
+  - id: owner
+    title: From website owner to more customers
+    who: You run a shop, a studio or a small company. You do not want to write code.
+    outcome: One thing on your website repaired, and one real person contacted.
+    courses: [business, publish]
 tracks:
   - id: start
     title: Start from zero
@@ -161,15 +171,34 @@ courses:
         items: [identity/one-login, identity/connectors]
   - id: platform
     track: ecosystem
-    title: Flisk Platform
+    title: "Flisk Platform: use everything, find what breaks"
     level: Basic
     icon: platform
-    text: Check any site without signing in, keep it as a project, and know what the platform may do in your name.
-    learn: [Check a site and read what is bad or unknown, Find the code samples and the SDK for your project, Say what Deploy through Ship may and may not do]
-    before: Nothing to install. A GitHub account if you want to save a project.
+    text: Use more than 30 Flisk products on your own project, in five parts. When one breaks, your lab step tells us, and we fix it.
+    learn: [Check a website and a repository with nine checks, Ask any Flisk product what it can do, Know what costs money before you press Deploy, Tell a limit from an outage from a bug, Report a failure so that it gets fixed]
+    before: Nothing to install. A free GitHub account for the labs' computer and the signed-in steps. No step needs a card.
     chapters:
-      - title: One place for every Flisk service
-        items: [platform/check-a-site-without-signing-in, platform/projects-connections-and-code, platform/deploy-through-ship]
+      - title: "Part 1. See what is connected"
+        items: [platform/you-are-the-test, platform/check-a-site-without-signing-in, platform/projects-connections-and-code, lab:72-platform-first-look]
+      - title: "Part 2. Check what you made"
+        items: [platform/seven-checks, lab:73-check-what-you-made]
+      - title: "Part 3. Build, and ask a model"
+        items: [platform/build-and-ask, lab:74-build-and-ask]
+      - title: "Part 4. Put it online and find people"
+        items: [platform/put-it-online, platform/deploy-through-ship, lab:75-put-it-online]
+      - title: "Part 5. Use the rest, and follow a failure"
+        items: [platform/from-a-failure-to-a-fix, lab:76-the-grand-tour]
+  - id: business
+    track: ecosystem
+    title: Flisk Business for owners
+    level: Basic
+    icon: business
+    text: No code. See your website as a customer does, understand what is wrong, and fix one thing today.
+    learn: [Look at your website from outside, Understand a score without technical words, Hand a repair to somebody so that it gets done]
+    before: A website, yours or a friend's. No account and nothing to install.
+    chapters:
+      - title: From your address to one repair
+        items: [business/add-your-website, business/read-the-answers, business/fix-one-thing, lab:77-one-repair]
   - id: docker
     track: tools
     title: Docker, as far as Flisk needs it

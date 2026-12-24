@@ -15,6 +15,12 @@ export const runsOn = (lab, step) => {
   return where;
 };
 
+// The Flisk product that a step uses. When the step fails, Learn reports it to Flisk Traces under this name (docs/adr/0018).
+export const productOf = (lab, step) => {
+  if (step.product !== undefined && !/^[A-Z][A-Za-z ]{1,29}$/.test(step.product)) throw new Error(`${lab.id} ${step.id}: product must be a product's name`);
+  return step.product;
+};
+
 export function labsData() {
   const labs = {};
   for (const file of readdirSync(at('content/labs')).filter((f) => f.endsWith('.yaml')).sort((a, b) => a.localeCompare(b))) {
@@ -22,7 +28,7 @@ export function labsData() {
     labs[lab.id] = {
       id: lab.id, title: lab.title, level: lab.level, minutes: lab.duration_min, goal: lab.goal, build: lab.build || '',
       needs: lab.needs || [], ...(lab.continues && { continues: lab.continues }), ...(lab.after && { after: lab.after }), ...(lab.env && { env: lab.env }), docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
-      steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [], ...(runsOn(lab, s) === 'own' && { runs_on: 'own' }), ...(s.check === 'hand' && { hand: true }), ...(s.hint && { hint: s.hint }) })),
+      steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [], ...(runsOn(lab, s) === 'own' && { runs_on: 'own' }), ...(s.check === 'hand' && { hand: true }), ...(productOf(lab, s) && { product: s.product }), ...(s.hint && { hint: s.hint }) })),
     };
   }
   const parts = yaml('content/parts.yaml').map((t) => ({ id: t.id, course: t.course || 'flisk', title: t.title, description: t.description || '', labs: t.labs }));

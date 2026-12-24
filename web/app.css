@@ -177,3 +177,9 @@ footer{background:var(--ink);color:#d5e0d9;padding:28px 0;font-size:15px}footer 
 .art{width:72px;height:72px;border-radius:16px;box-shadow:0 8px 18px #04120a33}
 .lvl{background:#fff;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.grid .c{transition:none}.grid a.c:hover{transform:none}}
+
+/* A lab step that uses a Flisk product (docs/adr/0018). */
+.prod{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:15px}
+.prod button{border-width:1px;font-weight:500}
+.pc-whole-platform{background:linear-gradient(150deg,#5a1a06,#c2560a)}
+.pc-owner{background:linear-gradient(150deg,#063c3a,#0b7a75)}

@@ -1,0 +1,84 @@
+id: 74-build-and-ask
+title: "Plan an app, and ask a model"
+track: ecosystem
+level: beginner
+duration_min: 20
+mode: guide
+goal: "Plan an app from one sentence, talk to a free model, and ask eight products what they can do."
+build: "A plan for an app, and a list of tools that your AI assistant can use."
+needs:
+  - "A computer for the lab, or your own terminal with curl and Node.js"
+docs:
+  - label: "Every Flisk service"
+    url: https://platform.flisk.si/services
+steps:
+  - id: plan
+    task: "Turn a sentence into a plan"
+    product: "Build Me an App"
+    explain: "Change the sentence to your own idea and run it in the terminal."
+    cmd: "curl -fsS -m 55 -X POST https://build.flisk.si/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"plan_app\",\"arguments\":{\"what\":\"a booking app for a small hair salon\"}}}' > plan.json; grep -o 'flisk [a-z]*' plan.json | sort -u | grep ."
+    expect: "At least one flisk command."
+    files: []
+  - id: model
+    task: "Ask the free model something, with no key"
+    product: "Flisk Inference"
+    explain: "Everybody shares one daily allowance, so it can be used up."
+    cmd: "curl -fsS -m 55 https://inference.flisk.si/v1/guest/messages -H 'content-type: application/json' -d '{\"model\":\"flisk-wolf-chat\",\"max_tokens\":80,\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one word\"}]}' | grep -oE '\"text\": ?\"[^\"]+\"'"
+    expect: "A line with a short hello."
+    files: []
+  - id: pages
+    task: "Ask Pages what it can do for an assistant"
+    product: "Pages"
+    cmd: "curl -fsS -m 50 -X POST https://pages.flisk.si/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}' | grep -oE '\"name\": ?\"[a-z_]+\"' | sort -u | grep ."
+    expect: "At least one tool name."
+    files: []
+  - id: citable
+    task: "Ask Citable"
+    product: "Citable"
+    cmd: "curl -fsS -m 50 -X POST https://citable.flisk.si/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}' | grep -oE '\"name\": ?\"[a-z_]+\"' | sort -u | grep ."
+    expect: "At least one tool name."
+    files: []
+  - id: readme
+    task: "Ask README Score"
+    product: "README Score"
+    cmd: "curl -fsS -m 50 -X POST https://readme.flisk.si/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}' | grep -oE '\"name\": ?\"[a-z_]+\"' | sort -u | grep ."
+    expect: "At least one tool name."
+    files: []
+  - id: maps
+    task: "Ask Maps"
+    product: "Maps"
+    cmd: "curl -fsS -m 50 -X POST https://maps.flisk.si/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}' | grep -oE '\"name\": ?\"[a-z_]+\"' | sort -u | grep ."
+    expect: "At least one tool name."
+    files: []
+  - id: search
+    task: "Ask Search"
+    product: "Search"
+    cmd: "curl -fsS -m 50 -X POST https://search.flisk.si/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}' | grep -oE '\"name\": ?\"[a-z_]+\"' | sort -u | grep ."
+    expect: "At least one tool name."
+    files: []
+  - id: packages
+    task: "Ask Real Package"
+    product: "Real Package"
+    cmd: "curl -fsS -m 50 -X POST https://real-package.flisk.si/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}' | grep -oE '\"name\": ?\"[a-z_]+\"' | sort -u | grep ."
+    expect: "At least one tool name."
+    files: []
+  - id: jobs
+    task: "Ask Flisk Jobs"
+    product: "Flisk Jobs"
+    cmd: "curl -fsS -m 50 -X POST https://jobs.flisk.si/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}' | grep -oE '\"name\": ?\"[a-z_]+\"' | sort -u | grep ."
+    expect: "At least one tool name."
+    files: []
+  - id: cli
+    task: "See the newest version of the Flisk CLI"
+    product: "Flisk CLI"
+    cmd: "npm view @flisk-sh/flisk version"
+    expect: "A version number."
+    files: []
+  - id: chat
+    task: "Ask Chat for a one-page website about your trade, and open what it made"
+    product: "Flisk Chat"
+    explain: "Look closely. Does each link work? Is the text about your trade? A page that looks finished and is wrong counts as failed."
+    cmd: "echo Open https://chat.flisk.si in your browser"
+    expect: "A page that you can open and that says what you asked for."
+    check: hand
+    files: []

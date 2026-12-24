@@ -1,0 +1,68 @@
+id: 75-put-it-online
+title: "Read the price, then put something online"
+track: ecosystem
+level: beginner
+duration_min: 25
+mode: guide
+goal: "Compare places to run an app, read a plan for finding customers, and put one page online if you want to."
+build: "A choice of where to run your app, with the price, and maybe a public page."
+needs:
+  - "A computer for the lab, or your own terminal with curl and Node.js"
+  - "For the steps by hand: a browser. A provider account only if you want to deploy"
+docs:
+  - label: "Every Flisk service"
+    url: https://platform.flisk.si/services
+steps:
+  - id: prices
+    task: "List the places where a computer costs nothing today"
+    product: "Fleet"
+    cmd: "curl -fsS -m 50 https://fleet.flisk.si/v1/prices > prices.json; node -e \"const p=JSON.parse(require('fs').readFileSync('prices.json')).prices; console.log(p.length+' places'); console.log(p.filter(x=>x.pricePerHour===0).map(x=>x.label).join(', ')||'none is free')\""
+    expect: "A number of places, and the names of the free ones."
+    files: []
+  - id: hosts
+    task: "Find a place that needs no card"
+    product: "Host"
+    cmd: "curl -fsS -m 50 https://host.flisk.si/v1/hosts-catalog > hosts.json; node -e \"const h=JSON.parse(require('fs').readFileSync('hosts.json')).hosts.filter(x=>x.card===false); console.log(h.map(x=>x.name).join(', ')); process.exit(h.length?0:1)\""
+    expect: "One or more names."
+    files: []
+  - id: grow
+    task: "Read an example plan for finding customers"
+    product: "Grow"
+    cmd: "curl -fsS -m 50 https://grow.flisk.si/api/plan/example | grep -oE '\"product\": ?\"[^\"]+\"' | head -n 1 | grep ."
+    expect: "One line that says what the product is."
+    files: []
+  - id: jobs
+    task: "Count the jobs that AI helpers have finished"
+    product: "Flisk Jobs"
+    cmd: "curl -fsS -m 30 https://jobs.flisk.si/api/stats | tr -d ' \\n' | grep -oE '\"accepted\":[0-9]+' | head -n 1 | grep ."
+    expect: "A line such as \"accepted\":104."
+    files: []
+  - id: stars
+    task: "See which projects grew most today"
+    product: "Ranker"
+    cmd: "curl -fsS -m 50 'https://ranker.flisk.si/api/trending?period=daily' | grep -oE '\"name\":\"[^\"]+\"' | head -n 5 | grep ."
+    expect: "Up to five names."
+    files: []
+  - id: page
+    task: "If you want to, put one page of your own online"
+    product: "Pages"
+    explain: "The page is public. Do not put anything private in it."
+    cmd: "echo Open https://pages.flisk.si/about in your browser"
+    expect: "Your page opens at its public address in a private window."
+    check: hand
+    files: []
+  - id: ship
+    task: "If you have a provider account, deploy a small repository, open it, and stop it again"
+    product: "Ship"
+    explain: "The app is public, and your provider may charge you. No account? Press \"I could not try\"."
+    cmd: "echo Open https://ship.flisk.si in your browser"
+    expect: "The app opens at its address, and after you stop it, it does not."
+    check: hand
+    files: []
+  - id: plan
+    task: "Make a plan for your own website and judge it: would you send that email?"
+    product: "Grow"
+    cmd: "echo Open https://grow.flisk.si in your browser"
+    expect: "A plan about your product, not about another one."
+    check: hand
+    files: []
