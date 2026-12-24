@@ -73,7 +73,7 @@ steps:
   - id: ship
     task: "Optional: deploy an app from GitHub with Ship, open it, and stop it again"
     product: "Ship"
-    explain: "You need an account at a provider, and it may charge you. If you do not have one, skip this step."
+    explain: "This puts server.mjs online, so that the receptionist answers there too. You need an account at a provider, and it may charge you. If you do not have one, skip this step."
     cmd: "echo Open https://ship.flisk.si in your browser"
     expect: "The app opens at its address. After you stop it, it does not."
     check: hand

@@ -1,0 +1,18 @@
+<!-- Put this in the index.html of day 1, just before </body>. -->
+<form id="ask">
+  <label for="q">Ask a question</label>
+  <input id="q" maxlength="300" required>
+  <button>Ask</button>
+</form>
+<p id="answer" role="status"></p>
+<script type="module">
+document.querySelector('#ask').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const box = document.querySelector('#answer');
+  box.textContent = 'One moment...';
+  try {
+    const res = await fetch('/ask?q=' + encodeURIComponent(document.querySelector('#q').value));
+    box.textContent = res.ok ? await res.text() : 'Please call us.';
+  } catch { box.textContent = 'Please call us.'; }
+});
+</script>

@@ -2,11 +2,11 @@ id: 74-salon-receptionist
 title: "Day 3: a receptionist that answers with AI"
 track: ecosystem
 level: beginner
-duration_min: 40
+duration_min: 55
 mode: guide
 continues: [73-salon-ready]
 goal: "Write a small program that answers the questions of customers, says when it does not know, and never shows an error."
-build: "receptionist.mjs, which you can put behind any website."
+build: "receptionist.mjs, and a website where a customer can ask it."
 needs:
   - "The computer for this lab, or your own terminal with Node.js and curl"
   - "Your files from day 2"
@@ -45,6 +45,12 @@ steps:
     cmd: "a=$(MODEL_URL=http://127.0.0.1:9 node receptionist.mjs \"$(printf 'long %.0s' $(seq 200))\"); echo \"$a\"; echo \"$a\" | grep -qi short || exit 3"
     expect: "A sentence that asks for a shorter question."
     files: []
+  - id: website
+    task: "Put the receptionist on the website"
+    explain: "Write server.mjs: it sends the website, and on /ask?q=... it sends the answer of the receptionist. Then add a form to index.html. Both are in the lesson. Start it with node server.mjs and ask from the page."
+    cmd: "node --check server.mjs || exit 3; grep -q '<form' index.html && grep -q '/ask' index.html || { echo index.html has no form that asks /ask yet; exit 3; }; PORT=8099 node server.mjs > server.log 2>&1 & p=$!; sleep 1; curl -fsS -m 5 http://127.0.0.1:8099/ 2>/dev/null | grep -q Lena; w=$?; a=$(curl -fsS -m 30 'http://127.0.0.1:8099/ask?q=How%20much%20is%20a%20haircut' 2>/dev/null); kill $p; wait $p 2>/dev/null; [ $w -eq 0 ] || { echo The server does not send the website; exit 3; }; echo \"$a\"; echo \"$a\" | grep -qE '25|call' || exit 3"
+    expect: "The answer, from your own server."
+    files: ["server.mjs", "index.html"]
   - id: second-opinion
     task: "Ask Chat for a website for the same salon, and compare it with yours"
     product: "Flisk Chat"

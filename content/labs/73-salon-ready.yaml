@@ -18,7 +18,7 @@ steps:
     task: "Repair everything that the page check names"
     product: "Pages"
     explain: "The first time it will probably miss a description. Add it, save, and check again."
-    cmd: "node --check tool.mjs || exit 3; test -s index.html || exit 3; node tool.mjs pages.flisk.si check_page '{\"content\":\"@index.html\"}' > page.json || exit 1; grep -oE '\"what\":\"[^\"]*' page.json; grep -q '\"worth_fixing\":\\[\\]' page.json && echo Nothing left to repair || exit 3"
+    cmd: "node --check tool.mjs || exit 3; test -s index.html || exit 3; node tool.mjs pages.flisk.si check_page '{\"content\":\"@index.html\"}' > page.json || exit 1; grep -oE '\"(what|fix)\":\"([^\"\\\\]|\\\\.)*\"' page.json; grep -q '\"worth_fixing\":\\[\\]' page.json && echo Nothing left to repair || exit 3"
     expect: "Nothing left to repair"
     files: []
   - id: share
@@ -52,14 +52,14 @@ steps:
   - id: build
     task: "Write .github/workflows/check.yml with every action pinned to a full commit"
     product: "Actions Pin Check"
-    explain: "GitHub runs this file each time you push. Let it get your code and run node --check booking.mjs. The commit of an action is on its GitHub page, under Releases."
-    cmd: "node --check tool.mjs || exit 3; test -s .github/workflows/check.yml || exit 3; node tool.mjs pin-check.flisk.si check_actions '{\"files\":[{\"name\":\".github/workflows/check.yml\",\"content\":\"@.github/workflows/check.yml\"}]}' > pins.txt || exit 1; grep '^Found' pins.txt || exit 1; grep -qE '^Found: 0 mutable, 0 unknown, [1-9]' pins.txt || exit 3"
+    explain: "GitHub runs this file each time you push. Let it get your code and run node --check booking.mjs. Start with actions/checkout@v7. The answer gives you the line with the full commit."
+    cmd: "node --check tool.mjs || exit 3; test -s .github/workflows/check.yml || exit 3; node tool.mjs pin-check.flisk.si check_actions '{\"files\":[{\"name\":\".github/workflows/check.yml\",\"content\":\"@.github/workflows/check.yml\"}]}' > pins.txt || exit 1; grep '^Found' pins.txt || exit 1; grep 'replace with' pins.txt; grep -qE '^Found: 0 mutable, 0 unknown, [1-9]' pins.txt || exit 3"
     expect: "Found: 0 mutable, 0 unknown, 1 pinned, or more pinned."
     files: [".github/workflows/check.yml"]
   - id: versions
     task: "Write package.json, and say which Node.js the project needs"
     product: "Still Supported"
     explain: "It goes under engines. If the answer names a newer version, use that one."
-    cmd: "node --check tool.mjs || exit 3; test -s package.json || exit 3; node tool.mjs eol-check.flisk.si check_eol '{\"files\":[{\"name\":\"package.json\",\"content\":\"@package.json\"}]}' > versions.txt || exit 1; grep '^Found' versions.txt || exit 1; grep -qE '^Found: 0 past end of life, 0 ending.*[1-9][0-9]* supported' versions.txt || exit 3"
+    cmd: "node --check tool.mjs || exit 3; test -s package.json || exit 3; node tool.mjs eol-check.flisk.si check_eol '{\"files\":[{\"name\":\"package.json\",\"content\":\"@package.json\"}]}' > versions.txt || exit 1; grep '^Found' versions.txt || exit 1; grep 'fix:' versions.txt; grep -qE '^Found: 0 past end of life, 0 ending.*[1-9][0-9]* supported' versions.txt || exit 3"
     expect: "Found: 0 past end of life, 0 ending, and at least 1 supported."
     files: ["package.json"]
