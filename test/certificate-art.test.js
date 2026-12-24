@@ -13,7 +13,7 @@ const sizeOf = (svg, text) => texts(svg).find((t) => t.text === text)?.size;
 describe('what stands on it', () => {
   test('the sheet: the name, the account, the date, the code, the address, and how it was checked', () => {
     const all = texts(sheet({ ...facts, name: 'Ada Example' })).map((t) => t.text);
-    for (const must of ['Ada Example', 'github.com/ada-example', facts.title, facts.skills, facts.date, facts.code, 'Verify: badges.flisk.si/learn/K7QF3M9XH2TD/',
+    for (const must of ['Ada Example', 'github.com/ada-example', facts.title, `Course topics: ${facts.skills}`, facts.date, facts.code, 'Verify: badges.flisk.si/learn/K7QF3M9XH2TD/',
       'Checked automatically on the live app. The work was not supervised.', 'VERIFIED PROJECT']) expect(all).toContain(must);
   });
   test('the picture for a post has the account under every name too', () => {
