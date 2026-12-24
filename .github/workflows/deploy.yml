@@ -18,7 +18,7 @@ jobs:
     with:
       url: https://learn.flisk.si
       checks: |
-        / 200 Learn Flisk by doing it
+        / 200 Change your trade. Build your first app.
         /courses/run 200 Course outline
         /labs/01-installed 200 Check step 1
         /exam 200 Start review
