@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>My calculator</title>
+<h1>My calculator</h1>
+<label>How many <input id="amount" type="number" value="4"></label>
+<label>Price of one <input id="price" type="number" value="2.5"></label>
+<p id="total"></p>
+<script>
+  const show = () => {
+    total.textContent = `Total: ${amount.value * price.value}`;
+  };
+  amount.oninput = price.oninput = show;
+  show();
+</script>
