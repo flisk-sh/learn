@@ -9,3 +9,15 @@ test('package metadata declares the MIT license shipped in LICENSE', () => {
   expect(pkg.license).toBe('MIT');
   expect(license).toMatch(/^MIT License\b/m);
 });
+
+test('package metadata declares the Node major used by CI', () => {
+  expect(pkg.engines?.node).toBe('>=22');
+});
+
+test('package metadata describes Learn and points to its Git repository', () => {
+  expect(pkg.description?.trim()).toBeTruthy();
+  expect(pkg.repository).toEqual({
+    type: 'git',
+    url: 'git+https://github.com/flisk-sh/learn.git',
+  });
+});
