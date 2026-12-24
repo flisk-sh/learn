@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { buildIndex } from '../src/search.js';
+import { untag, untrail } from './markdown.mjs';
 
 const [flisk, home] = process.argv.slice(2);
 if (!flisk || !home) throw new Error('usage: bun scripts/sync-content.mjs <flisk-cli checkout> <flisk.si checkout>');
@@ -40,21 +41,6 @@ const wanted = (f) => {
   return f.endsWith('.md') && (rel.length === 1 ? !SKIP_TOP.test(rel[0]) : KEEP_DIRS.includes(rel[0]));
 };
 const anchor = (h) => h.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
-// A heading may close with #s. Cut with a loop: a pattern for this backtracks.
-const untrail = (s) => {
-  let end = s.trimEnd().length;
-  while (end > 1 && s[end - 1] === '#') end -= 1;
-  return s.slice(0, end).trimEnd();
-};
-// Again until nothing changes: taking one tag out can leave another one behind.
-const untag = (s) => {
-  let text = s, before;
-  do {
-    before = text;
-    text = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^<>]+>/g, '');
-  } while (text !== before);
-  return text;
-};
 const plain = (md) => untag(md).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^[\]]+)\]\([^)[]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
 const MAX = 1400;
 const sections = [];
