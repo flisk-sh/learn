@@ -14,6 +14,7 @@ Your progress stays in this browser (`localStorage`). It is not sent to us, and 
 | `learn:self` | The lab steps you marked as done yourself, on your own computer |
 | `learn:read` | The lessons you finished |
 | `learn:computer` | The id of the lab computer you have open |
+| `learn:files` | The lab files that you save in the editor, so that they come back on a new lab computer. Never a `.env` file. They go to your own lab computer and nowhere else |
 | `learn:exam` | Your answers while an exam is open; removed when they are sent |
 | `learn:back` | The page to return to after you sign in; removed when you are back |
 

@@ -142,7 +142,7 @@ export const labPage = (course, item) => {
   const everyStepOwn = lab.steps.every(isSelfStep);
   return layout({
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
-    body: `<div class="lab" data-lab="${esc(lab.id)}">
+    body: `<div class="lab" data-lab="${esc(lab.id)}"${lab.history?.length ? ` data-history="${esc(lab.history.join(' '))}"` : ''}>
 <div class="do"><p class="m"><a href="/courses/${course.id}">${esc(course.title)}</a> · Lab · ${esc(level(lab.level))} · ${lab.minutes} min</p><h1 style="font-size:clamp(30px,4vw,40px)">${esc(lab.title)}</h1><p>${esc(lab.goal)}</p>
 ${lab.platform ? `<div class="c safe" data-safe hidden><b>Try it safely</b><p>Get to know Flisk Platform with projects of your own that are not real, before you work on your client's. Nothing you do there is deployed, public or paid, and it ends by itself. You start it on Platform.</p><a class="b p" href="${PRACTICE_URL}">Try it safely</a></div>` : ''}
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}

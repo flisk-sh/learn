@@ -31,6 +31,9 @@ export function labsData() {
       steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [], ...(runsOn(lab, s) === 'own' && { runs_on: 'own' }), ...(s.check === 'hand' && { hand: true }), ...(productOf(lab, s) && { product: s.product }), ...(s.hint && { hint: s.hint }) })),
     };
   }
+  // Every lab whose files a lab starts with, the oldest first: the page puts them back on a new computer.
+  const history = (id) => (labs[id].continues || []).flatMap((from) => [...history(from), from]);
+  for (const id of Object.keys(labs)) if (labs[id].continues) labs[id].history = history(id);
   const parts = yaml('content/parts.yaml').map((t) => ({ id: t.id, course: t.course || 'flisk', title: t.title, description: t.description || '', labs: t.labs }));
   const courses = [...new Set(parts.map((p) => p.course))].map((id) => ({ id, title: TITLES[id] || id }));
   return { courses, parts, labs };
