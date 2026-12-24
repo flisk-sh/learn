@@ -14,6 +14,8 @@ export const PROVIDERS = [
   { id: 'isorun', label: 'Isorun', url: 'https://app.isorun.ai', note: 'Free credit.' },
 ];
 import { pathStrip, readInBook, refLinks } from './books.js';
+// Practice on Platform is started there, by the person (flisk-sh/connectors ADR 0151). Learn only points to it.
+export const PRACTICE_URL = 'https://platform.flisk.si/practice';
 const SIGN_IN = '/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key';
 const NAV = [['/', 'Courses'], ['/labs', 'Labs'], ['/certification', 'Exam'], ['/books', 'Books'], ['/ask', 'Ask']];
 const icon = (name, cls = 'ic') => `<img class="${cls}" src="/assets/icons/${name}.svg" alt="" width="36" height="36">`;
@@ -142,6 +144,7 @@ export const labPage = (course, item) => {
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
     body: `<div class="lab" data-lab="${esc(lab.id)}">
 <div class="do"><p class="m"><a href="/courses/${course.id}">${esc(course.title)}</a> · Lab · ${esc(level(lab.level))} · ${lab.minutes} min</p><h1 style="font-size:clamp(30px,4vw,40px)">${esc(lab.title)}</h1><p>${esc(lab.goal)}</p>
+${lab.platform ? `<div class="c safe" data-safe hidden><b>Try it safely</b><p>Get to know Flisk Platform with projects of your own that are not real, before you work on your client's. Nothing you do there is deployed, public or paid, and it ends by itself. You start it on Platform.</p><a class="b p" href="${PRACTICE_URL}">Try it safely</a></div>` : ''}
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
 ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
 ${lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id) => `<a href="/labs/${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(' and ')}:</p><div class="codebox"><pre><code>${esc(lab.continues.map((id) => `cp -r ../${id}/. .`).join(' && '))}</code></pre></div>` : ''}

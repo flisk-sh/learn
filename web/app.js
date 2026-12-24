@@ -26,6 +26,8 @@ void (async () => {
     const name = el('span', '', who); name.dataset.fliskLogin = ''; name.translate = false;
     const out = el('form'); out.method = 'post'; out.action = '/auth/logout'; out.append(el('button', '', 'Sign out'));
     account.append(name, out);
+    // The "Try it safely" box is for a signed-in learner: Platform needs the sign-in to start a practice session.
+    for (const box of $$('[data-safe]')) box.hidden = false;
     for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab to start your computer.'));
   } else {
     const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.append(a);
