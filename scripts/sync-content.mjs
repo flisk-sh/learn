@@ -46,7 +46,16 @@ const untrail = (s) => {
   while (end > 1 && s[end - 1] === '#') end -= 1;
   return s.slice(0, end).trimEnd();
 };
-const plain = (md) => md.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^<>]+>/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^[\]]+)\]\([^)[]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+// Again until nothing changes: taking one tag out can leave another one behind.
+const untag = (s) => {
+  let text = s, before;
+  do {
+    before = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^<>]+>/g, '');
+  } while (text !== before);
+  return text;
+};
+const plain = (md) => untag(md).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^[\]]+)\]\([^)[]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
 const MAX = 1400;
 const sections = [];
 for (const file of files(flisk, 'docs').filter(wanted)) {
