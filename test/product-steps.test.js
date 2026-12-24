@@ -12,9 +12,9 @@ const { pages, courses } = build();
 const KID = '202612210923';
 const key = Buffer.from(await crypto.subtle.exportKey('pkcs8', (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])).privateKey)).toString('base64url');
 
-async function post(path, body, { exitCode = 0, origin = 'https://learn.flisk.si', cache } = {}) {
+async function post(path, body, { exitCode = 0, origin = 'https://learn.flisk.si', cache, traces = () => ({ ok: true }) } = {}) {
   const rows = [], work = [];
-  const env = { PUBLIC_ORIGIN: 'https://learn.flisk.si', SESSION_SECRET: 'test-secret', [`FS1_KEY_${KID}`]: key, FLEET_URL: 'https://fleet.test', TRACES: { report: async (r) => { rows.push(r); return { ok: true }; } } };
+  const env = { PUBLIC_ORIGIN: 'https://learn.flisk.si', SESSION_SECRET: 'test-secret', [`FS1_KEY_${KID}`]: key, FLEET_URL: 'https://fleet.test', TRACES: { report: async (r) => { rows.push(r); return traces(); } } };
   const cookie = (await fliskSession({ slug: 'learn', days: 7 }).cookie(env, { login: 'ada', id: 7 }, Date.now())).split(';')[0];
   const fetchImpl = async () => Response.json({ exitCode, stdout: 'ada secret output', stderr: '' });
   const res = await handle(new Request(`https://learn.flisk.si${path}`, { method: 'POST', headers: { origin, 'content-type': 'application/json', ...(path === '/api/check' && { cookie }) }, body: JSON.stringify(body) }), env, { fetchImpl, cache, ctx: { waitUntil: (p) => work.push(p) } });
@@ -48,6 +48,11 @@ describe('the buttons', () => {
     expect(failed.rows).toEqual([{ route: '/labs/76-salon-launch', kind: 'unexpected', why: 'Grow: step customers failed, a learner says' }]);
     expect((await post('/api/report', { ...at, answer: 'could-not-try' })).rows[0].why).toBe('Grow: step customers could not be tried');
     expect((await post('/api/report', { ...at, answer: 'run' })).rows[0].why).toBe('Grow: step customers failed in the monthly run');
+  });
+  test('tell the monthly run the truth when Traces refuses a row or is down', async () => {
+    expect((await post('/api/report', { ...at, answer: 'run' })).body.kept).toBe(true);
+    expect((await post('/api/report', { ...at, answer: 'run' }, { traces: () => ({ ok: false, error: 'too many' }) })).body).toEqual({ ok: true, kept: false });
+    expect((await post('/api/report', { ...at, answer: 'run' }, { traces: () => { throw new Error('down'); } })).body).toEqual({ ok: true, kept: false });
   });
   test('refuse another answer, an unknown step, a step with no product and another site', async () => {
     for (const bad of [{ ...at, answer: 'hello' }, { ...at, answer: 'constructor' }, { ...at, step: 'nope', answer: 'failed' }, { lab: '72-salon-build', step: 'page', answer: 'failed' }, {}]) {
