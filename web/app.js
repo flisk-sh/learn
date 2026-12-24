@@ -28,7 +28,7 @@ void (async () => {
     account.append(name, out);
     // The "Try it safely" box is for a signed-in learner: Platform needs the sign-in to start a practice session.
     for (const box of $$('[data-safe]')) box.hidden = false;
-    for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab to start your computer.'));
+    for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab, or a lesson with commands, to start your computer.'));
   } else {
     const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.append(a);
   }
@@ -94,14 +94,15 @@ void (async () => {
     document.head.append(s);
   }
 
-  // ---- one lab on the learner's computer
-  const page = $('[data-lab]');
+  // ---- one lab, or one lesson with commands, on the learner's computer (docs/adr/0020)
+  const page = $('[data-lab],[data-lesson]');
   if (page) {
-    const LAB = page.dataset.lab;
+    // `at` tells the server where a command runs. LAB is the name that this browser keeps files and steps under.
+    const course = page.dataset.lesson, at = course ? { course } : { lab: page.dataset.lab }, LAB = course ? `course:${course}` : page.dataset.lab, what = course ? 'lesson' : 'lab';
     const panel = $('[data-computer]'), term = $('[data-term]', panel), editor = $('[data-editor]', panel);
     const say = (text, bad) => { const p = $('[data-say]', panel); p.textContent = text; p.dataset.bad = bad ? '1' : ''; };
     const print = (text) => { term.textContent += text; term.scrollTop = term.scrollHeight; };
-    let computer = store.get('learn:computer', null), file = null;
+    let computer = store.get('learn:computer', null), file = null, folder;
     // What the learner saves in the editor also stays in this browser, because a computer stops after an hour and a project takes days.
     // Never a .env file: it holds keys.
     const kept = () => store.get('learn:files', {});
@@ -111,13 +112,13 @@ void (async () => {
     };
     // On a new computer: the files of the labs that this one continues go into the folder of the lab before, and all of them here.
     const putBack = async () => {
-      const all = kept(), before = (panel.closest('[data-lab]').dataset.history || '').split(' ').filter(Boolean);
+      const all = kept(), before = (page.dataset.history || '').split(' ').filter(Boolean);
       const earlier = Object.assign({}, ...before.map((id) => all[id] || {})), here = { ...earlier, ...all[LAB] };
       const jobs = [...(before.length ? Object.entries(earlier).map(([p, c]) => [before.at(-1), p, c]) : []), ...Object.entries(here).map(([p, c]) => [LAB, p, c])];
       if (!jobs.length) return;
       say('Putting your files back…');
       for (const [lab, path, content] of jobs) {
-        const r = await post('/api/file', { computer, lab, path, content });
+        const r = await post('/api/file', { computer, ...(lab === LAB ? at : { lab }), path, content });
         if (r.error) { if (!lost(r)) say(`${path} could not be put back: ${r.error}`, true); return; }
       }
       say(`Your ${Object.keys(here).length} saved file${Object.keys(here).length === 1 ? ' is' : 's are'} back on the new computer.`);
@@ -149,7 +150,7 @@ void (async () => {
     };
     state(computer && who ? 'running' : 'off');
     if (computer && who) say('This is your computer from earlier. If it has stopped since, your next command will say so.');
-    if (!who) say('Sign in to open a computer for this lab. You can also run the commands on your own.');
+    if (!who) say(`Sign in to open a computer for this ${what}. You can also run the commands on your own.`);
     // A session that ended, or a computer that is gone, is said once and the panel goes back to its start.
     const lost = (r) => {
       if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('That computer has stopped. Open a new one: your passed steps are kept, and the files that you saved in the editor come back.', true); return true; }
@@ -161,13 +162,13 @@ void (async () => {
       return false;
     };
     const open = async () => {
-      if (!who) { say('Sign in to open a computer for this lab.', true); $('.row [data-signin]', panel).focus(); return null; }
+      if (!who) { say(`Sign in to open a computer for this ${what}.`, true); $('.row [data-signin]', panel).focus(); return null; }
       if (computer) return computer;
       state('starting'); say('Starting your computer…');
-      const r = await post('/api/computer', { lab: LAB });
+      const r = await post('/api/computer', at);
       if (r.needProvider) { state('off'); $('[data-connect]', panel).hidden = false; $('[data-open]', panel).hidden = true; say(''); return null; }
       if (r.error) { state('off'); if (!lost(r)) say(r.error, true); return null; }
-      computer = r.id; store.set('learn:computer', computer);
+      computer = r.id; folder = undefined; store.set('learn:computer', computer);
       state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It stops by itself, usually after an hour. Files that you save in the editor stay in this browser and come back on the next computer.`);
       await putBack();
       return computer;
@@ -185,15 +186,28 @@ void (async () => {
       if (r.error) { if (!lost(r)) say(r.error, true); return; }
       computer = null; store.set('learn:computer', null); state('off'); say('Computer stopped. Your passed steps are kept.');
     });
-    $('[data-line]', panel).addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const field = e.currentTarget.command, command = field.value.trim();
+    const field = $('[data-line]', panel).command;
+    const run = async (command) => {
       if (!command || !computer) return;
-      field.value = ''; field.disabled = true; print(`$ ${command}\n`);
-      const r = await post('/api/run', { computer, lab: LAB, command });
+      if (field.disabled) { say('The command before this one is still running. Wait for it, then press Run again.', true); return; }
+      field.disabled = true; print(`$ ${command}\n`);
+      const r = await post('/api/run', { computer, ...at, command });
       print(r.error ? `${r.error}\n` : `${r.output ? `${r.output}\n` : ''}${r.exitCode ? `(exit ${r.exitCode})\n` : ''}`);
-      field.disabled = false; if (!lost(r)) field.focus();
-    });
+      field.disabled = false; if (!lost(r)) field.focus({ preventScroll: true });
+    };
+    $('[data-line]', panel).addEventListener('submit', async (e) => { e.preventDefault(); const command = field.value.trim(); if (field.disabled) return; field.value = ''; await run(command); });
+    // A command in a lesson has a Run button next to Copy.
+    for (const pre of $$('pre[data-run]')) {
+      const b = el('button', 'copy run', 'Run'); b.type = 'button';
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        const ready = await open();
+        panel.scrollIntoView({ block: 'nearest' });
+        if (ready) await run($('code', pre).textContent.trim());
+        b.disabled = false;
+      });
+      pre.parentElement.append(b);
+    }
     document.addEventListener('click', async (e) => {
       const fileBtn = e.target.closest('[data-file]'), check = e.target.closest('[data-check]'), self = e.target.closest('button[data-self]');
       const report = e.target.closest('[data-report]');
@@ -218,17 +232,17 @@ void (async () => {
       if (fileBtn) {
         if (!(await open())) return;
         // A step can name a folder ("interviews/"): the learner names the file in it, new or already there.
-        const at = fileBtn.dataset.file, name = at.endsWith('/') ? (prompt(`Name of the file in ${at}`, 'one.md') || '').trim() : '';
-        if (at.endsWith('/') && !name) return;
-        const path = at + name, r = await post('/api/file', { computer, lab: LAB, path });
+        const named = fileBtn.dataset.file, name = named.endsWith('/') ? (prompt(`Name of the file in ${named}`, 'one.md') || '').trim() : '';
+        if (named.endsWith('/') && !name) return;
+        const path = named + name, r = await post('/api/file', { computer, ...at, path });
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
-        file = path;
+        file = path; folder = r.folder;
         $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
         $('textarea', editor).value = r.content || (r.fresh ? fileBtn.dataset.template || '' : ''); editor.hidden = false; $('textarea', editor).focus();
       }
       if (e.target.closest('[data-close]')) editor.hidden = true;
       if (e.target.closest('[data-save]') && file) {
-        const r = await post('/api/file', { computer, lab: LAB, path: file, content: $('textarea', editor).value });
+        const r = await post('/api/file', { computer, ...at, path: file, folder, content: $('textarea', editor).value });
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
         $('[data-editor-name]', editor).textContent = `${file} (saved)`; print(`saved ${file}\n`); keep(file, $('textarea', editor).value);
       }

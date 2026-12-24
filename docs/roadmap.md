@@ -6,7 +6,6 @@ ICE = Impact x Confidence x Ease, each from 1 to 10. Impact: how much it helps a
 
 | Phase | What | I | C | E | ICE | Evidence | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Now | On a phone, show the computer and the sign-in link above the steps | 6 | 8 | 8 | 384 | Measured at 375 px: the panel starts at 1648 px ([audit, row 12](audit-2026-12-23.md)) | "Open a computer" is on the first screen of a lab at 375 px |
 | Now | Send people who install Flisk to the first course | 9 | 6 | 7 | 378 | Nobody has finished the exam yet ([live count](https://learn.flisk.si/api/exam/count)) | The Flisk CLI quickstart links to the course, and 10 people have finished a lesson in a month |
 | Now | Run every lab once on a real Fleet computer, and fix what breaks | 9 | 8 | 5 | 360 | No lab was run there for the audit ([rows 8, 9 and 14](audit-2026-12-23.md)) | A dated list says for each lab: passed, or needs your own computer |
 | Now | Old progress links must not count as checked steps | 4 | 9 | 9 | 324 | A link can write steps into the "checked" list ([audit, row 13](audit-2026-12-23.md)) | Imported steps show as marked by you |
@@ -25,6 +24,7 @@ ICE = Impact x Confidence x Ease, each from 1 to 10. Impact: how much it helps a
 
 | Date | What | Decision |
 | --- | --- | --- |
+| 2026-12-24 | A Fleet computer beside every lesson with commands, and first on a phone | [ADR 20](adr/0020-a-computer-beside-every-lesson-with-commands.md) |
 | 2026-12-23 | Short courses on Docker and Tilt, starting with how to install them | [ADR 12](adr/0012-short-docker-and-tilt-courses.md) |
 | 2026-12-23 | One path from course to lab, exam and book, and three categories | [ADR 11](adr/0011-one-path-from-course-to-book.md) |
 | 2026-12-23 | A lab never leaves you stuck | [ADR 10](adr/0010-a-lab-never-leaves-you-stuck.md) |

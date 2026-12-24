@@ -1,6 +1,7 @@
 ---
 title: Install Tilt and check it
 minutes: 5
+computer: own
 icons: [live-preview]
 sources:
   - [Install Tilt, https://docs.tilt.dev/install.html]

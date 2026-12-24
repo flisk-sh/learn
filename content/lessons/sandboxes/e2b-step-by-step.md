@@ -1,6 +1,7 @@
 ---
 title: E2B, step by step
 minutes: 9
+files: [.env, index.mjs]
 icons: [fleet]
 sources:
   - [Running your first Sandbox, https://e2b.dev/docs/quickstart]

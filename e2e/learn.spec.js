@@ -344,3 +344,40 @@ test('the exam keeps only a number from the server as its start time in this bro
   await expect(page.getByText('Question 1 of 1')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:exam')).started)).toBe(123);
 });
+
+test('the terminal lesson has a computer, and Run sends its commands there', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
+  const sent = [];
+  await page.route('**/api/*', async (route) => {
+    const path = new URL(route.request().url()).pathname, body = route.request().postDataJSON();
+    sent.push([path, body]);
+    return route.fulfill({ json: path === '/api/computer' ? { id: 'new-1', provider: 'upstash' } : path === '/api/file' ? { content: '', fresh: true, ok: true } : { exitCode: 0, output: '/home/u/lessons/first-code' } });
+  });
+  await page.goto('/courses/first-code/the-terminal');
+  const panel = page.locator('[data-computer]');
+  await expect(panel.locator('[data-open]')).toBeVisible();
+  await page.getByRole('button', { name: 'Run', exact: true }).first().click();
+  await expect(panel).toHaveAttribute('data-state', 'running');
+  await expect(panel.locator('[data-term]')).toContainText('/home/u/lessons/first-code');
+  await panel.locator('[name="command"]').fill('ls');
+  await panel.locator('[name="command"]').press('Enter');
+  await expect(panel.locator('[data-term]')).toContainText('$ ls');
+  expect(sent.at(-1)).toEqual(['/api/run', { computer: 'new-1', course: 'first-code', command: 'ls' }]);
+  // The next lesson uses the same computer, and its file is kept under the course.
+  await page.goto('/courses/first-code/your-first-program');
+  await expect(panel).toHaveAttribute('data-state', 'running');
+  await page.getByRole('button', { name: 'Edit price.js' }).click();
+  await page.getByLabel('File contents').fill('console.log(1)');
+  await page.getByRole('button', { name: 'Save to the computer' }).click();
+  await expect(panel.getByText('price.js (saved)')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:files')))).toEqual({ 'course:first-code': { 'price.js': 'console.log(1)' } });
+});
+
+test('on a phone, the computer is on the first screen of a lesson and a lab', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const path of ['/courses/first-code/the-terminal', '/labs/80-first-program']) {
+    await page.goto(path);
+    expect((await page.locator('[data-computer]').boundingBox()).y, path).toBeLessThan(600);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
+  }
+});

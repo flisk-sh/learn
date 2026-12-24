@@ -23,8 +23,20 @@ export const labDir = (lab) => `labs/${lab.id}`;
 // two CPUs can answer with. npm installs into the learner's home, because /usr/local belongs to root. A learner's .env, loaded after, can still change LAB_MODEL.
 export const SETUP = 'export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; command -v flisk || npm install -g @flisk-sh/flisk; } >/dev/null 2>&1';
 export const inLabDir = (lab, command) => `${SETUP}; mkdir -p ${labDir(lab)} && cd ${labDir(lab)} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ${command}\n)`;
+// A lesson's commands run in one folder for the whole course, so a file from one lesson is there in the next. A lesson teaches
+// `cd`, so the folder the learner went to is remembered between commands, as in a real terminal. Only the tool that a command
+// names is installed first (the program flisk, not an address such as build.flisk.si): somebody's first `pwd` must not wait for an install. See docs/adr/0020.
+export const courseId = (id) => (typeof id === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(id) ? id : null);
+const TOOLS = { uv: 'curl -LsSf https://astral.sh/uv/install.sh | sh', flisk: 'npm install -g @flisk-sh/flisk' };
+export const lessonFolder = (course) => `cat "$HOME/.learn-${course}" 2>/dev/null || echo "$HOME/lessons/${course}"`;
+export const inLessonDir = (course, command) => {
+  const install = Object.entries(TOOLS).filter(([name]) => new RegExp(String.raw`(?<![\w.@/-])${name}(?![\w.-])`).test(command)).map(([name, get]) => `{ command -v ${name} || ${get}; } >/dev/null 2>&1; `).join('');
+  return `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global; ${install}mkdir -p "$HOME/lessons/${course}"; cd "$(${lessonFolder(course)})" 2>/dev/null || cd "$HOME/lessons/${course}"; trap 'pwd > "$HOME/.learn-${course}"' EXIT\n${command}\n`;
+};
 // A file a learner may open or save: a plain relative path inside the lab's folder. Dot files (.env, .dockerignore) are fine.
 export const safeFile = (path) => (/^[A-Za-z0-9_.][A-Za-z0-9_./-]{0,120}$/.test(String(path)) && !String(path).split('/').some((p) => p === '..' || p === '.' || p === '') ? String(path) : null);
+// The folder of an open lesson file, as the server gave it to the page: a whole path, on the learner's own computer.
+export const safeFolder = (path) => (typeof path === 'string' && path.length <= 500 && /^\/[^\0\r\n]*$/.test(path) && !path.split('/').includes('..') ? path : null);
 export const LAB_IDS = Object.keys(data.labs);
 
 export { isSelfStep };

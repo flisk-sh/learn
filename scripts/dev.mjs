@@ -30,7 +30,8 @@ async function fakeFleet(url, init) {
   if (!pod) return init.method === 'DELETE' ? reply(200, { stopped: true, alreadyGone: true }) : reply(410, { error: 'this pod is gone: dev no longer has it (stopped, expired or deleted). Create a new pod' });
   if (init.method === 'DELETE') { fleet.pods.delete(id); return reply(200, { ok: true }); }
   if (action === 'run') {
-    const typed = /set \+a && \( ([\s\S]*)\n\)$/.exec(body.command)?.[1] ?? body.command;
+    const typed = (/set \+a && \( ([\s\S]*)\n\)$/.exec(body.command) ?? /' EXIT\n([\s\S]*)\n$/.exec(body.command))?.[1] ?? body.command;
+    if (typed.startsWith('cat "$HOME/.learn-')) return reply(200, { exitCode: 0, stdout: '/home/dev/lessons\n', stderr: '' }); // where a lesson's files go
     const bad = /\bfail\b/.test(typed);
     return reply(200, { exitCode: bad ? 1 : 0, stdout: bad ? '' : `(pretend computer) ran: ${typed}`, stderr: bad ? 'pretend computer: that command failed' : '' });
   }

@@ -1,6 +1,7 @@
 ---
 title: Write your first program
 minutes: 12
+files: [price.js]
 icons: [first-code]
 sources:
   - [JavaScript first steps (MDN), https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting]
@@ -9,7 +10,7 @@ A program is a list of exact instructions. Yours will work out a total: how many
 
 ## Write the file
 
-Open a text editor, such as [Visual Studio Code](https://code.visualstudio.com/), and save this as `price.js` in your folder:
+On the computer of this page, press **Edit price.js**. On your own computer, open a text editor such as [Visual Studio Code](https://code.visualstudio.com/). Save this as `price.js` in your folder:
 
 ```js
 const amount = Number(process.argv[2]);
