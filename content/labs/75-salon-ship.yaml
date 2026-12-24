@@ -42,7 +42,7 @@ steps:
     cmd: "echo Open https://github.com/new in your browser"
     expect: "The website opens at pages.flisk.si/@your-name/salon-lena, also on your phone."
     check: hand
-    files: []
+    files: ["index.html", "booking.mjs", "README.md"]
   - id: project
     task: "Write down your address in project.env"
     explain: "The first time, the file names this website. Press \"Edit project.env\" and put your own address in, without https://, such as pages.flisk.si/@your-name/salon-lena. REPO is your repository on GitHub, as owner/name."
