@@ -40,8 +40,8 @@ const res = await fetch(`https://${host}/mcp`, {
 });
 const text = await res.text();
 const { result } = JSON.parse(text.slice(text.indexOf('{')));
-// The answer comes from outside: print it line by line, without control characters.
-for (const line of String(result?.content?.[0]?.text ?? text).split('\n')) console.log(line.replace(/[\r\n\x1b]/g, ''));
+// The answer comes from outside: print it line by line, so it cannot forge a line.
+for (const line of String(result?.content?.[0]?.text ?? text).split('\n')) console.log(line.replace(/[\r\n]+/g, ''));
 if (!result || result.isError) process.exitCode = 1;
 ```
 
