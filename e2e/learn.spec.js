@@ -97,6 +97,48 @@ test('a computer that stopped on its own is let go, and a new one opens and take
   expect(saved).toEqual([{ computer: 'upstash_new', lab: '50-discovery', path: 'interviews/anna.md', content: '20 claims a day' }]);
 });
 
+test('a new computer gets the files of the days before, and never a key', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
+  await page.addInitScript(() => localStorage.setItem('learn:files', JSON.stringify({ '72-salon-build': { 'index.html': 'old', 'tool.mjs': 'tool' }, '73-salon-ready': { 'index.html': 'new' }, '20-embeddings': { 'x.py': 'other project' } })));
+  const saved = [];
+  await page.route('**/api/*', async (route) => {
+    const path = new URL(route.request().url()).pathname, body = route.request().postDataJSON();
+    if (path === '/api/computer') return route.fulfill({ json: { id: 'new-1', provider: 'upstash' } });
+    if (path === '/api/file' && 'content' in body) saved.push(`${body.lab}/${body.path}=${body.content}`);
+    return route.fulfill({ json: path === '/api/file' ? { content: '', fresh: true, ok: true } : { exitCode: 0, output: '' } });
+  });
+  await page.goto('/labs/74-salon-receptionist');
+  await page.locator('[data-open]').click();
+  await expect(page.getByText('Your 2 saved files are back on the new computer.')).toBeVisible();
+  expect(saved).toEqual(['73-salon-ready/index.html=new', '73-salon-ready/tool.mjs=tool', '74-salon-receptionist/index.html=new', '74-salon-receptionist/tool.mjs=tool']);
+  await page.getByRole('button', { name: 'Edit receptionist.mjs' }).first().click();
+  await page.getByLabel('File contents').fill('answer');
+  await page.getByRole('button', { name: 'Save to the computer' }).click();
+  await expect(page.getByText('receptionist.mjs (saved)')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:files'))['74-salon-receptionist'])).toEqual({ 'receptionist.mjs': 'answer' });
+});
+
+test('a key in .env is not kept in the browser', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
+  await page.route('**/api/*', (route) => route.fulfill({ json: route.request().url().endsWith('/api/computer') ? { id: 'new-1' } : { content: '', fresh: true, ok: true } }));
+  await page.goto('/labs/11-chat-api');
+  await page.getByRole('button', { name: 'Edit .env' }).click();
+  await page.getByLabel('File contents').fill('API_KEY=secret');
+  await page.getByRole('button', { name: 'Save to the computer' }).click();
+  await expect(page.getByText('.env (saved)')).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('secret');
+});
+
+test('a session that ended is not shown as signed in', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
+  await page.route('**/api/*', (route) => route.fulfill({ status: 401, json: { error: 'Start free with GitHub to open a computer.', signIn: true } }));
+  await page.goto('/labs/72-salon-build');
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.locator('[data-open]').click();
+  await expect(page.getByText('Your sign-in has ended.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+});
+
 test('the real exam: a closed page loses nothing, and the result can be deleted', async ({ page }) => {
   test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
   test.setTimeout(90_000); // 40 questions, one by one: more than the usual 30 seconds on a busy computer

@@ -13,12 +13,13 @@ sources:
 
 ## What a visitor meets first
 
-Most people will see Lena's website for the first time as a **link in a chat**. The title, the sentence and the picture come from three lines in the head of your page:
+Most people will see Lena's website for the first time as a **link in a chat**. The title, the sentence and the picture come from four lines in the head of your page:
 
 ```html
 <meta property="og:title" content="Salon Lena">
 <meta property="og:description" content="Haircuts and beards in the old town. See free times.">
 <meta property="og:image" content="https://example.com/salon.jpg">
+<meta name="twitter:card" content="summary_large_image">
 ```
 
 A photo from a phone is several megabytes. [Studio](https://studio.flisk.si) makes it small in your browser, and the photo never leaves your computer.

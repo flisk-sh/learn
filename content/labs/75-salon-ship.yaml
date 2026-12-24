@@ -36,16 +36,16 @@ steps:
     expect: "Your decision, with a price and the word because."
     files: ["decision.md"]
   - id: publish
-    task: "Put the website online with Pages"
+    task: "Put your files on GitHub, and let GitHub publish the website"
     product: "Pages"
-    explain: "The page explains the ways to publish. Put the function from booking.mjs into the page first, so that it is one file."
-    cmd: "echo Open https://pages.flisk.si/about in your browser"
-    expect: "The website opens at a public address, also on your phone."
+    explain: "The lesson has the file publish.yml and shows where to click. You need nothing but a browser. Do you use Claude Code? Then pages.flisk.si/about has a shorter way."
+    cmd: "echo Open https://github.com/new in your browser"
+    expect: "The website opens at pages.flisk.si/@your-name/salon-lena, also on your phone."
     check: hand
     files: []
   - id: project
     task: "Write down your address in project.env"
-    explain: "The first time, the file names this website. Press \"Edit project.env\" and put your own address in, without https://. REPO is your repository on GitHub, as owner/name."
+    explain: "The first time, the file names this website. Press \"Edit project.env\" and put your own address in, without https://, such as pages.flisk.si/@your-name/salon-lena. REPO is your repository on GitHub, as owner/name."
     cmd: "[ -s project.env ] || printf 'SITE=learn.flisk.si\\nREPO=flisk-sh/learn\\n' > project.env; cat project.env; . ./project.env; curl -fsS -o /dev/null -m 20 \"https://$SITE\" && echo It is online || exit 3"
     expect: "Your address, and It is online"
     files: ["project.env"]
