@@ -22,4 +22,4 @@ Ask two questions about each problem: *does a customer notice it?* and *can I fi
 
 ## It says something that is wrong?
 
-It can happen. A checker reads your page from outside. If you know it is wrong, tell us with the button in the lab. You will not break anything.
+It can happen. A checker reads your page from outside, and you know your business better. Go with what you know, and choose another problem.

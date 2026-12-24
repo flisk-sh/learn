@@ -1,0 +1,82 @@
+id: 76-salon-launch
+title: "Day 5: first customers, and a quiet night"
+track: ecosystem
+level: beginner
+duration_min: 45
+mode: guide
+continues: [75-salon-ship]
+goal: "Help Lena to get customers, watch the website, and write down what you have built."
+build: "A script that watches the website, a plan for customers, and a page for your portfolio."
+needs:
+  - "The computer for this lab, or your own terminal with Node.js and curl"
+  - "Your files from day 4"
+docs:
+  - label: "Grow"
+    url: https://grow.flisk.si/llms.txt
+steps:
+  - id: status
+    task: "Write status.sh, which says if a website is up or down"
+    explain: "The address comes as $1. Print up when the answer is 200. For anything else print down with the number, and end with exit 1, so that other programs notice."
+    cmd: "bash status.sh https://learn.flisk.si | grep -i up || exit 3; if bash status.sh https://learn.flisk.si/no-such-page > down.txt; then exit 3; fi; grep -i down down.txt || exit 3"
+    expect: "A line with up, and a line with down."
+    files: ["status.sh"]
+  - id: mail
+    task: "See if mail from a domain will arrive"
+    product: "Email Domain Score"
+    explain: "Lena has no domain of her own yet. Try yours: run the command in the terminal with another name."
+    cmd: "curl -fsS -m 50 'https://mail-score.flisk.si/api/check?domain=flisk.si' > mail.json && grep -oE '\"score\": ?[0-9]+' mail.json | head -n 1 | grep ."
+    expect: "A line such as \"score\":84."
+    files: []
+  - id: owner
+    task: "Open the website in Flisk Business, as if Lena sits next to you"
+    product: "Flisk Business"
+    explain: "This is how you show a client what she paid for."
+    cmd: "echo Open https://business.flisk.si in your browser"
+    expect: "You can explain each answer without a technical word."
+    check: hand
+    files: []
+  - id: customers
+    task: "Make a plan for the first customers, and rewrite the email in your own words"
+    product: "Grow"
+    explain: "Give it the address of your website. Check that the plan is about a salon."
+    cmd: "echo Open https://grow.flisk.si in your browser"
+    expect: "An email that you would really send."
+    check: hand
+    files: []
+  - id: keep
+    task: "Save the website as a project in Flisk Platform"
+    product: "Platform"
+    explain: "Sign in with GitHub."
+    cmd: "echo Open https://platform.flisk.si/new in your browser"
+    expect: "One page that shows everything that is connected to it."
+    check: hand
+    files: []
+  - id: picture
+    task: "Turn your README into a picture for your portfolio"
+    product: "README Diagram"
+    explain: "Paste your README, or the address of your repository."
+    cmd: "echo Open https://diagram.flisk.si in your browser"
+    expect: "A picture that shows how your project works."
+    check: hand
+    files: []
+  - id: launches
+    task: "See how others show a new product, and choose the sentence you like best"
+    product: "Voto"
+    explain: "If there is nothing today, open the past day."
+    cmd: "echo Open https://voto.flisk.si in your browser"
+    expect: "One sentence that makes you want to click."
+    check: hand
+    files: []
+  - id: next
+    task: "Read how other people describe a task"
+    product: "Flisk Jobs"
+    explain: "A good task says when it is done. Your next client may not, so ask."
+    cmd: "curl -fsS -m 50 'https://jobs.flisk.si/api/jobs?status=accepted' > jobs.json && node -e \"const { jobs } = JSON.parse(require('fs').readFileSync('jobs.json')); for (const j of jobs.slice(0, 3)) console.log('-', j.title)\" | grep ."
+    expect: "Three finished tasks."
+    files: []
+  - id: portfolio
+    task: "Write portfolio.md: the client, the need, what you built, what was hard, and the link"
+    explain: "This is the answer to: what have you built?"
+    cmd: "[ \"$(grep -c . portfolio.md)\" -ge 5 ] && grep -q 'https://' portfolio.md && grep -qiE 'built|made' portfolio.md && cat portfolio.md || exit 3"
+    expect: "Five lines or more, with your link."
+    files: ["portfolio.md"]

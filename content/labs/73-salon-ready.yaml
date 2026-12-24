@@ -1,0 +1,65 @@
+id: 73-salon-ready
+title: "Day 2: get Salon Lena ready for strangers"
+track: ecosystem
+level: beginner
+duration_min: 40
+mode: guide
+continues: [72-salon-build]
+goal: "Go through the list that a developer goes through before a launch, until everything on it is clean."
+build: "The website, a README and a build file that you can show to anybody."
+needs:
+  - "The computer for this lab, or your own terminal with Node.js and curl"
+  - "Your files from day 1"
+docs:
+  - label: "Workflow syntax"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+steps:
+  - id: page
+    task: "Repair everything that the page check names"
+    product: "Pages"
+    explain: "The first time it will probably miss a description. Add it, save, and check again."
+    cmd: "node --check tool.mjs || exit 3; test -s index.html || exit 3; node tool.mjs pages.flisk.si check_page '{\"content\":\"@index.html\"}' > page.json || exit 1; grep -oE '\"what\":\"[^\"]*' page.json; grep -q '\"worth_fixing\":\\[\\]' page.json && echo Nothing left to repair || exit 3"
+    expect: "Nothing left to repair"
+    files: []
+  - id: share
+    task: "Make the link look good in a chat"
+    explain: "The three lines are in the lesson. Until you have a photo online, any picture address will do."
+    cmd: "for p in title description image; do grep -q \"og:$p\" index.html || { echo \"og:$p is missing\"; exit 3; }; done; echo The link has a title, a sentence and a picture"
+    expect: "The link has a title, a sentence and a picture"
+    files: []
+  - id: photo
+    task: "Make a photo of a salon small enough for a website"
+    product: "Studio"
+    explain: "Use a photo of your own. It stays on your computer."
+    cmd: "echo Open https://studio.flisk.si in your browser"
+    expect: "A photo under 300 KB that still looks good."
+    check: hand
+    files: []
+  - id: readme
+    task: "Write README.md, and reach 60 of 100"
+    product: "README Score"
+    explain: "Each answer names what to add first. Add one section, check again, and watch the number grow."
+    cmd: "node --check tool.mjs || exit 3; test -s README.md || exit 3; node tool.mjs readme.flisk.si score_readme '{\"readme\":\"@README.md\",\"type\":\"app\"}' > readme.txt || exit 1; head -n 9 readme.txt; s=$(grep -oE '[0-9]+/100' readme.txt | head -n 1 | cut -d/ -f1); [ -n \"$s\" ] || exit 1; [ \"$s\" -ge 60 ] || exit 3"
+    expect: "A line with 60/100 or more."
+    files: ["README.md"]
+  - id: package
+    task: "Find out which of two packages is real, before you install one"
+    product: "Real Package"
+    explain: "An AI assistant could suggest both. Hono is a small web server that you may need later."
+    cmd: "node --check tool.mjs || exit 3; node tool.mjs real-package.flisk.si check_packages '{\"ecosystem\":\"npm\",\"names\":[\"hono\",\"hono-salon-booking\"]}' > packages.txt && grep -E '^hono' packages.txt | grep -q 'does not exist' && grep -E '^hono' packages.txt"
+    expect: "hono exists. hono-salon-booking does not."
+    files: []
+  - id: build
+    task: "Write .github/workflows/check.yml with every action pinned to a full commit"
+    product: "Actions Pin Check"
+    explain: "GitHub runs this file each time you push. Let it get your code and run node --check booking.mjs. The commit of an action is on its GitHub page, under Releases."
+    cmd: "node --check tool.mjs || exit 3; test -s .github/workflows/check.yml || exit 3; node tool.mjs pin-check.flisk.si check_actions '{\"files\":[{\"name\":\".github/workflows/check.yml\",\"content\":\"@.github/workflows/check.yml\"}]}' > pins.txt || exit 1; grep '^Found' pins.txt || exit 1; grep -qE '^Found: 0 mutable, 0 unknown, [1-9]' pins.txt || exit 3"
+    expect: "Found: 0 mutable, 0 unknown, 1 pinned, or more pinned."
+    files: [".github/workflows/check.yml"]
+  - id: versions
+    task: "Write package.json, and say which Node.js the project needs"
+    product: "Still Supported"
+    explain: "It goes under engines. If the answer names a newer version, use that one."
+    cmd: "node --check tool.mjs || exit 3; test -s package.json || exit 3; node tool.mjs eol-check.flisk.si check_eol '{\"files\":[{\"name\":\"package.json\",\"content\":\"@package.json\"}]}' > versions.txt || exit 1; grep '^Found' versions.txt || exit 1; grep -qE '^Found: 0 past end of life, 0 ending.*[1-9][0-9]* supported' versions.txt || exit 3"
+    expect: "Found: 0 past end of life, 0 ending, and at least 1 supported."
+    files: ["package.json"]

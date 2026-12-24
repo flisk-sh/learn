@@ -174,9 +174,9 @@ void (async () => {
         const box = report.closest('[data-product]'), id = report.dataset.of;
         for (const b of $$('button', box)) b.disabled = true;
         const r = await post('/api/report', { lab: LAB, step: id, answer: report.dataset.report });
-        $('[data-reported]', box).textContent = r.error || 'Thank you. We recorded the product and this step, nothing else. Go on with the next step.';
+        $('[data-reported]', box).textContent = r.error || 'Fine, go on with the next step. We are told which step it was, and nothing about you.';
         if (r.error) for (const b of $$('button', box)) b.disabled = false;
-        // A product that is broken, or not open to you, never blocks the lab.
+        // A service that does not answer, or is not open to the learner, never stops the project.
         const d = selfDone();
         d[LAB] = [...new Set([...(d[LAB] || []), id])];
         store.set('learn:self', d); passed();

@@ -21,28 +21,33 @@ async function post(path, body, { exitCode = 0, origin = 'https://learn.flisk.si
 }
 
 describe('a failed step', () => {
-  const at = { computer: 'pod-1', lab: '73-check-what-you-made' };
+  const at = { computer: 'pod-1', lab: '75-salon-ship' };
   test('is one row with the product, the lab and the step, and no output', async () => {
-    const { body, rows } = await post('/api/check', { ...at, step: 'citable' }, { exitCode: 22 });
+    const { body, rows } = await post('/api/check', { ...at, step: 'found' }, { exitCode: 22 });
     expect(body.ok).toBe(false);
-    expect(rows).toEqual([{ route: '/labs/73-check-what-you-made', kind: 'unexpected', why: 'Citable: step citable failed, exit 22' }]);
+    expect(rows).toEqual([{ route: '/labs/75-salon-ship', kind: 'unexpected', why: 'Citable: step found failed, exit 22' }]);
   });
   test('that passes, or uses no product, is not reported', async () => {
-    expect((await post('/api/check', { ...at, step: 'citable' })).rows).toEqual([]);
-    expect((await post('/api/check', { ...at, step: 'project' }, { exitCode: 1 })).rows).toEqual([]);
+    expect((await post('/api/check', { ...at, step: 'found' })).rows).toEqual([]);
+    expect((await post('/api/check', { ...at, step: 'decision' }, { exitCode: 1 })).rows).toEqual([]);
+  });
+  test('because the learner is not done yet (exit 3) is not reported, and gets a kind hint', async () => {
+    const { body, rows } = await post('/api/check', { computer: 'pod-1', lab: '73-salon-ready', step: 'readme' }, { exitCode: 3 });
+    expect(rows).toEqual([]);
+    expect(body.hints[0]).toStartWith('Almost.');
   });
 });
 
 describe('the buttons', () => {
-  const at = { lab: '76-the-grand-tour', step: 'games' };
+  const at = { lab: '76-salon-launch', step: 'customers' };
   test('work without a sign-in, and send only words from the lab', async () => {
     const failed = await post('/api/report', { ...at, answer: 'failed', note: 'my name is Ada' });
     expect(failed.body).toEqual({ ok: true, kept: true });
-    expect(failed.rows).toEqual([{ route: '/labs/76-the-grand-tour', kind: 'unexpected', why: 'Games: step games failed, a learner says' }]);
-    expect((await post('/api/report', { ...at, answer: 'could-not-try' })).rows[0].why).toBe('Games: step games could not be tried');
+    expect(failed.rows).toEqual([{ route: '/labs/76-salon-launch', kind: 'unexpected', why: 'Grow: step customers failed, a learner says' }]);
+    expect((await post('/api/report', { ...at, answer: 'could-not-try' })).rows[0].why).toBe('Grow: step customers could not be tried');
   });
   test('refuse another answer, an unknown step, a step with no product and another site', async () => {
-    for (const bad of [{ ...at, answer: 'hello' }, { ...at, answer: 'constructor' }, { ...at, step: 'nope', answer: 'failed' }, { lab: '72-platform-first-look', step: 'project', answer: 'failed' }, {}]) {
+    for (const bad of [{ ...at, answer: 'hello' }, { ...at, answer: 'constructor' }, { ...at, step: 'nope', answer: 'failed' }, { lab: '72-salon-build', step: 'page', answer: 'failed' }, {}]) {
       const r = await post('/api/report', bad);
       expect([r.status, r.rows]).toEqual([400, []]);
     }
@@ -63,16 +68,20 @@ describe('the course', () => {
     expect(platform.chapters).toHaveLength(5);
     for (const ch of platform.chapters) expect(ch.items.at(-1).lab, ch.title).toBeTruthy();
   });
-  test('uses more than 30 products', () => {
-    expect(new Set(platform.chapters.flatMap((ch) => ch.items).filter((i) => i.lab).flatMap((i) => i.lab.steps.map((s) => s.product)).filter(Boolean)).size).toBeGreaterThan(30);
+  test('uses more than 20 products', () => {
+    expect(new Set(platform.chapters.flatMap((ch) => ch.items).filter((i) => i.lab).flatMap((i) => i.lab.steps.map((s) => s.product)).filter(Boolean)).size).toBeGreaterThan(20);
   });
   test('shows both buttons on a product step only', () => {
-    const html = pages.get('/labs/72-platform-first-look');
-    expect(html).toContain('data-report="failed" data-of="check"');
-    expect(html).not.toContain('data-of="project"');
+    const html = pages.get('/labs/72-salon-build');
+    expect(html).toContain('data-report="failed" data-of="translate"');
+    expect(html).not.toContain('data-of="page"');
   });
   test('no step sends a key or changes something at a product', () => {
     for (const lab of Object.values(labs)) for (const s of lab.steps.filter((x) => x.product && !x.hand)) expect(s.cmd, `${lab.id} ${s.id}`).not.toMatch(/authorization|DELETE|PUT|create_|publish/i);
+  });
+  test('speaks about building and shipping, never about testing Flisk', () => {
+    const texts = platform.chapters.flatMap((ch) => ch.items).map((i) => (i.lab ? JSON.stringify(i.lab) : i.html));
+    for (const text of [platform.title, platform.text, ...texts]) expect(text).not.toMatch(/you are the test|find what breaks|tester|report a bug|\bbugs?\b/i);
   });
   test('a product name that could carry something else is refused', () => {
     expect(() => productOf({ id: 'x' }, { id: 'y', product: 'a@b.c' })).toThrow('product');

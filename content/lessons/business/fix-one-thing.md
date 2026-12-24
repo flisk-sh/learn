@@ -23,4 +23,4 @@ Open the answer to *who to contact today*, or the [example plan](https://busines
 
 ## Come back in a week
 
-Look at your site again. Did the answer change? If the repair is done and the answer is the same, tell us: then the mistake may be ours.
+Look at your site again. Did the answer change? If the repair is done and the answer is the same, wait an hour and look again: an answer can be kept for a while.

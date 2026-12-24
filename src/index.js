@@ -73,7 +73,7 @@ async function ask(request, env, { fetchImpl, cache }) {
 // One row for Flisk Traces about a product that a lab step uses. Every word in it comes from the lab, none from the learner.
 const stepRow = (lab, step, what) => ({ route: `/labs/${lab.id}`, kind: 'unexpected', why: `${step.product}: step ${step.id} ${what}` });
 
-// "It failed" and "I could not try" (docs/adr/0018). No sign-in, because most products are tried without one.
+// "It did not work" and "Skip this step" (docs/adr/0018). No sign-in, because most products are tried without one.
 const REPORTS = { failed: 'failed, a learner says', 'could-not-try': 'could not be tried' };
 const REPORTS_PER_VISITOR = 60, REPORTS_PER_DAY = 1000;
 async function report(request, env, { cache, ctx }) {
@@ -138,8 +138,9 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
     const r = await fleet.run(id, inLabDir(lab, step.cmd));
     if (r.error) return failed(r);
     const exitCode = Number(r.data.exitCode), output = outputOf(r.data);
-    // The step only uses a Flisk product, so a failure is most likely the product's (docs/adr/0018). The output is never sent.
-    if (step.product && exitCode !== 0) sendTrace(env, ctx, stepRow(lab, step, `failed, exit ${exitCode}`));
+    // Exit 3 means that the learner's own file is not ready yet. Any other failure of a step that uses a Flisk product is most likely
+    // the product's, and is reported (docs/adr/0018). The output is never sent.
+    if (step.product && exitCode !== 0 && exitCode !== 3) sendTrace(env, ctx, stepRow(lab, step, `failed, exit ${exitCode}`));
     return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output }) }) });
   }
 
