@@ -126,7 +126,8 @@ export class ExamRecord {
     const questions = makeExam(bank, seen);
     const ids = questions.map((q) => q.id);
     const started = this.now();
-    await this.storage.deleteAlarm(); // left from "delete my results"; it must not delete this new exam
+    // An alarm left from "delete my results" must not delete this new exam. The times of the checks were waiting for it, so they go now.
+    if ((await this.storage.getAlarm()) !== null) { await this.storage.deleteAlarm(); await this.storage.delete('checks'); }
     // Somebody who has had every question starts again with a clean list.
     await this.storage.put({ open: { login, version: bank.version, started, questions }, last: started, seen: ids.some((id) => seen.includes(id)) ? ids : [...seen, ...ids] });
     return reply(200, await this.status());

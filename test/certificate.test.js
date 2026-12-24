@@ -317,6 +317,20 @@ describe('public, private and delete, as for an exam pass', () => {
     await me('POST', '/api/exam/delete', {});
     expect([...o.data.keys()]).toEqual([]);
   });
+  // PRIVACY.md: after a delete the times of the checks are gone in 3 days at most. A new exam stops the clock that would do it.
+  test('a new exam after a delete does not keep the times of the checks', async () => {
+    const s = site(), me = s.person('ada', 7), o = s.object('github:7');
+    await press(me);
+    await me('POST', '/api/exam/delete', {});
+    await me('POST', '/api/exam/start', {});
+    expect(o.alarm.at).toBeNull();
+    expect([...o.data.keys()].sort()).toEqual(['last', 'open', 'seen']);
+    // Without a delete they stay, so a check that is running can still be saved.
+    const t = site(), you = t.person('bob', 8);
+    await press(you);
+    await you('POST', '/api/exam/start', {});
+    expect(t.object('github:8').data.has('checks')).toBe(true);
+  });
 });
 
 describe('the pages', () => {
