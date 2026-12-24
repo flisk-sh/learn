@@ -102,7 +102,7 @@ void (async () => {
     const panel = $('[data-computer]'), term = $('[data-term]', panel), editor = $('[data-editor]', panel);
     const say = (text, bad) => { const p = $('[data-say]', panel); p.textContent = text; p.dataset.bad = bad ? '1' : ''; };
     const print = (text) => { term.textContent += text; term.scrollTop = term.scrollHeight; };
-    let computer = store.get('learn:computer', null), file = null;
+    let computer = store.get('learn:computer', null), file = null, folder;
     // What the learner saves in the editor also stays in this browser, because a computer stops after an hour and a project takes days.
     // Never a .env file: it holds keys.
     const kept = () => store.get('learn:files', {});
@@ -168,7 +168,7 @@ void (async () => {
       const r = await post('/api/computer', at);
       if (r.needProvider) { state('off'); $('[data-connect]', panel).hidden = false; $('[data-open]', panel).hidden = true; say(''); return null; }
       if (r.error) { state('off'); if (!lost(r)) say(r.error, true); return null; }
-      computer = r.id; store.set('learn:computer', computer);
+      computer = r.id; folder = undefined; store.set('learn:computer', computer);
       state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It stops by itself, usually after an hour. Files that you save in the editor stay in this browser and come back on the next computer.`);
       await putBack();
       return computer;
@@ -236,13 +236,13 @@ void (async () => {
         if (named.endsWith('/') && !name) return;
         const path = named + name, r = await post('/api/file', { computer, ...at, path });
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
-        file = path;
+        file = path; folder = r.folder;
         $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
         $('textarea', editor).value = r.content || (r.fresh ? fileBtn.dataset.template || '' : ''); editor.hidden = false; $('textarea', editor).focus();
       }
       if (e.target.closest('[data-close]')) editor.hidden = true;
       if (e.target.closest('[data-save]') && file) {
-        const r = await post('/api/file', { computer, ...at, path: file, content: $('textarea', editor).value });
+        const r = await post('/api/file', { computer, ...at, path: file, folder, content: $('textarea', editor).value });
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
         $('[data-editor-name]', editor).textContent = `${file} (saved)`; print(`saved ${file}\n`); keep(file, $('textarea', editor).value);
       }

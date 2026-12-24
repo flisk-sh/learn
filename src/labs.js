@@ -35,6 +35,8 @@ export const inLessonDir = (course, command) => {
 };
 // A file a learner may open or save: a plain relative path inside the lab's folder. Dot files (.env, .dockerignore) are fine.
 export const safeFile = (path) => (/^[A-Za-z0-9_.][A-Za-z0-9_./-]{0,120}$/.test(String(path)) && !String(path).split('/').some((p) => p === '..' || p === '.' || p === '') ? String(path) : null);
+// The folder of an open lesson file, as the server gave it to the page: a whole path, on the learner's own computer.
+export const safeFolder = (path) => (typeof path === 'string' && path.length <= 500 && /^\/[^\0\r\n]*$/.test(path) && !path.split('/').includes('..') ? path : null);
 export const LAB_IDS = Object.keys(data.labs);
 
 export { isSelfStep };

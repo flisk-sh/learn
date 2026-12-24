@@ -110,6 +110,12 @@ describe('the routes, for a lesson', () => {
     const { calls } = await post('/api/file', { course: 'first-code', path: 'price.js', content: 'x' });
     expect(calls.at(-1)).toMatchObject({ method: 'PUT', body: { path: '/home/u/lessons/first-code/my-first-tool/price.js', content: 'x' } });
   });
+  test('a file is saved in the folder that it was opened in, also after a cd', async () => {
+    const { calls } = await post('/api/file', { course: 'first-code', path: 'index.html', content: 'x', folder: '/home/u/lessons/first-code' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ method: 'PUT', body: { path: '/home/u/lessons/first-code/index.html' } });
+    for (const folder of ['relative', '/a/../b', '/a\nb', 7]) expect((await post('/api/file', { course: 'first-code', path: 'a.js', content: 'x', folder })).calls.at(-1).body.path, String(folder)).toBe('/home/u/lessons/first-code/my-first-tool/a.js');
+  });
   test('a course name cannot carry a command, and a lesson has nothing to check', async () => {
     for (const bad of ['a"; rm -rf ~', '../x', '$(id)', '', undefined]) {
       expect(courseId(bad), String(bad)).toBeNull();

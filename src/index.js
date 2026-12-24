@@ -3,7 +3,7 @@
 import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
 import { badgeStatus, exam, publicBadges } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
-import { courseId, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, stepOf } from './labs.js';
+import { courseId, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, safeFolder, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { nameCookie } from './name-cookie.js';
@@ -158,9 +158,14 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
     const file = safeFile(body.path);
     if (!file) return json(400, { error: 'That file name is not allowed.' });
     // In a lesson, a file opens in the folder that the learner went to with cd: the last line, after any greeting of the computer.
-    const at = course ? await fleet.run(id, lessonFolder(course)) : null;
-    if (at?.error) return failed(at);
-    const full = `${course ? String(at.data.stdout || '').trim().split('\n').at(-1) || `lessons/${course}` : labDir(lab)}/${file}`;
+    // The page sends that folder back with a save, so a cd in between never writes over another file.
+    let folder = course ? safeFolder(body.folder) : labDir(lab);
+    if (!folder) {
+      const at = await fleet.run(id, lessonFolder(course));
+      if (at.error) return failed(at);
+      folder = String(at.data.stdout || '').trim().split('\n').at(-1) || `lessons/${course}`;
+    }
+    const full = `${folder}/${file}`, where = course ? { folder } : {};
     if (typeof body.content === 'string') {
       // Fleet makes the folder of a file that it writes; a lab's own folder is made here first.
       if (lab) await fleet.run(id, `mkdir -p ${full.slice(0, full.lastIndexOf('/'))}`);
@@ -169,8 +174,8 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
     }
     const r = await fleet.read(id, full);
     // A file the learner has not written yet opens empty. Fleet says "no such file in the pod: <path>" for it.
-    if (r.status === 404 && /^no such file/i.test(r.error || '')) return json(200, { content: '', fresh: true });
-    return r.error ? failed(r) : json(200, { content: String(r.data.content ?? '') });
+    if (r.status === 404 && /^no such file/i.test(r.error || '')) return json(200, { content: '', fresh: true, ...where });
+    return r.error ? failed(r) : json(200, { content: String(r.data.content ?? ''), ...where });
   }
   return json(404, { error: 'not found' });
 }
