@@ -1,0 +1,6 @@
+# Nothing goes into the image unless it is on this list, so a key cannot slip in.
+*
+!app.py
+!harness.py
+!SYSTEM.md
+!requirements.txt

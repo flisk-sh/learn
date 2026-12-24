@@ -1,0 +1,11 @@
+digraph after { graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.35, ranksep=0.7, fontname="Helvetica", fontsize=20, labelloc=t]; node [shape=box, style="rounded,filled", fillcolor="#f4f6f4", color="#9aa79f", fontname="Helvetica", fontsize=14, margin="0.18,0.12"]; edge [fontname="Helvetica", fontsize=12, color="#55625a"]; label="After: one site, learn.flisk.si";
+ L [label="A learner", shape=ellipse, fillcolor="white"];
+ O [label="practice.flisk.si\n(old links)", style="rounded,dashed"];
+ subgraph cluster_s { label="learn.flisk.si   ·   one repo: learn"; fontsize=16; style="rounded,filled"; fillcolor="#e9f9ef"; color="#22c55e";
+  C [label=<<b>Course</b><br/>read>, fillcolor="white"]; B [label=<<b>Lab</b><br/>do>, fillcolor="white"]; E [label=<<b>Exam</b><br/>prove>, fillcolor="white"];
+  A [label="Small API: ask, run a step,\ngrade an exam", fillcolor="white"];
+  C -> B -> E [penwidth=2, color="#15803d"]; B -> A; E -> A; }
+ D [label="Flisk 101\n(stays in flisk-cli)"];
+ K [label="Computer (Fleet)"]; M [label="Model (Inference)"]; G [label="badges.flisk.si"];
+ L -> C; O -> C [label="redirect, keeps progress", style=dashed]; D -> C [label="read at build", style=dashed, constraint=false];
+ A -> K; A -> M; A -> G [label="who passed\n(opt-in)"]; }

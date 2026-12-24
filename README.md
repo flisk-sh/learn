@@ -1,12 +1,16 @@
 # learn.flisk.si
 
-One page in the look of chat.flisk.si with a three-way switch.
+One place to learn Flisk and AI engineering, in three steps:
 
-| Mode | What it does | Needs |
+| Step | What it is | Needs |
 | --- | --- | --- |
-| Learn | Answers a question from the Flisk docs and names the pages. Offers the lab that practises it. | Nothing. Inference writes the answer; without it the learner gets the docs passages. |
-| Practice | The 29 labs of practice.flisk.si. A lab opens a computer, and each step's check runs on it: a step passes when its command exits with 0 there. | GitHub sign-in and Fleet. |
-| Exam | Not built yet. The page says what it will be: timed tasks on a fresh Fleet computer, scored out of 100 by Flisk Wolf. | Fleet and Inference. |
+| **Course** | Short lessons to read. The Flisk Ecosystem track prepares you for the exam. | Nothing |
+| **Lab** | Work on a computer. A step passes when its command exits with 0 there. | Sign-in (through login.flisk.si) and a Fleet provider, or your own computer |
+| **Exam** | A practice exam with a reason and a source for each answer. The real exam is not open yet. | Nothing |
+
+[Ask](https://learn.flisk.si/ask) answers a question from the Flisk docs and names the pages.
+
+Why it is built this way: [docs/adr](docs/adr). What comes next: [docs/plan.md](docs/plan.md).
 
 ## Run it
 
@@ -15,38 +19,53 @@ bun run dev
 ```
 
 Opens on http://localhost:8894 with a pretend Fleet and a pretend model, signed in as `dev-learner`.
-`LEARN_DEV_MODEL=off` shows Learn without written answers; `LEARN_DEV_SIGNED_OUT=1` shows it to a visitor.
+`LEARN_DEV_MODEL=off` shows Ask without written answers; `LEARN_DEV_SIGNED_OUT=1` shows the site to a visitor.
 
 ```bash
 bun test test
 ```
 
-## Content
+## Change the content
 
-The docs and the labs are copied into `src/data/` by a script, from the `origin/main` of two local checkouts:
+| To change | Edit | Then run |
+| --- | --- | --- |
+| A course, or the order of lessons | `content/courses.yaml` | |
+| A lesson | `content/lessons/<course>/<lesson>.md` | |
+| A lab | `content/labs/<lab>.yaml` (the AI Engineering order is in `content/parts.yaml`) | `bun scripts/labs-data.mjs` |
+| A practice question | `content/exam/foundations-practice-1.json`. The right answers come first in `options`; the page shuffles them | |
+| The short handbook | `docs/handbook/handbook.html` | `sh docs/handbook/build.sh` |
+| The Extended Edition | `docs/handbook/extended/` (add a source to `sources.md`) | `sh docs/handbook/extended/build.sh` |
+| The Product Guide | `docs/handbook/products/products.js`. Every product on the map needs an entry, with its source | `sh docs/handbook/products/build.sh` |
+| A page's layout | `src/site.js`, `web/app.css`, `web/app.js` | `bun scripts/render-next-cta.mjs` |
+
+Some content belongs to other repositories. Change it there, then bring it in:
 
 ```bash
-bun scripts/sync-content.mjs ~/tdk-pr-work/flisk ~/tdk-pr-work/learn-ai-work/flisk-labs
+bun scripts/sync-content.mjs <flisk-cli checkout> <flisk.si checkout>
 ```
 
-Run it again when the docs or the labs change, then deploy. The docs search index is built here, not in the Worker,
-so a question costs the Worker a lookup and nothing more.
+That covers the Flisk 101 lessons (`content/101`), the docs behind Ask, the product icons and the product map (`web/assets`). It reads `origin/main` of both. A weekly job fails when a copy is out of date.
 
-## Deploy
+## How it runs
 
-`wrangler.toml` lists the address, the Inference binding and the five secrets. Fleet has to trust this site: today
-that means `FLEET_SERVICE_SECRET` holds the same value as Fleet's `CHAT_SERVICE_SECRET`.
+`scripts/build.mjs` turns the content into static files in `dist/`. Static files do not use Flisk's shared limit of 100,000 Worker requests a day, so reading and the practice exam should keep working when it is used up. The Worker (`src/index.js`) runs only for `/api/*`, `/auth/*` and `/healthz`.
+
+A merge to `main` deploys. `wrangler.toml` lists the address, the Inference binding and the secrets. Calls to Fleet are signed with `FS1_KEY_<time>`, which flisk-sh/secrets makes and replaces.
 
 ## Limits to know
 
 - A written answer is capped at 60 a day for everyone and 12 a day per visitor (`LEARN_AI_PER_DAY`).
 - A command on a computer may run for 60 seconds at most (Fleet's limit).
 - Each command is a new shell. A `.env` file in the lab's folder is loaded before every command.
-- Passed steps are kept in the learner's browser, not on the server.
+- Finished lessons and passed steps are kept in the learner's browser, not on the server.
 
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and the pull request checklist, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
 
 ## Git hooks
 
@@ -54,4 +73,4 @@ MIT. See [LICENSE](LICENSE).
 
 ## End-to-end tests
 
-`bun run e2e` runs the Playwright suite in `e2e/` against https://learn.flisk.si with your installed Chrome. Set `BASE_URL` to test another build.
+`bun run e2e` starts the site and runs the Playwright suite in `e2e/` with your installed Chrome. Set `BASE_URL=https://learn.flisk.si` to test the live site.

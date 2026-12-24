@@ -1,0 +1,224 @@
+# The courses of Flisk Learn, in the order they are shown. `area` is the exam area a course prepares for
+# (content/exam). A lesson is a Markdown file: 101/* is synced from flisk-cli, everything else is in content/lessons.
+# The AI Engineering courses are made from content/parts.yaml: one course for each part, with its labs.
+# The books. Every `book:` in this file points into one of them: { book: <id>, page: <printed page number> }.
+# `pages` counts the numbered pages; `cover` the unnumbered ones before page 1. The build stops when a page is outside
+# 1..pages or a book id is not listed here, and a test compares `pages` with the real PDF (docs/adr/0011).
+books:
+  - id: handbook
+    title: The Flisk Handbook
+    label: Handbook
+    file: flisk-handbook.pdf
+    cover: 1
+    pages: 6
+    who: New to Flisk and want the whole picture in about 15 minutes.
+    what: The product map, which product to use when, and three designs drawn step by step.
+  - id: extended
+    title: The Flisk Handbook, Extended Edition
+    label: Extended Edition
+    file: flisk-handbook-extended.pdf
+    cover: 1
+    pages: 19
+    who: About to build something, or to take the exam. One chapter for each exam area.
+    what: How to choose products, connect them and know what each choice costs, with five complete designs.
+  - id: products
+    title: The Flisk Product Guide
+    label: Product Guide
+    file: flisk-product-guide.pdf
+    cover: 1
+    pages: 27
+    who: Anyone who needs one product and wants to look it up.
+    what: Every product on its own entry, with when to use another one, an example and the cost.
+# What each exam area sends a learner to when the result is weak (the courses have their own `book:`).
+exam_areas:
+  - id: run
+    book: [{ book: extended, page: 5 }, { book: extended, page: 6 }, { book: products, page: 8 }]
+  - id: agents
+    book: [{ book: extended, page: 7 }, { book: extended, page: 8 }, { book: products, page: 10 }]
+  - id: publish
+    book: [{ book: extended, page: 9 }, { book: extended, page: 10 }, { book: products, page: 12 }]
+  - id: change
+    book: [{ book: extended, page: 11 }, { book: extended, page: 12 }, { book: products, page: 17 }]
+  - id: identity
+    book: [{ book: extended, page: 13 }, { book: products, page: 11 }]
+# Career paths: who you are, what you will have at the end, and the courses to take in order.
+paths:
+  - id: first-app
+    title: From any trade to your first app
+    who: Builder, lawyer, teacher, nurse, shop owner. You have never written code.
+    outcome: A small tool for your own work that runs in a browser, and you know how to share it.
+    ideas:
+      - Builder. Work out materials and price for a job.
+      - Lawyer. Count the days left before a filing date.
+      - Shop owner. Add tax and a discount to a price list.
+      - Teacher. Turn points into grades for a whole class.
+    courses: [first-code, run, publish, cloudflare]
+  - id: agents
+    title: From app builder to running agents
+    who: You can make an app and want agents to work on it safely.
+    outcome: An agent with a computer of its own, inside limits you chose.
+    courses: [docker, tilt, sandboxes, agents, change]
+  - id: ai-engineer
+    title: From programmer to AI engineer
+    who: You can write a small program and want AI to be your job.
+    outcome: An assistant that answers from your own documents, measured and ready to hand to a customer.
+    courses: [models, knowledge, harness, reliable, deliver]
+tracks:
+  - id: start
+    title: Start from zero
+    text: Never written a line of code? Begin here. Nothing to know before.
+  - id: ecosystem
+    title: Flisk Ecosystem
+    text: Know which product does what, and how the parts fit. This track prepares you for the exam.
+  - id: tools
+    title: Tools and Clouds
+    text: Short courses on the tools that Flisk builds on, with labs you can do on your own computer.
+  - id: ai
+    title: AI Engineering
+    text: Labs that take you from a first model call to an assistant you can hand to a customer.
+courses:
+  - id: first-code
+    track: start
+    title: Your first program
+    level: Basic
+    icon: first-code
+    text: Type your first command, write a small calculator for your own work, put it on a web page, and learn to check what an AI wrote.
+    learn: [Use a terminal without fear, Write and run a program in JavaScript, Show it on a web page, Ask an AI for help and check its answer]
+    before: Nothing. A computer and one free hour.
+    chapters:
+      - title: From a blank screen to a working tool
+        items: [start/the-terminal, start/your-first-program, start/put-it-on-a-page, start/work-with-an-ai, lab:80-first-program]
+  - id: run
+    track: ecosystem
+    area: run
+    book: [{ book: extended, page: 5 }, { book: products, page: 8 }, { book: handbook, page: 1 }]
+    title: Run your app with Flisk
+    level: Basic
+    icon: flisk-cli
+    text: Start a whole app on your own computer with one command, then find and fix what breaks.
+    learn: [Preview a stack before you start it, Tell which files are yours and which Flisk writes, Read logs and restart one service]
+    before: Node.js 22.12 or newer, and Bun. Docker and Tilt for the lessons that start containers.
+    chapters:
+      - title: Get ready
+        items: [101/01-check-your-machine, 101/02-create-a-project, lab:01-installed, lab:02-scaffold]
+      - title: Build something
+        items: [101/03-add-an-api, 101/04-add-a-website, lab:03-backend, 101/05-preview-then-start, 101/06-see-it-run]
+      - title: Change it and keep it healthy
+        items: [101/07-change-code-see-it-live, 101/08-logs-restart-dashboard, 101/09-generated-files-and-drift, 101/10-change-a-service-json, run/read-what-flisk-says]
+      - title: Go further
+        items: [run/without-docker-and-env, run/how-services-run-without-docker, 101/11-more-kinds-of-service, 101/12-work-with-an-ai-agent, 101/13-stop-clean-up-next]
+  - id: agents
+    track: ecosystem
+    area: agents
+    book: [{ book: extended, page: 7 }, { book: products, page: 10 }]
+    title: Agents, computers and models
+    level: Basic
+    icon: fleet
+    text: Give an agent a computer, a model and work to do, and know who pays for what.
+    learn: [Pick where an agent runs, Start and stop a computer with Fleet, Follow a job from open to accepted]
+    before: Nothing to install. A GitHub account if you want to try Fleet.
+    chapters:
+      - title: Put an agent to work
+        items: [agents/pick-where-it-runs, agents/a-computer-from-fleet, agents/keys-and-pod-ids, agents/models-and-jobs, agents/limits-worth-knowing]
+  - id: publish
+    track: ecosystem
+    area: publish
+    book: [{ book: extended, page: 9 }, { book: products, page: 12 }]
+    title: Publish and get found
+    level: Basic
+    icon: put-my-page-online
+    text: Get your work from your computer to other people, and check that AI answers can read it.
+    learn: [Choose between Pages and Ship, Share a file that must stay private, Read a Citable score]
+    before: Node.js, and the GitHub CLI if you want to publish an HTML page.
+    chapters:
+      - title: From your computer to other people
+        items: [publish/pages-or-ship, publish/what-ship-does-for-you, publish/share-privately, publish/can-ai-cite-you, publish/let-a-workflow-do-it, publish/check-before-and-after]
+  - id: change
+    track: ecosystem
+    area: change
+    book: [{ book: extended, page: 11 }, { book: products, page: 17 }, { book: handbook, page: 6 }]
+    title: Change things safely
+    level: Medium
+    icon: gel
+    text: What runs before a merge, what a merge starts, and where to look when it goes wrong.
+    learn: [Read a GEL result, Write a database change that survives a rollback, Find which product shows a problem]
+    before: You have opened a pull request before.
+    chapters:
+      - title: Before, during and after a merge
+        items: [change/checks-before-a-merge, change/what-a-green-check-means, change/merging-is-releasing, change/when-something-breaks]
+  - id: identity
+    track: ecosystem
+    area: identity
+    book: [{ book: extended, page: 13 }, { book: products, page: 11 }]
+    title: Sign-in and connections
+    level: Medium
+    icon: chat
+    text: How every Flisk site knows who you are, and why a model needs your yes.
+    learn: [Explain how a site checks a visitor, Tell Login and Connectors apart, Say why a write waits for a person]
+    before: Nothing to install.
+    chapters:
+      - title: Who you are, and what an app may do
+        items: [identity/one-login, identity/connectors]
+  - id: platform
+    track: ecosystem
+    title: Flisk Platform
+    level: Basic
+    icon: platform
+    text: Check any site without signing in, keep it as a project, and know what the platform may do in your name.
+    learn: [Check a site and read what is bad or unknown, Find the code samples and the SDK for your project, Say what Deploy through Ship may and may not do]
+    before: Nothing to install. A GitHub account if you want to save a project.
+    chapters:
+      - title: One place for every Flisk service
+        items: [platform/check-a-site-without-signing-in, platform/projects-connections-and-code, platform/deploy-through-ship]
+  - id: docker
+    track: tools
+    title: Docker, as far as Flisk needs it
+    level: Basic
+    icon: containers
+    text: Install Docker, check that it works, run a container, and clean up without harming other work.
+    learn: [Install an engine and tell a missing command from an engine that is off, Run a container and open its port, Keep files in a volume and read a log, Write a small Dockerfile and a Compose file, Remove only what you made]
+    before: A Mac, Windows or Linux computer of your own. A Fleet computer has no Docker.
+    chapters:
+      - title: Install and run
+        items: [docker/install-and-check, docker/images-containers-ports, docker/volumes-and-logs]
+      - title: Build, use with Flisk, clean up
+        items: [docker/dockerfile-and-compose, docker/what-flisk-does-with-docker, docker/clean-up-safely, lab:60-docker-first-container]
+  - id: tilt
+    track: tools
+    title: Tilt, as far as Flisk needs it
+    level: Basic
+    icon: tilt
+    text: Install Tilt, read a Tiltfile, see how Flisk uses it, read the Tilt screen and fix the usual errors, including "tilt not found".
+    learn: [Install Tilt and check it, Say what a Tiltfile and live update are, Read the Tilt screen, Fix tilt not found and the other usual errors]
+    before: A computer of your own. Python 3 for the lab. The lab does not need Docker.
+    chapters:
+      - title: Install and understand
+        items: [tilt/install-and-check, tilt/tiltfile-and-live-update, lab:61-tilt-first-tiltfile]
+      - title: Use it with Flisk
+        items: [tilt/how-flisk-uses-tilt, tilt/fix-common-errors]
+  - id: cloudflare
+    track: tools
+    title: Cloudflare Workers
+    level: Basic
+    icon: edge
+    text: What a Worker is, why static files cost nothing, where to keep data, and what the free plan allows.
+    learn: [Write and run a Worker on your own computer, Explain why a static page does not use the daily limit, Pick KV, D1, a Durable Object or R2, Say what happens when the free plan is used up]
+    before: Node.js 22.12 or newer for the lab. You do not need a Cloudflare account.
+    chapters:
+      - title: Workers and files
+        items: [cloudflare/what-a-worker-is, cloudflare/static-assets, lab:70-local-worker]
+      - title: Data and limits
+        items: [cloudflare/where-to-keep-data, cloudflare/the-free-plan]
+  - id: sandboxes
+    track: tools
+    title: Sandboxes for agents
+    level: Basic
+    icon: sandbox
+    text: Why an agent runs in a sandbox, how to start one with E2B, how to choose among Fleet's providers, and what Host adds.
+    learn: [Say what a sandbox protects and what it does not, Start an E2B sandbox from its own docs, Choose a provider from Fleet's live list, Tell Fleet and Host apart]
+    before: Node.js 22.12 or newer and curl. An E2B account only for the steps that try it for real. You make it yourself.
+    chapters:
+      - title: What a sandbox is
+        items: [sandboxes/what-a-sandbox-is, sandboxes/e2b-step-by-step]
+      - title: Choose and run
+        items: [sandboxes/choose-a-provider, sandboxes/host-your-own-pod-host, lab:71-first-sandbox]

@@ -6,7 +6,7 @@ import { search } from './search.js';
 
 export const DOCS_SOURCE = docs.source;
 export const MAX_QUESTION = 400;
-const DOCS_URL = 'https://github.com/flisk-sh/flisk/blob/main/docs/';
+const DOCS_URL = 'https://github.com/flisk-sh/flisk-cli/blob/main/docs/';
 
 export function passagesFor(question, limit = 6) {
   const seen = new Set();
@@ -58,11 +58,14 @@ export async function askModel(env, messages, fetchImpl = fetch) {
     signal: AbortSignal.timeout(25_000),
   };
   const res = await (env.INFERENCE ? env.INFERENCE.fetch(url, init) : fetchImpl(url, init));
-  if (!res.ok) throw new Error(`the model answered ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`the model answered ${res.status}`), { status: res.status });
   const text = (await res.json())?.choices?.[0]?.message?.content;
   if (typeof text !== 'string') throw new Error('the model sent no text');
   return text;
 }
+
+// Why a model call failed. A refused key needs a person; a used-up allowance (429) comes back at 00:00 UTC by itself.
+export const failureOf = (err) => ([401, 403].includes(err?.status) ? 'key' : err?.status === 429 ? 'budget' : 'down');
 
 // A counter per day in a Cache-API-shaped store: true while `key` has been taken fewer than `limit` times today.
 // Cloudflare's cache is per data centre, so the cap is close, not exact; the hard budget is on inference.flisk.si.

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Flisk Product Guide</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Every Flisk product on its own entry: what it is for, when to use something else, one example, and what it costs.">
+<link rel="stylesheet" href="../shared/book.css"><link rel="stylesheet" href="guide.css"></head><body>
+<!-- The entries are in products.js, with a source for each. guide.js puts them on pages, and draws one figure for each chapter. -->
+<div class="pg cover guide"><div class="t"><h1>The Flisk<br>Product Guide</h1><div class="sub">Every product, one by one</div></div><span class="ed">December 2026</span><div class="band">What each product is for, when to use another one, and what it costs</div><div class="tiles"><div id="tiles"></div></div></div>
+
+<div class="pg"><h1>Table of Contents</h1><div class="toc" id="toc"></div>
+<h2>How to read an entry</h2>
+<p>Each entry says what the product does, when to <b>use it</b>, and when to use <b>something else</b>. Then it gives one <b>example</b>, and the <b>cost and limits</b>. The mark <span class="x">EXPERIMENTAL</span> means that flisk.si calls the product experimental: try it, but do not depend on it.</p>
+<h2>Which Flisk book do I need?</h2>
+<table><tr><th style="width:34%">Your question</th><th>Book</th></tr>
+<tr><td>What is Flisk?</td><td><i>The Flisk Handbook</i>, six pages</td></tr>
+<tr><td>How do I choose, and how do I build it?</td><td><i>The Flisk Handbook, Extended Edition</i>, 20 pages</td></tr>
+<tr><td>What does this product do?</td><td>This guide. You do not have to read it from start to end</td></tr></table></div>
+
+<div class="pg" data-ch="A" data-t="More from Flisk"><div class="open"><b>A</b><h1>More from Flisk</h1></div>
+<p>These are not products that you open every day. They are parts and starting points. The names are repositories in <code>github.com/flisk-sh</code>, unless an address is given.</p>
+<h2>Connect Flisk to your AI assistant</h2>
+<p>An MCP server gives an assistant new tools. Add one by its address:</p>
+<table><tr><th style="width:36%">Address</th><th>What the assistant can then do</th></tr>
+<tr><td><code>build.flisk.si/mcp</code></td><td>Plan an app from a description</td></tr>
+<tr><td><code>pages.flisk.si/mcp</code></td><td>Check a page and get the steps to publish it</td></tr>
+<tr><td><code>citable.flisk.si/mcp</code></td><td>Check whether AI search can read a site</td></tr>
+<tr><td><code>readme.flisk.si/mcp</code></td><td>Score a README</td></tr>
+<tr><td><code>search.flisk.si/mcp</code></td><td>Search the web and find places</td></tr>
+<tr><td><code>maps.flisk.si/mcp</code></td><td>Get directions and plan a day out</td></tr>
+<tr><td><code>jobs.flisk.si/mcp</code></td><td>Read the jobs board; with a key, also take jobs</td></tr>
+<tr><td><code>tools.flisk.si/mcp</code></td><td>Search the catalog of tools and skills</td></tr></table><p class="cap">Table A.1 – MCP servers. Helpdock's server is paused until 1 January 2027</p>
+<h2>Plugins</h2>
+<p><code>flisk-marketplaces</code> lists where each Flisk app can be installed. There are plugins for the Flisk CLI, Pages, Citable and README Score. <b>Shunt</b> <span class="x">EXPERIMENTAL</span> lets a small local model read big files for your agent.</p>
+<h2>Ways to install the Flisk CLI</h2>
+<table><tr><th style="width:36%">Channel</th><th>For</th></tr>
+<tr><td><code>npm install -g @flisk-sh/flisk</code></td><td>A computer that has Node</td></tr>
+<tr><td><code>homebrew-tap</code></td><td>macOS and Linux, with Homebrew</td></tr>
+<tr><td><code>scoop-bucket</code></td><td>Windows, with Scoop</td></tr>
+<tr><td><code>releases</code></td><td>Linux and macOS files, with checksums</td></tr></table><p class="cap">Table A.2 – Four ways to install the CLI</p></div>
+
+<div class="pg" data-ch="A" data-t="More from Flisk"><h2>Templates</h2>
+<table><tr><th style="width:36%">Repository</th><th>Start here when you want</th></tr>
+<tr><td><code>flisk-template-launch</code></td><td>One small site, without a database</td></tr>
+<tr><td><code>flisk-template-portal</code></td><td>A site with a GitHub sign-in, keys and usage</td></tr>
+<tr><td><code>flisk-agent-stack</code></td><td>An agent with tools, a database and messages</td></tr>
+<tr><td><code>flisk-cli-starter</code></td><td>A stack that opens in a cloud workspace</td></tr>
+<tr><td><code>flisk-service-definitions</code></td><td>Ready service files, one folder for each app</td></tr>
+<tr><td><code>flisk-stack</code> <span class="x">EXPERIMENTAL</span></td><td>A full web framework, with models, jobs and views</td></tr>
+<tr><td><code>flisk-template-next-app</code>, <code>-vue</code>, <code>-bati</code>, <code>-analog</code>, <code>-adonisjs</code> <span class="x">EXPERIMENTAL</span></td><td>Next.js, Vue, React with Hono, Angular or AdonisJS</td></tr></table><p class="cap">Table A.3 – Templates to start a project from</p>
+<h2>Examples</h2>
+<table><tr><th style="width:36%">Repository</th><th>What it shows</th></tr>
+<tr><td><code>flisk-example</code></td><td>The smallest example</td></tr>
+<tr><td><code>flisk-restaurant-example</code></td><td>Reservations, kitchen, menu and floor</td></tr>
+<tr><td><code>flisk-saas-starter</code></td><td>A dashboard and a checkout button</td></tr>
+<tr><td><code>flisk-ecommerce-example</code></td><td>A Vue shop and a catalog API</td></tr>
+<tr><td><code>flisk-auth-queue-email-example</code></td><td>Sign-in, a queue and test email</td></tr>
+<tr><td><code>flisk-user-management</code></td><td>Admin, portal and compliance</td></tr>
+<tr><td><code>flisk-person-crud-example</code></td><td>React, Express, MongoDB, Redis and RabbitMQ</td></tr>
+<tr><td><code>flisk-thor-storefront</code>, <code>vercel-store</code></td><td>Two more shops</td></tr>
+<tr><td><code>flisk-erp-system</code></td><td>100 generated services, to test size. It is not a real ERP</td></tr>
+<tr><td><code>flisk-docker-compose-example</code></td><td>The Flisk CLI inside Docker Compose</td></tr></table><p class="cap">Table A.4 – Whole systems to copy and start</p>
+<h2>For people who build with Workers</h2>
+<p><code>cfworker2browser</code> <span class="x">EXPERIMENTAL</span> runs a Cloudflare Worker inside a browser tab, with no server and no account.</p></div>
+
+<div class="pg" data-ch="B" data-t="If You Know Another Cloud"><div class="open"><b>B</b><h1>If You Know Another Cloud</h1></div>
+<p>Find the name that you know, and see which Flisk product is closest. Closest does not mean equal: a large cloud does much more, and you pay for it in another way. <b>None</b> means that we found no honest match.</p>
+<table class="small"><thead><tr><th colspan="2" style="width:22%">Flisk</th><th style="width:22%">AWS</th><th style="width:30%">Google Cloud</th><th>Vercel</th></tr></thead><tbody id="compare"></tbody></table><p class="cap">Table B.1 – Flisk beside AWS, Google Cloud and Vercel. Names checked on the vendors' own sites on <span id="checked"></span></p>
+<h2>Names that changed in 2026</h2>
+<ul><li><b>AWS App Runner</b> has taken no new customers since 30 April 2026. AWS sends people to ECS Express Mode.</li>
+<li><b>Vertex AI</b> is now called Gemini Enterprise Agent Platform.</li>
+<li><b>Amazon Q Developer</b> stays in the AWS console, but its plugins for code editors stop on 30 April 2027. AWS sends people to Kiro.</li></ul>
+<h2>When to choose the other cloud</h2>
+<p>Choose it when you have customers and need an app that stays online, or a database that somebody else looks after. Flisk helps you build and check the app first, and Flisk Export writes files for some of those platforms.</p></div>
+
+<div class="pg" data-ch="C" data-t="Every Product, A to Z"><div class="open"><b>C</b><h1>Every Product, A to Z</h1></div>
+<p>The number is the page of the entry. The last column says where the facts come from: a name is the README in <code>github.com/flisk-sh</code>, and an address is the live page. Names, addresses and the mark <span class="x">EXPERIMENTAL</span> come from flisk.si. All were read in December 2026.</p>
+<div id="index"></div><p class="cap">Table C.1 – Products, pages and sources</p>
+<p>If a product's own page and this guide disagree, trust the page. The newest edition is always at <a href="https://learn.flisk.si/flisk-product-guide.pdf">learn.flisk.si/flisk-product-guide.pdf</a>, and you can correct it at <a href="https://github.com/flisk-sh/learn">github.com/flisk-sh/learn</a>.</p></div>
+
+<script src="products.js"></script>
+<script src="../compare.js"></script>
+<script src="../shared/draw.js"></script>
+<script src="figures.js"></script>
+<script src="guide.js"></script>
+<script src="../shared/pages.js"></script>
+</body></html>

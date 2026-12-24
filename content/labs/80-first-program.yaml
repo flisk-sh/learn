@@ -1,0 +1,38 @@
+id: 80-first-program
+title: Your first program, checked
+track: tools
+level: beginner
+duration_min: 20
+mode: guide
+goal: Run your first command, write a calculator, and put it on a web page.
+build: A program that works out a total, and a page that does the same in a browser.
+needs:
+  - Nothing. The computer for this lab has Node.js
+docs:
+  - label: JavaScript first steps
+    url: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting
+steps:
+  - id: node
+    task: Check that the computer can run JavaScript
+    cmd: node -p process.version
+    expect: A version number that starts with v.
+    files: []
+  - id: program
+    task: Write price.js, which multiplies the two numbers you type after its name
+    explain: "Press Edit price.js and write the three lines from the lesson. It must print the word Total, a colon, a space and the result."
+    cmd: "node price.js 4 2.5 | grep -x 'Total: 10'"
+    expect: "Total: 10"
+    files:
+      - price.js
+  - id: again
+    task: Run it with other numbers, and see that it still works
+    cmd: "node price.js 12 3 | grep -x 'Total: 36'"
+    expect: "Total: 36"
+    files: []
+  - id: page
+    task: Write index.html, the same calculator as a web page
+    explain: "Copy the page from the lesson and change the heading to your own trade."
+    cmd: grep -E '<h1>|<input|<script' index.html
+    expect: Your heading, the two boxes and the script line.
+    files:
+      - index.html

@@ -1,0 +1,551 @@
+// Everything that depends on the visitor, on top of static pages: who is signed in, what is finished, the lab computer,
+// the practice exam and questions to the docs. Progress stays in this browser.
+void (async () => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  // Only an https address or a page of this site becomes a link.
+  const link = (href, text, cls) => { const a = el('a', cls, text); if (href.startsWith('https://') || href.startsWith('/')) a.href = href; return a; };
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } },
+  };
+  const LIMIT = 'Flisk has used its free requests for today, so computers, answers and sign-in are paused until 00:00 UTC. Courses and the practice exam still work.';
+  const post = async (path, body) => {
+    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    if (!res) return { error: 'No connection. Try again.' };
+    const data = await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Try again.' }));
+    return { ...data, status: res.status };
+  };
+
+  // ---- who: the site sets a readable cookie with the GitHub name next to the real, unreadable session cookie. It only
+  // draws the page; the server checks the session on every action.
+  const who = /(?:^|;\s*)learn_name=([A-Za-z0-9-]{1,39})/.exec(document.cookie)?.[1] || '';
+  const account = $('[data-account]');
+  if (who) {
+    const name = el('span', '', who); name.dataset.fliskLogin = ''; name.translate = false;
+    const out = el('form'); out.method = 'post'; out.action = '/auth/logout'; out.append(el('button', '', 'Sign out'));
+    account.append(name, out);
+    for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab to start your computer.'));
+  } else {
+    const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.append(a);
+  }
+  // Sign-in returns to /labs. Go back to the page the learner left.
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname); });
+  const back = store.get('learn:back', '');
+  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^\/(labs|courses|exam)\/[a-z0-9/-]+$/.test(back)) location.replace(back); }
+
+  // ---- progress: { lab id: [passed steps] } and [finished lessons]
+  // learn:done holds the steps that a command checked. learn:self holds the steps that the learner says they did on their own
+  // computer or checked by hand: the site did not check those, and shows them apart. See docs/adr/0010.
+  const done = () => store.get('learn:done', {});
+  const selfDone = () => store.get('learn:self', {});
+  const marked = (lab) => new Set([...(done()[lab] || []), ...(selfDone()[lab] || [])]);
+  const readSet = () => new Set(store.get('learn:read', []));
+  // Finished steps from practice.flisk.si arrive in the # part of its redirect: #done=<lab>:<step>,<step>;<lab>:...
+  const moved = new URLSearchParams(location.hash.slice(1)).get('done');
+  if (moved) {
+    const d = done();
+    for (const part of moved.split(';')) {
+      const [lab, steps = ''] = part.split(':');
+      if (/^\d\d-[a-z0-9-]+$/.test(lab)) d[lab] = [...new Set([...(d[lab] || []), ...steps.split(',').filter((s) => /^[a-z0-9-]+$/.test(s))])];
+    }
+    store.set('learn:done', d);
+    history.replaceState(null, '', location.pathname);
+  }
+  const finished = (key) => { const [, lab, steps] = key.split(':'); return lab ? marked(lab).size >= Number(steps) : readSet().has(key); };
+  const paint = () => {
+    for (const a of $$('[data-item]')) {
+      a.dataset.done = finished(a.dataset.item) ? '1' : '';
+      a.dataset.byself = a.dataset.item.startsWith('lab:') && (selfDone()[a.dataset.item.split(':')[1]] || []).length ? '1' : '';
+    }
+    for (const c of $$('[data-progress]')) {
+      const keys = c.dataset.progress.split(' '), n = keys.filter(finished).length;
+      $('.meter', c).hidden = $('[data-count]', c).hidden = !n;
+      $('.meter i', c).style.width = `${Math.round((n / keys.length) * 100)}%`;
+      $('[data-count]', c).textContent = n === keys.length ? 'Finished' : `${n} of ${keys.length} done`;
+    }
+    const go = $('[data-continue]'), items = $$('.items [data-item]');
+    if (go && items.length && items.some((a) => a.dataset.done)) {
+      const next = items.find((a) => !a.dataset.done);
+      go.textContent = next ? 'Continue' : 'Start again';
+      if (next) go.href = next.getAttribute('href');
+    }
+  };
+  paint();
+  const finish = $('[data-finish]');
+  if (finish) finish.addEventListener('click', () => { const r = readSet(); r.add(finish.dataset.finish); store.set('learn:read', [...r]); });
+
+  // ---- copy buttons
+  for (const pre of $$('.prose pre')) { const box = el('div', 'codebox'); pre.replaceWith(box); box.append(pre); }
+  for (const box of $$('.codebox')) {
+    const b = el('button', 'copy', 'Copy'); b.type = 'button';
+    b.addEventListener('click', () => navigator.clipboard.writeText($('code', box).textContent).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }));
+    box.append(b);
+  }
+
+  // ---- the product map of the Flisk bar, served from this site
+  const map = $('[data-map]');
+  if (map && matchMedia('(min-width:821px)').matches) {
+    const s = el('script'); s.src = '/assets/flisk-map.js';
+    s.onload = () => window.fliskBarMap?.(map, { home: '', carry: (u) => u });
+    document.head.append(s);
+  }
+
+  // ---- one lab on the learner's computer
+  const page = $('[data-lab]');
+  if (page) {
+    const LAB = page.dataset.lab;
+    const panel = $('[data-computer]'), term = $('[data-term]', panel), editor = $('[data-editor]', panel);
+    const say = (text, bad) => { const p = $('[data-say]', panel); p.textContent = text; p.dataset.bad = bad ? '1' : ''; };
+    const print = (text) => { term.textContent += text; term.scrollTop = term.scrollHeight; };
+    let computer = store.get('learn:computer', null), file = null;
+    const passed = () => {
+      const mine = done()[LAB] || [], own = selfDone()[LAB] || [];
+      for (const li of $$('[data-step]')) {
+        const id = li.dataset.step, byself = own.includes(id) && !mine.includes(id);
+        li.dataset.done = mine.includes(id) || byself ? '1' : '';
+        li.dataset.byself = byself ? '1' : '';
+        const b = $('[data-self]', li), v = $('[data-verdict]', li);
+        if (!b) continue;
+        b.setAttribute('aria-pressed', own.includes(id) ? 'true' : 'false');
+        b.textContent = own.includes(id) ? 'Done by you. Undo' : b.dataset.label;
+        v.hidden = !own.includes(id); v.dataset.ok = 'self'; v.textContent = own.includes(id) ? 'Marked done by you. The site did not check this step.' : '';
+      }
+      paint();
+    };
+    // A failed check never takes back a step that a command passed before: it shows what to do next instead.
+    const mark = (step, ok) => { if (!ok) return; const d = done(), set = new Set(d[LAB] || []); set.add(step); d[LAB] = [...set]; store.set('learn:done', d); passed(); };
+    for (const b of $$('[data-self]')) b.dataset.label = b.textContent;
+    for (const a of $$('[data-requires]')) if (!marked(a.dataset.requires).size) a.after(' (not started in this browser)');
+    passed();
+    const state = (s) => {
+      panel.dataset.state = s; $('[data-state-text]', panel).textContent = s;
+      $('[data-shell]', panel).hidden = $('[data-stop]', panel).hidden = s !== 'running';
+      const open = $('[data-open]', panel); open.hidden = s === 'running' || !who; open.disabled = s === 'starting';
+      $('.row [data-signin]', panel).hidden = Boolean(who);
+    };
+    state(computer && who ? 'running' : 'off');
+    if (computer && who) say('This is your computer from earlier. If it has stopped since, your next command will say so.');
+    if (!who) say('Sign in to open a computer for this lab. You can also run the commands on your own.');
+    // A session that ended, or a computer that is gone, is said once and the panel goes back to its start.
+    const lost = (r) => {
+      if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('That computer has stopped, and its files went with it. Open a new one; your passed steps are kept.', true); return true; }
+      if (r.signIn) { state('off'); $('.row [data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
+      return false;
+    };
+    const open = async () => {
+      if (!who) { say('Sign in to open a computer for this lab.', true); $('.row [data-signin]', panel).focus(); return null; }
+      if (computer) return computer;
+      state('starting'); say('Starting your computer…');
+      const r = await post('/api/computer', { lab: LAB });
+      if (r.needProvider) { state('off'); $('[data-connect]', panel).hidden = false; $('[data-open]', panel).hidden = true; say(''); return null; }
+      if (r.error) { state('off'); if (!lost(r)) say(r.error, true); return null; }
+      computer = r.id; store.set('learn:computer', computer);
+      state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It stops by itself, usually after an hour, and its files go with it.`);
+      return computer;
+    };
+    $('[data-open]', panel).addEventListener('click', open);
+    $('[data-connect]', panel).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.currentTarget, r = await post('/api/connect', { provider: f.provider.value, key: f.key.value });
+      f.key.value = '';
+      if (r.error) { if (!lost(r)) say(r.error, true); return; }
+      f.hidden = true; await open();
+    });
+    $('[data-stop]', panel).addEventListener('click', async () => {
+      const r = await post('/api/stop', { computer });
+      if (r.error) { if (!lost(r)) say(r.error, true); return; }
+      computer = null; store.set('learn:computer', null); state('off'); say('Computer stopped. Your passed steps are kept.');
+    });
+    $('[data-line]', panel).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const field = e.currentTarget.command, command = field.value.trim();
+      if (!command || !computer) return;
+      field.value = ''; field.disabled = true; print(`$ ${command}\n`);
+      const r = await post('/api/run', { computer, lab: LAB, command });
+      print(r.error ? `${r.error}\n` : `${r.output ? `${r.output}\n` : ''}${r.exitCode ? `(exit ${r.exitCode})\n` : ''}`);
+      field.disabled = false; if (!lost(r)) field.focus();
+    });
+    document.addEventListener('click', async (e) => {
+      const fileBtn = e.target.closest('[data-file]'), check = e.target.closest('[data-check]'), self = e.target.closest('button[data-self]');
+      if (self) {
+        const d = selfDone(), id = self.dataset.self, was = d[LAB] || [];
+        d[LAB] = was.includes(id) ? was.filter((s) => s !== id) : [...was, id];
+        store.set('learn:self', d); passed();
+        return;
+      }
+      if (fileBtn) {
+        if (!(await open())) return;
+        // A step can name a folder ("interviews/"): the learner names the file in it, new or already there.
+        const at = fileBtn.dataset.file, name = at.endsWith('/') ? (prompt(`Name of the file in ${at}`, 'one.md') || '').trim() : '';
+        if (at.endsWith('/') && !name) return;
+        const path = at + name, r = await post('/api/file', { computer, lab: LAB, path });
+        if (r.error) { if (!lost(r)) say(r.error, true); return; }
+        file = path;
+        $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
+        $('textarea', editor).value = r.content || (r.fresh ? fileBtn.dataset.template || '' : ''); editor.hidden = false; $('textarea', editor).focus();
+      }
+      if (e.target.closest('[data-close]')) editor.hidden = true;
+      if (e.target.closest('[data-save]') && file) {
+        const r = await post('/api/file', { computer, lab: LAB, path: file, content: $('textarea', editor).value });
+        if (r.error) { if (!lost(r)) say(r.error, true); return; }
+        $('[data-editor-name]', editor).textContent = `${file} (saved)`; print(`saved ${file}\n`);
+      }
+      if (check) {
+        const li = check.closest('[data-step]'), out = $('[data-out]', li), verdict = $('[data-verdict]', li);
+        if (!(await open())) { verdict.hidden = false; verdict.dataset.ok = '0'; verdict.textContent = who ? 'Open a computer first.' : 'Sign in first: the check runs on your computer.'; return; }
+        check.disabled = true; out.hidden = false; out.textContent = 'Running the check on your computer…'; verdict.hidden = true;
+        const r = await post('/api/check', { computer, lab: LAB, step: check.dataset.check });
+        check.disabled = false;
+        if (r.error) { out.textContent = r.error; lost(r); return; }
+        out.textContent = `$ ${r.command}\n${r.output || '(no output)'}`;
+        verdict.hidden = false; verdict.dataset.ok = r.ok ? '1' : '0';
+        verdict.textContent = r.ok ? 'Step passed.' : `Not yet (exit ${r.exitCode}). You pass when: ${r.expect}`;
+        const hints = $('[data-hints]', li);
+        hints.replaceChildren(...(r.ok ? [] : (r.hints || []).map((h) => el('li', '', h)))); hints.hidden = r.ok || !r.hints?.length;
+        mark(check.dataset.check, r.ok);
+      }
+    });
+  }
+
+  // ---- both exams
+  const button = (text, cls, act) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', act); return b; };
+  const clockTo = (end) => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  // One bar for each area, and the courses for those below 70%. areas: [{ id, title, got, of }]
+  const scoreCard = (areas) => {
+    const list = el('div', 'c'), weak = areas.filter((d) => d.got / d.of < 0.7);
+    for (const d of areas) {
+      const row = el('div', 'row'), bar = el('div', 'bar'), fill = el('i', weak.includes(d) ? 'lo' : ''); fill.style.width = `${(d.got / d.of) * 100}%`; bar.append(fill);
+      row.append(el('b', '', d.title), el('span', '', `${d.got} of ${d.of}`)); list.append(row, bar);
+    }
+    if (!weak.length) return [list];
+    const box = el('div', 'c'), ul = el('ul'); box.style.marginTop = '16px'; ul.style.marginTop = '8px';
+    for (const d of weak) {
+      const li = el('li'); li.append(link(`/courses/${d.id}`, d.title));
+      for (const b of d.book || []) li.append(' · ', link(b.href, `${b.label}, page ${b.page}`));
+      ul.append(li);
+    }
+    box.append(el('h3', '', 'Study these next'), ul);
+    return [list, box];
+  };
+
+  // ---- the real exam: the server picks the questions, keeps the time of the start, and grades. Answers wait in this browser until
+  // they are sent, so a closed page or a lost connection loses nothing.
+  const real = $('[data-foundations]');
+  if (real) {
+    const intro = [...real.childNodes], state = $('[data-exam-state]', real), KEY = 'learn:exam';
+    const AREAS = { run: 'Run an app locally', agents: 'Agents, computers and models', publish: 'Publish and get found', change: 'Change things safely', identity: 'Sign-in and connections' };
+    const day = (t) => new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
+    const moment = (t) => new Date(t).toLocaleString('en', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    let open = null, mine = null, tick, sending = false;
+    const load = async () => {
+      const res = await fetch('/api/exam').catch(() => null);
+      if (!res) return { error: 'No connection. Open this page again when you are online.' };
+      return res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Try again.' }));
+    };
+    const line = (text) => { const p = el('p', '', text); p.setAttribute('role', 'status'); return p; };
+    // ---- the badge panel (ADR 14, part 5). `a` is one passed result; the panel keeps its own state in `a.badge` and in `latest`,
+    // so "See all my results" never shows an older state than the one the person just made.
+    const latest = {};
+    const utcDay = (t) => new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const utcMonth = (t) => new Date(t).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const BADGES = 'https://badges.flisk.si';
+    const outside = (href, text) => { const a = link(href, text); a.rel = 'noopener noreferrer'; a.target = '_blank'; a.append(el('span', 'vh', ' (opens in a new tab)')); return a; };
+    const copyButton = (what, value, say) => button('Copy', 'sm', async () => {
+      try { await navigator.clipboard.writeText(value); say(`${what} copied.`); } catch { say(`Your browser did not allow copying. Select the ${what.toLowerCase()} in the box and copy it by hand.`); }
+    });
+    const copyRow = (label, value, say, multi) => {
+      const row = el('div', 'bf'), id = `bf-${Math.random().toString(36).slice(2, 8)}`, name = el('label', '', label), box = el(multi ? 'textarea' : 'input');
+      name.htmlFor = id; box.id = id; box.readOnly = true; box.value = value; if (multi) box.rows = 4;
+      box.addEventListener('focus', () => box.select());
+      const b = copyButton(label, value, say); b.setAttribute('aria-label', `Copy ${label.toLowerCase()}`);
+      row.append(name, box, b);
+      return row;
+    };
+    // A browser can read badges.flisk.si's answer: GitHub Pages sends `access-control-allow-origin: *`, also on a 404 (checked
+    // 2026-12-23). So one HEAD request tells 200 (live) from 404 (not built yet). It goes to GitHub, not to this Worker, and runs
+    // when the panel shows and when the person presses Check now: never on a timer.
+    const isLive = async (code) => {
+      const safe = /^[0-9A-HJKMNP-TV-Z]{12}$/.exec(code)?.[0];
+      if (!safe) return 'unsure';
+      try { const r = await fetch(`${BADGES}/learn/${encodeURIComponent(safe)}/`, { method: 'HEAD', cache: 'no-store', credentials: 'omit' }); return r.status === 200 ? 'live' : r.status === 404 ? 'waiting' : 'unsure'; } catch { return 'unsure'; }
+    };
+    const badgePanel = (a) => {
+      const box = el('div', 'bpanel'), status = el('p', 'm'), asOf = () => Date.now();
+      box.setAttribute('aria-live', 'off');
+      status.setAttribute('role', 'status');
+      Object.assign(a, { badge: latest[a.started] || a.badge || { code: null, public: false } });
+      const say = (t) => { status.textContent = t; };
+      const alertLine = (t) => { const p = el('p', 'bad', t); p.setAttribute('role', 'alert'); return p; };
+      const expired = () => asOf() >= a.validUntil;
+      let live = 'checking', focusTo = '';
+      const toggle = async (e, makePublic) => {
+        const b = e.currentTarget; b.disabled = true; say(makePublic ? 'Making your badge public…' : 'Making your badge private…');
+        const r = await post(makePublic ? '/api/exam/publish' : '/api/exam/unpublish', { started: a.started });
+        if (r.error || (r.public !== makePublic)) { b.disabled = false; say(''); box.querySelector('[data-berror]')?.remove(); const m = alertLine(r.error || 'That did not work. Try again.'); m.dataset.berror = ''; b.after(m); return; }
+        a.badge = latest[a.started] = { code: r.code || a.badge.code, public: makePublic };
+        live = 'checking'; focusTo = makePublic ? 'private' : 'public'; draw();
+        if (makePublic) void check();
+        else say('Your badge is private. Its page says "withdrawn" when someone opens it. The old copy can stay for a few hours, sometimes longer.');
+      };
+      const check = async () => {
+        live = 'checking'; say('Checking whether your page is live…');
+        live = await isLive(a.badge.code); draw(true);
+        say(live === 'live' ? 'Your page is live.' : live === 'waiting' ? 'Your page is not there yet. It is built a few times a day.' : 'This browser could not check. Open the link to see.');
+      };
+      const draw = (keepFocus) => {
+        const had = box.contains(document.activeElement) && document.activeElement.id;
+        const code = a.badge.code, url = `${BADGES}/learn/${code}/`, kids = [el('h3', '', 'Your badge: Flisk Foundations')];
+        if (expired()) {
+          kids.push(el('p', '', `This badge expired on ${utcDay(a.validUntil)}. An expired badge cannot be made public.`));
+          if (a.badge.public) { kids.push(el('p', '', 'It is still public, and its page says "expired". You can take it down.'), button('Make private', 'sm', (e) => { void toggle(e, false); })); }
+        } else if (!a.badge.public) {
+          kids.push(el('p', '', 'Private. Only you can see this result.'));
+          const list = el('ul'); list.append(...[`your GitHub name and number`, 'the badge name, Flisk Foundations', `the date you passed, ${utcDay(a.started)}`, `the date it is valid until, ${utcDay(a.validUntil)}`, 'the badge code, a random 12-character code', 'the words "open book, not supervised"'].map((t) => el('li', '', t)));
+          const head = el('p', '', 'If you press Make public, anyone with the link can see:'); head.style.marginBottom = '0';
+          kids.push(head, list, el('p', 'm', 'Never your score, your answers or the questions. You can make it private again at any time.'));
+          const b = button('Make public', 'p', (e) => { void toggle(e, true); }); b.id = `pub-${a.started}`; kids.push(b);
+        } else {
+          kids.push(el('p', '', 'Public. Anyone with this address can see the badge page:'));
+          const p = el('p'); p.style.overflowWrap = 'anywhere'; p.append(outside(url, url)); kids.push(p);
+          const off = button('Make private', '', (e) => { void toggle(e, false); }); off.id = `priv-${a.started}`; kids.push(off);
+          const wait = el('div');
+          if (live === 'live') wait.append(el('p', '', 'Your page is live.'));
+          else if (live === 'checking') wait.append(el('p', 'm', 'Checking whether your page is live…'));
+          else {
+            wait.append(el('p', '', live === 'waiting' ? 'Your page is being published. This takes a few hours, sometimes longer.' : 'Your page may still be being published. This takes a few hours, sometimes longer.'));
+            const row = el('div', 'row left'); row.append(outside(url, 'Try your page'), (() => { const c = button('Check now', 'sm', () => { void check(); }); c.id = `chk-${a.started}`; return c; })());
+            wait.append(row, el('p', 'm', 'You can close this page and come back to the exam page later: your link stays the same. Check now asks GitHub, where the page is hosted, and not Flisk. GitHub can answer from a cache, so a "not yet" can be a few minutes old. Nothing here checks by itself.'));
+          }
+          kids.push(wait);
+          const share = el('div', 'bshare'), add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent('Flisk Foundations')}&organizationName=Flisk&issueYear=${new Date(a.started).getUTCFullYear()}&issueMonth=${new Date(a.started).getUTCMonth() + 1}&expirationYear=${new Date(a.validUntil).getUTCFullYear()}&expirationMonth=${new Date(a.validUntil).getUTCMonth() + 1}&certUrl=${encodeURIComponent(url)}&certId=${code}`;
+          const addLink = outside(add, 'Add to LinkedIn profile'); addLink.className = 'b p'; addLink.id = `add-${a.started}`;
+          share.append(el('h4', '', 'Add it to your LinkedIn profile'), addLink,
+            el('p', 'm', 'LinkedIn may open an empty form and ignore what we send. If it does, copy each field below into the form. Dates are in UTC, as on the badge page, and LinkedIn asks for month and year.'));
+          for (const [l, v] of [['Name', 'Flisk Foundations'], ['Issuing organization', 'Flisk'], ['Issue date', utcMonth(a.started)], ['Expiration date', utcMonth(a.validUntil)], ['Credential ID', code], ['Credential URL', url]]) share.append(copyRow(l, v, say));
+          const text = `I passed the Flisk Foundations exam. It is open book, not supervised. My badge: ${url}`;
+          const postLink = outside(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, 'Post on LinkedIn'); postLink.className = 'b';
+          share.append(el('h4', '', 'Post about it on LinkedIn'), postLink,
+            el('p', 'm', live === 'live' ? 'LinkedIn takes only the address from the link. Copy this text to write your post:' : 'Wait until your page is live before you post, or LinkedIn shows no preview. LinkedIn takes only the address from the link. Copy this text to write your post:'),
+            copyRow('Suggested post', text, say, true));
+          kids.push(share);
+        }
+        kids.push(status);
+        box.replaceChildren(...kids);
+        const target = keepFocus && had ? (document.getElementById(had) ? had : `priv-${a.started}`) : focusTo === 'private' ? `priv-${a.started}` : focusTo === 'public' ? `pub-${a.started}` : '';
+        if (target) document.getElementById(target)?.focus(); else if (focusTo === 'public') box.querySelector('button')?.focus();
+        focusTo = '';
+      };
+      draw();
+      if (a.badge.public && !expired()) void check();
+      return box;
+    };
+    const home = (data, note) => {
+      clearInterval(tick);
+      const out = note ? [line(note)] : [];
+      if (data.signIn) { const a = link(real.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; out.push(a); }
+      else if (data.error && !data.attempts) out.push(line(data.error));
+      else if (data.nextAt) out.push(line(`You can start your next exam on ${moment(data.nextAt)}.`));
+      else out.push(button('Start the exam', 'p', start));
+      if (data.attempts?.length) {
+        const box = el('div', 'c'); box.style.marginTop = '24px'; box.append(el('h2', '', 'Your results'));
+        for (const a of [...data.attempts].reverse()) {
+          const row = el('div', 'row'); row.append(el('b', '', a.passed ? 'Passed' : 'Not passed'), el('span', '', `${a.right} of ${a.of} · ${day(a.started)}${a.validUntil ? ` · valid until ${day(a.validUntil)}` : ''}`)); box.append(row);
+          if (a.passed && a.validUntil) box.append(badgePanel(a));
+        }
+        const del = button('Delete my results', 'sm', async () => {
+          if (!confirm('Delete all your exam results? This cannot be undone.')) return;
+          del.disabled = true;
+          const r = await post('/api/exam/delete', {});
+          // A failed delete deletes nothing: the results and this button stay, and the error shows next to the button.
+          if (r.error || r.status !== 200) {
+            del.disabled = false; $('[data-delete-error]', box)?.remove();
+            const m = el('p', 'bad', `Your results were not deleted. ${r.error || 'Try again.'}`); m.setAttribute('role', 'alert'); m.dataset.deleteError = ''; del.after(m);
+            return;
+          }
+          for (const k of Object.keys(latest)) delete latest[k];
+          home(r, 'Your results are deleted.');
+        });
+        del.style.marginTop = '12px'; box.append(del); out.push(box);
+      }
+      state.replaceChildren(...out); real.replaceChildren(...intro);
+    };
+    const start = async (e) => {
+      e.target.disabled = true;
+      const r = await post('/api/exam/start', {});
+      if (r.open) take(r.open); else home(r, r.attempts ? r.error : '');
+    };
+    const keep = () => store.set(KEY, mine);
+    const left = () => open.questions.flatMap((q, i) => ((mine.pick[i] || []).length === q.answers ? [] : [i]));
+    const take = (exam) => {
+      open = exam;
+      const kept = store.get(KEY, null);
+      // Another browser, or cleared storage: the answers are not here. Never send empty ones by ourselves.
+      const here = kept?.started === open.started;
+      mine = here ? kept : { started: open.started, i: 0, pick: [] };
+      clearInterval(tick);
+      if (Date.now() >= open.endsAt) { if (here) void send(); else timeUp('The time is over, and your answers are not in this browser. Open this page in the browser where you started, and they are sent from there.', 'Finish without answers'); return; }
+      keep();
+      tick = setInterval(() => { if (Date.now() >= open.endsAt) void send(); else if ($('#clock')) $('#clock').textContent = clockTo(open.endsAt); }, 1000);
+      if (mine.i >= open.questions.length) overview(); else ask();
+    };
+    const top = (text) => { const row = el('div', 'row m'), c = el('b', '', clockTo(open.endsAt)); c.id = 'clock'; row.append(el('span', '', text), c); return row; };
+    const show = (title, ...rest) => { title.tabIndex = -1; title.style.outline = '0'; real.replaceChildren(...rest); scrollTo(0, 0); title.focus({ preventScroll: true }); };
+    const go = (i) => { mine.i = i; keep(); if (i >= open.questions.length) overview(); else ask(); };
+    const ask = () => {
+      const n = mine.i, q = open.questions[n], title = el('h2', '', q.q), group = el('div');
+      title.id = 'question'; title.style.cssText = 'font-size:24px;line-height:1.35;margin:16px 0';
+      group.setAttribute('role', q.answers > 1 ? 'group' : 'radiogroup'); group.setAttribute('aria-labelledby', 'question');
+      q.options.forEach((text, i) => {
+        const label = el('label', 'opt'), input = el('input');
+        input.type = q.answers > 1 ? 'checkbox' : 'radio'; input.name = 'o'; input.checked = (mine.pick[n] || []).includes(i);
+        input.addEventListener('change', () => { mine.pick[n] = $$('input', group).flatMap((x, k) => (x.checked ? [k] : [])); keep(); });
+        label.append(input, el('span', '', text)); group.append(label);
+      });
+      const prev = button('Back', '', () => go(n - 1)); prev.disabled = !n;
+      const nav = el('div', 'row'); nav.append(prev, button(n === open.questions.length - 1 ? 'Review and send' : 'Next', 'p', () => go(n + 1)));
+      const jump = el('p', 'm'); jump.style.marginTop = '24px'; jump.append(button('See all questions', 'sm', () => go(open.questions.length)));
+      show(title, top(`Question ${n + 1} of ${open.questions.length} · ${AREAS[q.domain]}`), title, group, nav, jump);
+    };
+    const overview = () => {
+      const missing = left(), title = el('h2', '', missing.length ? `${missing.length} of ${open.questions.length} questions are not finished` : 'You answered every question');
+      const list = el('div', 'numbers');
+      open.questions.forEach((_, i) => { const b = button(String(i + 1), missing.includes(i) ? 'sm' : 'sm p', () => go(i)); b.setAttribute('aria-label', `Question ${i + 1}, ${missing.includes(i) ? 'not finished' : 'answered'}`); list.append(b); });
+      const nav = el('div', 'row left'); nav.append(button('Send my answers', 'p', () => { if (!left().length || confirm('Some questions are not finished. Send anyway?')) void send(); }));
+      show(title, top('Review'), title, el('p', '', 'Open a question to change it. After you send, you cannot change an answer.'), list, nav);
+    };
+    const timeUp = (text, again) => {
+      clearInterval(tick);
+      const title = el('h2', '', 'Your answers are not sent yet'), nav = el('div', 'row left'); nav.append(button(again, 'p', () => { void send(); }));
+      show(title, title, line(text), nav);
+    };
+    const send = async () => {
+      if (sending) return;
+      sending = true; clearInterval(tick);
+      const r = await post('/api/exam/finish', { started: open.started, answers: open.questions.map((_, i) => mine.pick[i] || []) });
+      sending = false;
+      if (r.result) { store.set(KEY, null); return result(r); }
+      if (r.status === 410) { store.set(KEY, null); return home(r, r.error); }
+      return timeUp(`${r.error} Your answers are kept in this browser. Send them before ${moment(open.sendBy)}.`, 'Send again');
+    };
+    const result = async (r) => {
+      const books = await fetch('/exam.json').then((x) => x.json()).then((j) => Object.fromEntries(j.domains.map((d) => [d.id, d.book]))).catch(() => ({}));
+      const { result: a } = r, title = el('h1', '', a.passed ? 'You passed' : 'Not passed yet');
+      const head = el('p', '', `${a.right} of ${a.of} right. The pass mark is 28.${a.passed ? ` Your result is valid until ${day(a.validUntil)}. The exam is open book, and nobody watches it.` : ''}`);
+      const areas = Object.entries(a.areas).map(([id, [got, of]]) => ({ id, title: AREAS[id], got, of, book: books[id] }));
+      const nav = el('div', 'row left'); nav.style.margin = '24px 0 40px'; nav.append(button('See all my results', '', () => { home(r); scrollTo(0, 0); }));
+      show(title, title, head, ...scoreCard(areas), ...(a.passed ? [(() => { const c = el('div', 'c'); c.style.marginTop = '16px'; c.append(badgePanel(a)); return c; })()] : []), nav);
+    };
+    const now = who ? await load() : { signIn: true };
+    if (now.open) take(now.open); else home(now);
+  }
+
+  // ---- the practice exam
+  const examBox = $('[data-exam]');
+  const EXAM = examBox && await fetch('/exam.json').then((r) => r.json()).catch(() => null);
+  if (examBox && !EXAM) examBox.append(el('p', '', 'The questions did not load. Check your connection, then open this page again.'));
+  if (EXAM) {
+    const mix = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const right = (q) => q.pick.length === q.answers && q.pick.every((i) => q.o[i].ok);
+    const area = (id) => EXAM.domains.find((d) => d.id === id);
+    let S = null, tick;
+    const clock = () => clockTo(S.end);
+    const why = (q) => { const d = el('div', 'why'); d.append(el('b', '', right(q) ? 'Right. ' : 'Not quite. '), q.why, el('br'), link(q.source, 'Read the source')); return d; };
+    const begin = (mode) => {
+      const one = area(mode);
+      S = { timed: mode === 'timed', i: 0, end: Date.now() + 30 * 60e3, qs: mix(EXAM.questions.filter((q) => !one || q.domain === mode)).map((q) => ({ ...q, o: mix(q.options.map((t, i) => ({ t, ok: i < q.answers }))), pick: [], seen: false })) };
+      clearInterval(tick);
+      if (S.timed) tick = setInterval(() => { if (Date.now() >= S.end) result(); else if ($('#clock')) $('#clock').textContent = clock(); }, 1000);
+      ask();
+    };
+    const ask = () => {
+      const q = S.qs[S.i], show = q.seen && !S.timed, last = S.i === S.qs.length - 1;
+      const top = el('div', 'row m'); top.append(el('span', '', `Question ${S.i + 1} of ${S.qs.length} · ${area(q.domain).title}`));
+      if (S.timed) { const c = el('b', '', clock()); c.id = 'clock'; top.append(c); }
+      const title = el('h2', '', q.q); title.tabIndex = -1; title.id = 'question'; title.style.cssText = 'font-size:24px;line-height:1.35;margin:16px 0;outline:0';
+      const group = el('div'); group.setAttribute('role', q.answers > 1 ? 'group' : 'radiogroup'); group.setAttribute('aria-labelledby', 'question');
+      const act = S.timed || q.seen
+        ? button(last ? 'See result' : 'Next', 'p', () => { if (last) result(); else { S.i += 1; ask(); } })
+        : button('Check answer', 'p', () => { q.seen = true; ask(); });
+      const ready = () => { act.disabled = !S.timed && !q.seen && q.pick.length !== q.answers; };
+      q.o.forEach((o, i) => {
+        const label = el('label', `opt${show ? (o.ok ? ' ok' : q.pick.includes(i) ? ' no' : '') : ''}`), input = el('input');
+        input.type = q.answers > 1 ? 'checkbox' : 'radio'; input.name = 'o'; input.checked = q.pick.includes(i); input.disabled = show;
+        input.addEventListener('change', () => { q.pick = $$('input', group).flatMap((n, k) => (n.checked ? [k] : [])); ready(); });
+        const text = el('span', '', o.t); if (show && o.ok) text.append(' ', el('b', '', '(correct)'));
+        label.append(input, text); group.append(label);
+      });
+      const prev = button('Back', '', () => { S.i -= 1; ask(); }); prev.disabled = !S.i;
+      const nav = el('div', 'row'); nav.append(prev, act);
+      examBox.replaceChildren(top, title, group, ...(show ? [why(q)] : []), nav);
+      ready(); scrollTo(0, 0); title.focus({ preventScroll: true });
+    };
+    const result = () => {
+      clearInterval(tick);
+      const n = S.qs.filter(right).length, percent = Math.round((n / S.qs.length) * 100);
+      const areas = EXAM.domains.map((d) => { const qs = S.qs.filter((q) => q.domain === d.id); return { ...d, of: qs.length, got: qs.filter(right).length }; }).filter((d) => d.of);
+      const title = el('h1', 'big', `${percent}%`); title.tabIndex = -1; title.style.outline = '0';
+      const head = el('p', '', `${n} of ${S.qs.length} right. ${percent >= 70 ? 'That is above the 70% pass mark.' : 'The pass mark is 70%.'}`);
+      const out = [title, head, ...scoreCard(areas)];
+      const again = el('div', 'row left'); again.style.margin = '24px 0 40px'; again.append(button('Try again', 'p', () => location.reload())); out.push(again);
+      const wrong = S.qs.filter((q) => !right(q));
+      if (wrong.length) { out.push(el('h2', '', 'What you missed')); for (const q of wrong) { const c = el('div', 'c'); c.style.marginBottom = '16px'; c.append(el('h3', '', q.q), el('p', '', `Answer: ${q.o.filter((o) => o.ok).map((o) => o.t).join('; ')}`), why(q)); out.push(c); } }
+      examBox.replaceChildren(...out); scrollTo(0, 0); title.focus({ preventScroll: true });
+    };
+    for (const b of $$('[data-mode]', examBox)) b.addEventListener('click', () => begin(b.dataset.mode));
+    const fromHash = () => { const id = location.hash.slice(1); if (area(id)) begin(id); };
+    addEventListener('hashchange', fromHash);
+    fromHash();
+  }
+
+  // ---- questions to the docs
+  const form = $('[data-ask]');
+  if (form) {
+    const thread = $('[data-thread]'), input = $('textarea', form);
+    const inline = (parent, text, sources) => {
+      let last = 0;
+      const clean = text.replace(/\*\*/g, '');
+      for (const m of clean.matchAll(/`([^`]+)`|\[(\d+(?:, ?\d+)*)\]/g)) {
+        parent.append(clean.slice(last, m.index)); last = m.index + m[0].length;
+        if (m[1]) { parent.append(el('code', '', m[1])); continue; }
+        for (const n of m[2].split(',').map(Number)) { const s = sources.find((x) => x.n === n); if (s) parent.append(link(s.url, String(n), 'cite')); }
+      }
+      parent.append(clean.slice(last));
+    };
+    const rich = (text, sources) => {
+      const out = document.createDocumentFragment(); let list = null, code = null;
+      for (const raw of text.split('\n')) {
+        if (raw.trim().startsWith('```')) { if (code) code = null; else { const pre = el('pre'); code = el('code'); pre.append(code); out.append(pre); } list = null; continue; }
+        if (code) { code.append(`${raw}\n`); continue; }
+        const line = raw.trim(), item = /^(\d+[.)]|[-*]) (.*)$/.exec(line);
+        if (!line) { list = null; continue; }
+        if (item) { const tag = /\d/.test(item[1]) ? 'ol' : 'ul'; if (list?.localName !== tag) { list = el(tag); out.append(list); } const li = el('li'); inline(li, item[2], sources); list.append(li); } else { list = null; const p = el('p'); inline(p, line.replace(/^#+ /, ''), sources); out.append(p); }
+      }
+      return out;
+    };
+    const WHY = { off: 'Written answers are off right now.', budget: "Today's written answers are used up.", down: 'The model did not answer.', key: 'The model did not answer.', none: 'The model found no full answer.' };
+    const show = (box, data) => {
+      box.replaceChildren();
+      if (data.error) { box.append(el('p', '', data.error)); return; }
+      const sources = data.sources || [], name = (s) => (s.heading ? `${s.title} › ${s.heading}` : s.title);
+      if (data.notCovered) { const p = el('p', '', 'The Flisk docs do not cover that. Try other words, or '); p.append(link('https://discord.gg/qMu5Xn8Kaq', 'ask on Discord'), '.'); box.append(p); } else if (data.answer) box.append(rich(data.answer, sources));
+      else { box.append(el('p', '', `${WHY[data.why] || WHY.none} These are the closest passages in the docs.`)); for (const p of data.passages || []) { const s = sources.find((x) => x.n === p.n), d = el('div', 'passage'); if (s) d.append(el('b', '', `${name(s)}\n`)); d.append(p.text); box.append(d); } }
+      if (sources.length) { const row = el('div', 'sources'); row.append('From: '); for (const s of sources) row.append(link(s.url, `${s.n}. ${name(s)}`)); box.append(row); }
+      for (const l of data.labs || []) { const a = link(`/labs/${l.id}`, `Do the lab: ${l.title}`, 'b sm'); a.style.margin = '12px 8px 0 0'; box.append(a); }
+    };
+    let busy = false;
+    const send = async (question) => {
+      if (busy || question.length < 3) return;
+      busy = true; const go = $('button', form); go.disabled = true;
+      const box = el('div', 'c'); box.append(el('p', '', 'Reading the docs…'));
+      thread.append(el('div', 'q', question), box); input.value = '';
+      show(box, await post('/api/ask', { question }));
+      box.scrollIntoView({ block: 'nearest' }); busy = false; go.disabled = false; input.focus();
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); void send(input.value.trim()); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+    for (const b of $$('[data-example]')) b.addEventListener('click', () => { void send(b.textContent); });
+  }
+
+})();

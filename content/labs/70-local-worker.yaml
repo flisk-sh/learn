@@ -1,0 +1,54 @@
+id: 70-local-worker
+title: Your first Worker, on your own computer
+track: tools
+level: beginner
+duration_min: 25
+mode: guide
+runs_on: own
+goal: "Write a Cloudflare Worker, serve a static page from it, keep a count in KV, and run all of it locally, with no Cloudflare account."
+build: "A Worker with one file page, two API routes and a counter, and the wrangler command that proves what it would upload."
+needs:
+  - Node.js 22.12 or newer, on your own computer. Wrangler needs a computer where it can start its local runtime
+  - Port 8787 free
+docs:
+  - label: Wrangler, get started
+    url: https://developers.cloudflare.com/workers/get-started/guide/
+  - label: Static assets
+    url: https://developers.cloudflare.com/workers/static-assets/
+  - label: Workers limits
+    url: https://developers.cloudflare.com/workers/platform/limits/
+steps:
+  - id: worker
+    task: "Write index.js, a Worker that answers /api/hello with the text Hello from a Worker, and wrangler.toml that names it"
+    explain: "Put both files in an empty folder. wrangler.toml needs three lines: name, main = \"index.js\" and a compatibility_date. The command starts the local server in the background, asks it for /api/hello, and stops it. The first run downloads Wrangler, so give it a minute."
+    cmd: "npx --yes wrangler@4 dev --port 8787 > dev.log 2>&1 & pid=$!; for i in $(seq 1 45); do curl -fs localhost:8787/api/hello > /dev/null && break; sleep 2; done; curl -fs localhost:8787/api/hello; r=$?; kill $pid; wait $pid 2>/dev/null; test $r -eq 0"
+    expect: The line Hello from a Worker prints. Nothing is sent to Cloudflare, and no sign-in is asked for.
+    files:
+      - index.js
+      - wrangler.toml
+  - id: assets
+    task: "Add public/index.html with a page of your own, and an [assets] block that serves ./public and runs the Worker first only for /api/*"
+    explain: "Now / is a file, and /api/hello is still the Worker. A request for a file does not run your Worker, and on a real account it does not count against the daily limit."
+    cmd: "npx --yes wrangler@4 dev --port 8787 > dev.log 2>&1 & pid=$!; for i in $(seq 1 45); do curl -fs localhost:8787/api/hello > /dev/null && break; sleep 2; done; curl -fs localhost:8787/api/hello && curl -s localhost:8787/ | grep -o '<title>.*</title>'; r=$?; kill $pid; wait $pid 2>/dev/null; test $r -eq 0"
+    expect: "Hello from a Worker prints, then the title tag of your page."
+    files:
+      - public/index.html
+  - id: kv
+    task: "Add a /api/count route that adds 1 to a number kept in KV and returns it as JSON, with a kv_namespaces block that binds it as COUNTER"
+    explain: "Locally, Wrangler pretends to be KV and keeps the data in a folder called .wrangler. Ask twice, and the second answer must be one more than the first. On a real account you would also create the namespace and put its id in the file, which is a deploy step this lab never does."
+    cmd: "npx --yes wrangler@4 dev --port 8787 > dev.log 2>&1 & pid=$!; for i in $(seq 1 45); do curl -fs localhost:8787/api/hello > /dev/null && break; sleep 2; done; curl -fs localhost:8787/api/count && echo && curl -fs localhost:8787/api/count && echo; r=$?; kill $pid; wait $pid 2>/dev/null; test $r -eq 0"
+    expect: "{\"count\":1} and then {\"count\":2}. On a second run of the lab the numbers continue from where they stopped."
+    files: []
+  - id: dry-run
+    task: Ask Wrangler what a deploy would upload, without deploying
+    explain: "--dry-run builds the Worker and lists its files and bindings, and then stops. It needs no account and sends nothing. This course never runs a real deploy."
+    cmd: "npx --yes wrangler@4 deploy --dry-run --outdir dist 2>&1 | grep -E 'Total Upload|COUNTER|dry-run'"
+    expect: "A Total Upload line with a size under 1 KiB, the binding env.COUNTER as a KV Namespace, and the line --dry-run: exiting now."
+    files: []
+  - id: limits
+    task: "Open the Workers limits page and write down, in a file called limits.md, the daily request limit of the free plan and what happens past it"
+    explain: "Read https://developers.cloudflare.com/workers/platform/limits/ and write two lines. Do not copy them from the lesson: read today's page. A number can change."
+    cmd: "grep -Ei '100,000|1027' limits.md"
+    expect: "Your lines show the daily number and the name of the error that Cloudflare returns."
+    files:
+      - limits.md

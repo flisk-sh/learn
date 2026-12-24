@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import worker from '../src/index.js';
+import { build } from '../scripts/build.mjs';
 import { withSecurityHeaders } from '../src/security-headers.js';
 
 const expected = {
@@ -8,15 +9,15 @@ const expected = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
-  'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; media-src 'self' https:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https:",
+  'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https://flisk.si https:; img-src 'self' data: blob: https:; font-src 'self' data: https://raw.githubusercontent.com https:; connect-src 'self' https: wss:; media-src 'self' https:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https:",
 };
 const check = (res) => { for (const [k, v] of Object.entries(expected)) expect(res.headers.get(k)).toBe(v); };
 
 describe('security headers', () => {
-  test('the home page carries them', async () => {
-    const res = await worker.fetch(new Request('https://learn.flisk.si/'), {});
-    expect(res.status).toBe(200);
-    check(res);
+  test('every static page carries them, through dist/_headers', () => {
+    const file = build().files.get('_headers');
+    expect(file.startsWith('/*\n')).toBe(true);
+    for (const [k, v] of Object.entries(expected)) expect(file).toContain(`  ${k}: ${v}\n`);
   });
   test('a 404 carries them', async () => {
     const res = await worker.fetch(new Request('https://learn.flisk.si/nope'), {});

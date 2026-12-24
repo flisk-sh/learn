@@ -1,0 +1,14 @@
+/* The Product Guide: entries of the same shape. Everything else is ../shared/book.css. */
+.cover.guide .band{background:#2f6fed;color:#fff}.cover.guide .sub{color:#9fc0ff}
+.ent{border:.7pt solid #111;margin:0 0 4mm;font-size:9.2pt;line-height:1.3;break-inside:avoid}
+.ent header{display:flex;align-items:center;gap:3mm;background:#eef0ef;border-bottom:.7pt solid #111;padding:1.4mm 2.5mm}
+.ent header img,.ent header svg{width:8mm;height:8mm;flex:none}.ent h3{font:700 12.5pt Arial,Helvetica,sans-serif;margin:0;white-space:nowrap}
+.ent header a{margin-left:auto;font:8.4pt Menlo,monospace}
+.ent .does{margin:0;padding:1.6mm 2.5mm;font-size:10pt}
+.ent dl{display:grid;grid-template-columns:1fr 1fr;margin:0}.ent dl div{border-top:.5pt solid #9aa39e;padding:1.2mm 2.5mm}.ent dl div:nth-child(odd){border-right:.5pt solid #9aa39e}
+.ent dt{font:700 7.8pt Arial,Helvetica,sans-serif;color:#137a3a}.ent dl div:nth-child(2) dt,.ent dl div:nth-child(4) dt{color:#b45309}.ent dd{margin:0;overflow-wrap:anywhere}
+.ent .row{border-top:.5pt solid #9aa39e;padding:1mm 2.5mm;font-size:8.8pt}
+#index{columns:2;column-gap:5mm}#index table{font-size:8pt}#index tr{break-inside:avoid}#index td{padding:.62mm 1.6mm}#index td.i{width:7mm;padding:.4mm 1.2mm}#index td.i img,#index td.i svg{width:4.2mm;height:4.2mm}#index td:nth-child(3){text-align:right;font-weight:700}
+.ent .row svg{width:4.6mm;height:4.6mm}
+.ent code{font-size:7.8pt;white-space:normal}
+.ent code span{white-space:nowrap}

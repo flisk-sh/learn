@@ -1,40 +1,36 @@
-// learn.flisk.si: one page with three modes.
-//   Learn     answers from the Flisk docs, with the pages named. Needs no computer.
-//   Practice  a lab's steps run on the learner's own Fleet computer, and each step's check runs there too.
-//   Exam      not built yet: the page says what it will be.
-import { verifyLoginToken } from './login-token.js';
-import { githubAuthorizeUrl, githubLogin } from './auth.js';
-import { answerMessages, askModel, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
-import { fleetClient } from './fleet.js';
-import { LAB_IDS, inLabDir, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
-import { ICON_SVG, page, PROVIDERS } from './page.js';
-import { clearSession, makeSession, readSession, sameOrigin } from './session.js';
-import { appleTouchIcon } from './apple-touch-icon.js';
+// learn.flisk.si. The pages are static files (dist/, built by scripts/build.mjs) and do not come through here.
+// This Worker runs for what needs a server: signing in, the learner's computer, questions to the docs, and the exam.
+import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
+import { badgeStatus, exam, publicBadges } from './exam.js';
+import { fleetClient, fleetReady } from './fleet.js';
+import { hintFor, inLabDir, isSelfStep, labById, labDir, labsFor, safeFile, stepOf } from './labs.js';
+import { PROVIDERS } from './site.js';
+import { fliskSession } from './flisk-session.js';
+import { nameCookie } from './name-cookie.js';
 import { withSecurityHeaders } from './security-headers.js';
 
-const LLMS = `# Flisk Learn
+export { ExamRecord } from './exam.js';
 
-> Learn how the Flisk tools work, practise the steps on your own Fleet computer, and check what you know. Free, no sign-in.
+const auth = fliskSession({ slug: 'learn', days: 7 });
 
-- [Learn](https://learn.flisk.si/)
-- [Practice](https://learn.flisk.si/practice)
-- [Exam](https://learn.flisk.si/exam) — not built yet; the page says what it will be.
-`;
-
-const SECURITY_TXT = `Contact: https://github.com/flisk-sh/learn/security/advisories/new
-Expires: 2027-06-01T00:00:00Z
-Preferred-Languages: en
-Canonical: https://learn.flisk.si/.well-known/security.txt
-`;
-
-const MODES = ['learn', 'practice', 'exam'];
 const ANSWERS_PER_DAY = 60; // written answers a day for everyone together; LEARN_AI_PER_DAY overrides it
 const ANSWERS_PER_VISITOR = 12;
+const BADGES_ORIGIN = 'https://badges.flisk.si';
 const MAX_BODY = 300_000;
 const MAX_OUTPUT = 12_000;
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
+const message = (title, text, status) => html(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>${title} | Flisk Learn</title><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/app.css"><script src="https://flisk.si/assets/bar.js" defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head>
+<body><main class="w slim"><h1>${title}</h1><p>${text}</p><a class="b p" href="/">See all courses</a></main></body></html>`, status);
+// Signing in sets the session, and the GitHub name in a cookie the static pages can read to say who is signed in.
+const signedIn = async (site, login, id) => {
+  const res = await auth.finish(site, { login, id }, '/labs');
+  res.headers.append('set-cookie', nameCookie(login));
+  return res;
+};
 const readJson = async (request) => {
   const text = await request.text();
   if (text.length > MAX_BODY) return null;
@@ -65,7 +61,7 @@ async function ask(request, env, { fetchImpl, cache }) {
     reply = await askModel(env, answerMessages(question, passages), fetchImpl);
   } catch (err) {
     console.error('[ask] model call failed:', String(err.message).replace(/[\r\n]+/g, ' '));
-    return json(200, { ...read, why: 'down' });
+    return json(200, { ...read, why: failureOf(err) });
   }
   const done = finishAnswer(reply, passages);
   if (!done.text) return json(200, { ...read, why: 'none' });
@@ -75,7 +71,7 @@ async function ask(request, env, { fetchImpl, cache }) {
 
 // Everything Practice does on a computer. The learner is signed in; Fleet checks that the computer is theirs.
 async function practice(path, request, env, login, fetchImpl) {
-  if (!env.FLEET_SERVICE_SECRET) return json(503, { error: 'Computers are not set up on this site yet.' });
+  if (!fleetReady(env)) return json(503, { error: 'Computers are not set up on this site yet.' });
   const fleet = fleetClient(env, login, fetchImpl);
   const body = await readJson(request);
   if (!body) return json(400, { error: 'bad request' });
@@ -89,7 +85,11 @@ async function practice(path, request, env, login, fetchImpl) {
   }
 
   if (path === '/api/computer') {
-    const connections = await fleet.connections().catch(() => ({}));
+    const result = await fleet.connections().catch(() => null);
+    const connections = result?.data?.connections;
+    if (result?.status !== 200 || !connections || typeof connections !== 'object' || Array.isArray(connections)) {
+      return json(502, { error: 'Could not check computer providers. Try again.' });
+    }
     if (!Object.keys(connections).length) return json(409, { error: 'Connect a computer provider first.', needProvider: true });
     const r = await fleet.start();
     if (r.error || !r.data.id) return json(r.status === 409 ? 409 : 502, { error: r.error || 'Fleet did not start a computer.', needProvider: r.status === 409 || undefined });
@@ -98,12 +98,14 @@ async function practice(path, request, env, login, fetchImpl) {
 
   const id = podId(body.computer);
   if (!id) return json(400, { error: 'Open a computer first.' });
-  // Fleet's own words for a computer that is gone, so the page can offer a new one.
-  const failed = (r) => json(r.status === 404 ? 410 : 502, { error: r.status === 404 ? 'That computer is gone. Open a new one.' : r.error, gone: r.status === 404 || undefined });
+  // Fleet answers 410 when the provider no longer has the computer and 404 when it never knew it. Either way it is gone,
+  // and the page offers a new one.
+  const isGone = (r) => r.status === 404 || r.status === 410;
+  const failed = (r) => (isGone(r) ? json(410, { error: 'That computer is gone. Open a new one.', gone: true }) : json(502, { error: r.error }));
 
   if (path === '/api/stop') {
     const r = await fleet.stop(id);
-    return r.error && r.status !== 404 ? failed(r) : json(200, { ok: true });
+    return r.error && !isGone(r) ? failed(r) : json(200, { ok: true });
   }
 
   const lab = labById(body.lab);
@@ -114,10 +116,12 @@ async function practice(path, request, env, login, fetchImpl) {
   if (path === '/api/check') {
     const step = stepOf(lab, body.step);
     if (!step?.cmd) return json(404, { error: 'No such step.' });
+    // A step on the learner's own computer is never run here, so it can never come back as passed.
+    if (isSelfStep(step)) return json(409, { error: 'This step is done on your own computer. Run it there, then press "I did this".', own: true });
     const r = await fleet.run(id, inLabDir(lab, step.cmd));
     if (r.error) return failed(r);
-    const exitCode = Number(r.data.exitCode);
-    return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output: outputOf(r.data), expect: step.expect });
+    const exitCode = Number(r.data.exitCode), output = outputOf(r.data);
+    return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output }) }) });
   }
 
   if (path === '/api/run') {
@@ -138,99 +142,73 @@ async function practice(path, request, env, login, fetchImpl) {
       return r.error ? failed(r) : json(200, { ok: true });
     }
     const r = await fleet.read(id, full);
-    // A file the learner has not written yet opens empty.
-    if (r.status === 404 && !/pod|computer/i.test(r.error || '')) return json(200, { content: '', fresh: true });
+    // A file the learner has not written yet opens empty. Fleet says "no such file in the pod: <path>" for it.
+    if (r.status === 404 && /^no such file/i.test(r.error || '')) return json(200, { content: '', fresh: true });
     return r.error ? failed(r) : json(200, { content: String(r.data.content ?? '') });
   }
   return json(404, { error: 'not found' });
 }
 
+const EXAM_SIGN_IN = { error: 'Sign in with GitHub to take the exam.', signIn: true };
+const signedInPerson = (request, env) => (env.DEV_LOGIN ? { login: env.DEV_LOGIN, id: 1 } : auth.read(request, env));
+
 export async function handle(request, env, { fetchImpl = fetch, cache = globalThis.caches?.default } = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
   const origin = env.PUBLIC_ORIGIN || url.origin;
+  const site = { ...env, PUBLIC_ORIGIN: origin };
 
   if (request.method === 'GET' || request.method === 'HEAD') {
     if (path === '/healthz') return new Response('ok');
-    if (path === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
-    // The pages take no query string, so crawlers get no endless address space to walk.
-    if (path === '/llms.txt') return new Response(LLMS, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
-    if (path === '/.well-known/security.txt') return new Response(SECURITY_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
-    if (path === '/robots.txt') return new Response('User-agent: *\nAllow: /llms.txt\nDisallow: /*?\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: https://learn.flisk.si/sitemap.xml\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
-    if (path === '/favicon.ico') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
-
-    if (path === '/sitemap.xml') {
-      const base = new URL(env.PUBLIC_ORIGIN || 'https://learn.flisk.si').origin;
-      const paths = ['/', '/practice', '/exam', ...LAB_IDS.map((id) => `/practice/${id}`)];
-      return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((u) => `<url><loc>${base}${u}</loc></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml', 'cache-control': 'public, max-age=3600' } });
-    }
-    if (path === '/auth/login' && env.LOGIN_PUBLIC_KEY && env.SESSION_SECRET) {
+    if (path === '/auth/login') {
       // One Flisk sign-in for every site (login.flisk.si): no GitHub app or secret of our own, only its public key.
-      const state = crypto.randomUUID();
-      const back = new URL('/auth/done', origin);
-      back.searchParams.set('s', state);
-      const headers = new Headers({ location: `${env.LOGIN_ORIGIN || 'https://login.flisk.si'}/start?return=${encodeURIComponent(back.href)}` });
-      headers.append('set-cookie', `learn_state=${state}; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
-      return new Response(null, { status: 302, headers });
+      if (!auth.ready(env)) return message('Sign-in is not set up', 'You can still read the courses and take the practice exam.', 503);
+      return auth.start(request, site, { next: '/labs' });
     }
     if (path === '/auth/done') {
-      const cookie = /(?:^|;\s*)learn_state=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1] || '';
-      const s = url.searchParams.get('s') || '';
-      const who = env.LOGIN_PUBLIC_KEY && env.SESSION_SECRET && s && s === cookie ? await verifyLoginToken(url.searchParams.get('flisk_token'), env.LOGIN_PUBLIC_KEY, origin) : null;
-      if (!who || !/^[A-Za-z0-9-]{1,39}$/.test(who.login)) return html(page({ mode: 'practice', notice: 'Sign-in did not finish. Try again.' }), 400);
-      const headers = new Headers({ location: '/practice' });
-      headers.append('set-cookie', await makeSession(env, who.login));
-      headers.append('set-cookie', 'learn_state=; Path=/auth; Max-Age=0');
-      return new Response(null, { status: 302, headers });
-    }
-    if (path === '/auth/login') {
-      if (!env.GITHUB_CLIENT_ID || !env.SESSION_SECRET) return html(page({ mode: 'practice', notice: 'Sign-in is not set up on this site yet.' }), 503);
-      const state = crypto.randomUUID();
-      const headers = new Headers({ location: githubAuthorizeUrl({ ...env, PUBLIC_ORIGIN: origin }, state) });
-      headers.append('set-cookie', `learn_state=${state}; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
-      return new Response(null, { status: 302, headers });
-    }
-    if (path === '/auth/callback') {
-      const state = url.searchParams.get('state') || '';
-      const cookie = /(?:^|;\s*)learn_state=([^;]+)/.exec(request.headers.get('cookie') || '')?.[1] || '';
-      const code = url.searchParams.get('code') || '';
-      const login = env.SESSION_SECRET && code && state && state === cookie ? await githubLogin(env, code, fetchImpl) : null;
-      if (!login) return html(page({ mode: 'practice', notice: 'Sign-in did not finish. Try again.' }), 400);
-      const headers = new Headers({ location: '/practice' });
-      headers.append('set-cookie', await makeSession(env, login));
-      headers.append('set-cookie', 'learn_state=; Path=/auth; Max-Age=0');
-      return new Response(null, { status: 302, headers });
+      const { user } = await auth.done(request, site);
+      if (!user) {
+        const failed = message('Sign-in did not finish', 'Nothing was changed. <a href="/auth/login">Try again</a>.', 400);
+        failed.headers.append('set-cookie', auth.clearState(site));
+        return failed;
+      }
+      return signedIn(site, user.login, user.id);
     }
 
-    const [, first = 'learn', second, extra] = path.split('/');
-    const mode = path === '/' ? 'learn' : first;
-    const lab = second === undefined ? null : labById(second);
-    if (!MODES.includes(mode) || extra !== undefined || (second !== undefined && (mode !== 'practice' || !lab))) {
-      return html(request.method === 'HEAD' ? null : `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Page not found | Flisk Learn</title>
-<style>body{font:1rem/1.5 system-ui,sans-serif;margin:3rem auto;max-width:36rem;padding:0 1rem;color-scheme:light dark}</style>
-</head><body><main><h1>Page not found</h1><p><a href="/">Back to Flisk Learn</a></p></main></body></html>`, 404);
+    // What a person made public. No sign-in; the status call is read by the page on badges.flisk.si, in the visitor's browser.
+    if (path === '/api/badges/public.json') return json(...await publicBadges(env));
+    const code = /^\/api\/badge\/([^/]+)$/.exec(path)?.[1];
+    if (code) {
+      const res = json(...await badgeStatus(env, code));
+      res.headers.set('access-control-allow-origin', BADGES_ORIGIN);
+      res.headers.set('vary', 'origin');
+      return res;
     }
-    const session = env.DEV_LOGIN ? { login: env.DEV_LOGIN } : await readSession(env, request);
-    const seen = { login: session?.login || '', model: modelOn(env), computers: Boolean(env.FLEET_SERVICE_SECRET), signIn: Boolean(env.SESSION_SECRET && (env.LOGIN_PUBLIC_KEY || env.GITHUB_CLIENT_ID)) };
-    const canonical = `${new URL(env.PUBLIC_ORIGIN || 'https://learn.flisk.si').origin}${mode === 'learn' ? '/' : path}`;
-    const response = html(page({ ...seen, mode, lab, canonical }));
-    if (path === '/') {
-      response.headers.append('vary', 'Cookie');
-      if (!session && !request.headers.has('cookie')) {
-        response.headers.set('cache-control', 'public, max-age=300');
-      }
+    if (path === '/api/exam/count') return json(...await exam('count', env));
+    if (path === '/api/exam') {
+      const person = await signedInPerson(request, site);
+      return person ? json(...await exam('status', env, person)) : json(401, EXAM_SIGN_IN);
     }
-    return response;
+
+    return message('Page not found', 'The address may be old, or mistyped.', 404);
   }
 
   if (request.method !== 'POST') return json(405, { error: 'GET or POST' });
-  if (!sameOrigin(request, origin)) return json(403, { error: 'This request did not come from the site.' });
-  if (path === '/auth/logout') return new Response(null, { status: 303, headers: { location: '/', 'set-cookie': clearSession() } });
+  if (!auth.fromOurPages(request, site)) return json(403, { error: 'This request did not come from the site.' });
+  if (path === '/auth/logout') {
+    const headers = new Headers({ location: '/' });
+    headers.append('set-cookie', auth.signOut(site));
+    headers.append('set-cookie', nameCookie(''));
+    return new Response(null, { status: 303, headers });
+  }
   if (path === '/api/ask') return ask(request, env, { fetchImpl, cache });
+  const step = /^\/api\/exam\/(start|finish|delete|publish|unpublish)$/.exec(path)?.[1];
+  if (step) {
+    const person = await signedInPerson(request, site);
+    return person ? json(...await exam(step, env, person, await readJson(request))) : json(401, EXAM_SIGN_IN);
+  }
   if (['/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop'].includes(path)) {
-    const session = env.DEV_LOGIN ? { login: env.DEV_LOGIN } : await readSession(env, request);
+    const session = await signedInPerson(request, site);
     if (!session) return json(401, { error: 'Start free with GitHub to open a computer.', signIn: true });
     return practice(path, request, env, session.login, fetchImpl);
   }

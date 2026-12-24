@@ -30,7 +30,34 @@
     "seo-meta": "report",
     "site-files": "report",
     "legal-pages": "report",
-    "repeat-fix": "report"
+    "repeat-fix": "report",
+    "agent-surface": "report",
+    "crawl-trap": "report",
+    "mcp-server": "report",
+    "os-command-path": "report",
+    "js-regex-backtracking": "report",
+    "conflict-markers": "report",
+    "docker-hardening": "report",
+    "workflow-global-install": "report",
+    "workflow-job-permissions": "report",
+    "bidi-chars": "report",
+    "html-sanitization": "report",
+    "directory-policy": "report",
+    "privacy-page": "report",
+    "hardcoded-ip": "report",
+    "shell-install-scripts": "report",
+    "cleartext-url": "report",
+    "insecure-random": "report",
+    "docker-env-secret": "report",
+    "public-tmp-dir": "report",
+    "sri-integrity": "report",
+    "docker-pip-binary": "report",
+    "vite-client-types": "report",
+    "endowment": "report",
+    "workflow-pipe-to-shell": "report",
+    "shared-files": "report",
+    "third-party-hosts": "report",
+    "shared-legal-pages": "report"
   },
   "status": "active",
   "owner": "@odykyi",
@@ -47,7 +74,12 @@
   },
   "next_cta": {
     "rendered": {
-      "result": "bench/next-cta-rendered.json"
+      "result": "docs/bench/next-cta-rendered.json"
     }
+  },
+  "crawl_trap": {
+    "allow": [
+      "/llms.txt"
+    ]
   }
 }

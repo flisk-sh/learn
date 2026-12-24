@@ -1,9 +1,9 @@
 import data from './data/labs.json';
 import { buildIndex, search } from './search.js';
+import { isSelfStep } from './lab-steps.js';
 
 export const COURSES = data.courses;
 export const PARTS = data.parts;
-export const LABS_SOURCE = data.source;
 export const labById = (id) => (Object.hasOwn(data.labs, String(id)) ? data.labs[id] : null);
 export const stepOf = (lab, stepId) => lab?.steps.find((s) => s.id === stepId) || null;
 
@@ -20,9 +20,31 @@ export const labDir = (lab) => `labs/${lab.id}`;
 // Each command is a new shell on the computer, so what a learner exports is gone by the next one. A .env file in the
 // lab's folder is loaded before every command instead: that is where a lab's keys and settings go.
 // A cloud computer starts bare and small: put uv and flisk on the PATH (installed once, quietly) and pick a model its
-// two CPUs can answer with. A learner's .env, loaded after, can still change LAB_MODEL.
-export const SETUP = 'export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH LAB_MODEL=smollm2:135m; { command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; command -v flisk || npm install -g --prefix $HOME/.npm-global @flisk-sh/flisk; } >/dev/null 2>&1';
+// two CPUs can answer with. npm installs into the learner's home, because /usr/local belongs to root. A learner's .env, loaded after, can still change LAB_MODEL.
+export const SETUP = 'export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; command -v flisk || npm install -g @flisk-sh/flisk; } >/dev/null 2>&1';
 export const inLabDir = (lab, command) => `${SETUP}; mkdir -p ${labDir(lab)} && cd ${labDir(lab)} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ${command}\n)`;
-// A file a learner may open or save: a plain relative path inside the lab's folder.
-export const safeFile = (path) => (/^[A-Za-z0-9_][A-Za-z0-9_./-]{0,120}$/.test(String(path)) && !String(path).split('/').some((p) => p === '..' || p === '') ? String(path) : null);
+// A file a learner may open or save: a plain relative path inside the lab's folder. Dot files (.env, .dockerignore) are fine.
+export const safeFile = (path) => (/^[A-Za-z0-9_.][A-Za-z0-9_./-]{0,120}$/.test(String(path)) && !String(path).split('/').some((p) => p === '..' || p === '.' || p === '') ? String(path) : null);
 export const LAB_IDS = Object.keys(data.labs);
+
+export { isSelfStep };
+
+const first = (ids) => ids.map((id) => id.split('-')[0]).join(' and ');
+// What to do next when a check did not pass: the step's own hint first, then likely causes read from the exit code and the output.
+// A computer stops a command after 60 seconds; Fleet reports that as 124 (timeout) or 137 (killed).
+export const hintFor = (lab, step, { exitCode, output = '' } = {}) => {
+  const text = String(output), hints = [];
+  const earlier = [...(lab.continues || []), ...(lab.after || [])];
+  if (step.hint) hints.push(step.hint);
+  if (exitCode === 124 || exitCode === 137 || /timed? ?out/i.test(text)) hints.push('The command ran out of time: a computer stops a command after 60 seconds. Downloads are kept, so press Check again. The second try is usually faster.');
+  if (exitCode === 127 || /command not found/i.test(text)) hints.push(`A program is missing. Check the steps of this lab in order${earlier.length ? `, and finish lab ${first(earlier)} on this computer first` : ''}.`);
+  if (lab.env?.length && /KeyError|API[_ ]?KEY|\b401\b|Unauthorized|MODEL/i.test(`${text}\n${step.cmd}`)) hints.push(`Your key is not set for this lab. Press "Edit .env" at the top of the lab, add ${lab.env.map((n) => `${n}=…`).join(' and ')}, save, then check again. Every lab has its own folder, so each one needs its own .env.`);
+  if (/Cannot connect to the Docker daemon|docker: not found|Docker is not installed/i.test(text) || /\bdocker\b/.test(step.cmd)) hints.push('This needs Docker, which a Fleet computer does not have. Do the step on your own computer, then press "I did this" on the step.');
+  if (/No such file|can't open file|ModuleNotFound/i.test(text)) {
+    const file = step.files.find((f) => !f.endsWith('/'));
+    hints.push(file ? `A file is missing on this computer. Press "Edit ${file}", write it, press "Save to the computer", then check again.` : 'A file is missing on this computer.');
+    if (lab.continues?.length) hints.push(`This lab continues from lab ${first(lab.continues)}. Copy its files with the cp command near the top of the page. A new computer starts empty.`);
+  }
+  if (!hints.length) hints.push('Read the output for the first line that says error, fix that, and press Check again. Still stuck? Compare with the solution at the end of the lab, or ask in Ask the docs.');
+  return [...new Set(hints)];
+};
