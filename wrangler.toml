@@ -30,6 +30,12 @@ LEARN_AI_PER_DAY = "60"
 binding = "INFERENCE"
 service = "flisk-inference"
 
+# "Check my app" (ADR 22): Ship's Worker serves <repo>-<owner>.app.flisk.si, and the same rule applies. Learn sends it only what a
+# visitor could send, without a key.
+[[services]]
+binding = "SHIP"
+service = "flisk-ship"
+
 # The exam (ADR 9). Each person's attempts are in one Durable Object; the questions are written to KV by flisk-sh/learn-exam.
 [[durable_objects.bindings]]
 name = "EXAM"

@@ -1,0 +1,15 @@
+/* The certificate for a finished project (docs/adr/0022): the panel on its course page, and the picture on the exam page. */
+.cert{padding:clamp(20px,4vw,32px);border-radius:12px}.cert h2{margin-bottom:12px}.cert h3{margin:24px 0 8px}
+.k2{color:var(--gd);font-weight:700;font-size:15px;margin:0 0 4px}
+.cert details{border-top:1px solid var(--line);margin-top:24px;padding-top:12px}.cert summary{cursor:pointer;font-weight:700;min-height:32px}.cert details p{margin:8px 0 0}
+.cform{display:grid;gap:8px;justify-items:start}.cform label{font-size:14px;font-weight:700}
+.crepo{display:flex;align-items:stretch;width:100%;border:2px solid var(--line);border-radius:4px;background:#fff;overflow:hidden}.crepo:focus-within{border-color:var(--link)}
+.crepo span{padding:11px 0 11px 12px;color:var(--mute);font-size:15px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crepo input{flex:1;min-height:44px;border:0;outline:0;padding:8px 12px 8px 2px;font:15px 'Flisk Sans',system-ui,sans-serif;background:none;color:var(--ink)}
+.checks{list-style:none;padding:0;margin:16px 0 0}.checks li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.checks p{margin:2px 0 0;font-size:15px;color:var(--mute);overflow-wrap:anywhere}
+.mark{align-self:start;font-size:13px;font-weight:700;text-align:center;padding:3px 0;border-radius:4px;background:#eef1ef;color:var(--mute)}
+[data-state=ok]>.mark{background:#dcf6e5;color:#0d5c2a}[data-state=bad]>.mark{background:#fde8e6;color:var(--bad)}[data-state=wait]>.mark{background:#fff1c2;color:#5c3d00}
+.cpic{margin:0 0 16px}.cpic canvas{display:block;width:100%;height:auto;aspect-ratio:1200/627;border:1px solid var(--line);border-radius:4px}
+.cform+p{margin:12px 0 0}
+@media(min-width:521px){.bf textarea+button{justify-self:start}}
