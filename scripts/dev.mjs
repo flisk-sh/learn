@@ -2,6 +2,10 @@
 // so the whole page can be clicked through without a deploy, a key or a real computer.
 //   LEARN_DEV_MODEL=off     no written answers (shows the passages)
 //   LEARN_DEV_SIGNED_OUT=1  as a visitor who has not signed in
+//   LEARN_DEV_SHELL=1       commands run for real, in an empty home folder in /tmp for each computer. The browser tests use it
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { handle } from '../src/index.js';
 import { nameCookie } from '../src/name-cookie.js';
 import { build } from './build.mjs';
@@ -29,6 +33,7 @@ async function fakeFleet(url, init) {
   const pod = fleet.pods.get(id);
   if (!pod) return init.method === 'DELETE' ? reply(200, { stopped: true, alreadyGone: true }) : reply(410, { error: 'this pod is gone: dev no longer has it (stopped, expired or deleted). Create a new pod' });
   if (init.method === 'DELETE') { fleet.pods.delete(id); return reply(200, { ok: true }); }
+  if (process.env.LEARN_DEV_SHELL) return realPod(pod, action, init, body, u);
   if (action === 'run') {
     const typed = (/set \+a && \( ([\s\S]*)\n\)$/.exec(body.command) ?? /' EXIT\n([\s\S]*)\n$/.exec(body.command))?.[1] ?? body.command;
     if (typed.startsWith('cat "$HOME/.learn-')) return reply(200, { exitCode: 0, stdout: '/home/dev/lessons\n', stderr: '' }); // where a lesson's files go
@@ -41,6 +46,19 @@ async function fakeFleet(url, init) {
     return pod.files.has(path) ? reply(200, { content: pod.files.get(path) }) : reply(404, { error: `no such file in the pod: ${path}` });
   }
   return reply(404, { error: 'not found' });
+}
+
+// The same answers as Fleet, from a real shell: `sh -c` in the home folder, and files by path (flisk-sh/fleet src/route.js).
+async function realPod(pod, action, init, body, u) {
+  pod.home ??= mkdtempSync(join(tmpdir(), 'learn-pod-'));
+  if (action === 'run') {
+    const p = Bun.spawn(['timeout', '-k', '5', String(body.timeout || 60), 'sh', '-c', body.command], { cwd: pod.home, env: { PATH: process.env.PATH, HOME: pod.home }, stdout: 'pipe', stderr: 'pipe' });
+    const [stdout, stderr, exitCode] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+    return reply(200, { exitCode, stdout, stderr });
+  }
+  const path = body.path ?? u.searchParams.get('path'), full = resolve(pod.home, path);
+  if (init.method === 'PUT') { mkdirSync(dirname(full), { recursive: true }); writeFileSync(full, body.content); return reply(200, { path }); }
+  try { return reply(200, { path, content: readFileSync(full, 'utf8') }); } catch { return reply(404, { error: `no such file in the pod: ${path}` }); }
 }
 
 // Pretend model: a short answer that quotes the first passage and cites it.

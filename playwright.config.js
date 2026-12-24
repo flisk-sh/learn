@@ -16,5 +16,7 @@ export default defineConfig({
     { command: 'bun scripts/dev.mjs', url: 'http://localhost:8897', env: { PORT: '8897' } },
     // A third one for the badge panel: one exam each, because a deleted result still keeps the 3-day wait.
     { command: 'bun scripts/dev.mjs', url: 'http://localhost:8898', env: { PORT: '8898' } },
+    // A fourth one whose computers run commands in a real shell, for the lessons.
+    { command: 'bun scripts/dev.mjs', url: 'http://localhost:8899', env: { PORT: '8899', LEARN_DEV_SHELL: '1' } },
   ],
 });

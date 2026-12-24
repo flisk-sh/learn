@@ -85,9 +85,8 @@ test('a computer that stopped on its own is let go, and a new one opens and take
   await expect(panel).toHaveAttribute('data-state', 'running');
   await panel.locator('[name="command"]').fill('ls interviews | wc -l');
   await panel.locator('[name="command"]').press('Enter');
-  await expect(panel).toHaveAttribute('data-state', 'off');
-  await expect(panel.getByText('That computer has stopped')).toBeVisible();
-  await panel.locator('[data-open]').click();
+  // No click needed: a new one opens and the command runs there.
+  await expect(panel.locator('[data-term]')).toContainText('This is a new one.\n3');
   await expect(panel).toHaveAttribute('data-state', 'running');
   page.once('dialog', (d) => d.accept('anna.md'));
   await page.getByRole('button', { name: 'Add a file to interviews/' }).click();
@@ -407,4 +406,51 @@ test('text that is not saved survives a look at the terminal, and Run goes back 
   await expect(panel.locator('[data-folder]')).toBeEmpty();
   await page.getByRole('button', { name: 'Run', exact: true }).first().click();
   await expect(panel.locator('[data-folder]')).toHaveText('~/lessons/first-code/my-first-tool');
+});
+
+// From here the computer is a real shell (LEARN_DEV_SHELL), so what the lesson promises has to be what happens.
+test.describe('a lesson on a computer that runs its commands', () => {
+  test.skip(Boolean(process.env.BASE_URL), 'needs the local stand-in for Fleet');
+  const SITE = 'http://localhost:8899';
+  const start = async (page) => {
+    await page.goto(`${SITE}/courses/first-code/the-terminal`);
+    const panel = page.locator('[data-computer]');
+    await page.getByRole('button', { name: 'Run', exact: true }).first().click();
+    // The first test has no provider yet and pastes a key; the stand-in keeps it for the next one.
+    await expect(panel.locator('[data-connect], [data-shell]').filter({ visible: true })).toBeVisible();
+    if (await panel.locator('[data-connect]').isVisible()) {
+      await panel.locator('[name="key"]').fill('a-long-test-key');
+      await panel.getByRole('button', { name: 'Connect and open' }).click();
+      await expect(panel).toHaveAttribute('data-state', 'running');
+      await page.getByRole('button', { name: 'Run', exact: true }).first().click();
+    }
+    await expect(panel.locator('[data-folder]')).toHaveText('~/lessons/first-code/my-first-tool');
+    return panel;
+  };
+  const program = async (page, panel) => {
+    await page.goto(`${SITE}/courses/first-code/your-first-program`);
+    await panel.getByRole('button', { name: 'Edit price.js' }).click();
+    await page.getByLabel('File contents').fill(await page.locator('.prose pre code.language-js').first().textContent());
+    await page.getByRole('button', { name: 'Save to the computer' }).click();
+    await expect(panel.getByText('price.js (saved)')).toBeVisible();
+  };
+  test('the first two lessons work from beginning to end', async ({ page }) => {
+    const panel = await start(page), term = panel.locator('[data-term]');
+    await expect(term).toContainText('/lessons/first-code\n');
+    await program(page, panel);
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(term).toContainText('Total: 10');
+  });
+  test('when the computer has stopped, Run opens a new one, puts the file back and runs', async ({ page }) => {
+    const panel = await start(page), term = panel.locator('[data-term]');
+    await program(page, panel);
+    const old = await page.evaluate(() => JSON.parse(localStorage.getItem('learn:computer')));
+    // Fleet loses the computer behind the page's back, as a provider does after an hour.
+    await page.evaluate((computer) => fetch('/api/stop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ computer }) }), old);
+    await page.reload();
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(term).toContainText('This is a new one.');
+    await expect(term).toContainText('Total: 10');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:computer')))).not.toBe(old);
+  });
 });
