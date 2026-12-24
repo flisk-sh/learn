@@ -36,7 +36,7 @@ steps:
     check: hand
     files: []
   - id: mail
-    task: "Check the part of your email address after the @"
+    task: "Check the part of your email address after the at sign"
     product: "Email Domain Score"
     cmd: "echo Open https://mail-score.flisk.si in your browser"
     expect: "A score, and what to add if something is missing."

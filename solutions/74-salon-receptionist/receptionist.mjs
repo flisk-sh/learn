@@ -23,4 +23,5 @@ export async function answer(question) {
   }
 }
 
-console.log(await answer(process.argv[2] ?? ''));
+// The answer comes from outside, so it is printed on one line.
+console.log((await answer(process.argv[2] ?? '')).replace(/[\r\n]+/g, ' '));
