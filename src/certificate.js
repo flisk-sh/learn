@@ -1,5 +1,6 @@
 // The certificate for a finished project (docs/adr/0022). Learn checks the person's live app itself, and keeps a pass in the same
 // Durable Object as an exam pass, so making it public, making it private and deleting it are the routes of src/exam.js.
+import { certificateName } from '../web/certificate-name.js';
 import { takeToday } from './answer.js';
 import { checkApp, repoName } from './app-check.js';
 import { CERTIFICATES } from './certificate-kinds.js';
@@ -21,7 +22,7 @@ export async function learnCode(env, kind, id) {
   return Array.from(mac.subarray(0, 20), (n) => ALPHABET[n & 31]).join('');
 }
 
-/** GET /api/certificate and POST /api/certificate/check. Returns [status, body]. `person` is who is signed in; no login is ever read from the request. */
+/** GET /api/certificate, POST /api/certificate/check and POST /api/certificate/name. Returns [status, body]. `person` is who is signed in; no login is ever read from the request. */
 export async function certificate(action, env, person, kind, body, { fetchImpl, cache }) {
   if (!Object.hasOwn(CERTIFICATES, String(kind))) return [404, { error: 'There is no such certificate.' }];
   if (!env.EXAM || !env.SESSION_SECRET) return [503, OFF];
@@ -32,6 +33,7 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
       await followName(env, person, data).catch((err) => logError('[certificate] name:', err));
       return [200, { login: person.login, code: await learnCode(env, kind, person.id), certificate: data.certificates.find((c) => c.kind === kind) || null }];
     }
+    if (action === 'name') return await saveName(env, person, kind, body?.name);
     const repo = repoName(body?.repo);
     if (!repo) return [400, { error: 'Type only the name of your repository, without your GitHub name, such as job-tracker.' }];
     if (!env.SHIP) return [503, OFF];
@@ -51,4 +53,22 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
     logError('[certificate]', err);
     return [503, OFF];
   }
+}
+
+// The name on the certificate. When the certificate is public, the public list gets the new name at once, and the page on
+// badges.flisk.si when it is built again.
+async function saveName(env, person, kind, text) {
+  const { name, error } = certificateName(text);
+  if (error) return [400, { error }];
+  const { status, data } = await callRecord(env, person, 'name', { kind, name });
+  if (status === 429) return [429, { error: `You can change the name ${RULES.namesPerHour} times an hour.`, nextAt: data.nextAt }];
+  if (status === 404) return [404, data];
+  if (status !== 200) return [503, OFF];
+  try {
+    await followName(env, person, { certificates: [data.certificate] });
+  } catch (err) {
+    logError('[certificate] name:', err);
+    return [503, { error: 'Your name is saved, but the public list did not get it. Press Save name again.' }];
+  }
+  return [200, { certificate: data.certificate }];
 }

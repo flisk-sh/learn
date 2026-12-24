@@ -261,11 +261,12 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     const person = await signedInPerson(request, site);
     return person ? json(...await exam(step, env, person, await readJson(request))) : json(401, EXAM_SIGN_IN);
   }
-  if (path === '/api/certificate/check') {
+  const wish = /^\/api\/certificate\/(check|name)$/.exec(path)?.[1];
+  if (wish) {
     const person = await signedInPerson(request, site);
     if (!person) return json(401, CERTIFICATE_SIGN_IN);
     const body = await readJson(request);
-    return json(...await certificate('check', env, person, body?.course, body, { fetchImpl, cache }));
+    return json(...await certificate(wish, env, person, body?.course, body, { fetchImpl, cache }));
   }
   if (['/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop'].includes(path)) {
     const session = await signedInPerson(request, site);
@@ -276,7 +277,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 }
 
 // The paths a problem is reported under in full. Any other is cut to its first part.
-const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/auth/login', '/auth/logout'];
+const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/api/certificate/name', '/auth/login', '/auth/logout'];
 export default {
   // A lab command may run for 60 seconds, so only a longer answer is slow.
   fetch: traced(async (request, env, ctx) => withSecurityHeaders(await handle(request, env, { ctx }).catch((err) => {

@@ -10,7 +10,7 @@ import { RULES } from '../src/exam.js';
 import { fliskSession } from '../src/flisk-session.js';
 import { handle } from '../src/index.js';
 import { coursePage } from '../src/site.js';
-import { fit } from '../web/certificate.js';
+import { certificateName } from '../web/certificate-name.js';
 
 const ORIGIN = 'https://learn.flisk.si';
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -333,6 +333,99 @@ describe('public, private and delete, as for an exam pass', () => {
   });
 });
 
+describe('the name on the certificate', () => {
+  const save = (me, name, more = {}) => me('POST', '/api/certificate/name', { course: 'node-react', name, ...more });
+  test('names from many places pass, in one form', () => {
+    for (const name of ['Ada Example', "Conan O'Brien", 'Д’Артаньян', 'Олександра Христофоренко-Кучеренко', 'J. R. R. Tolkien', 'José María', 'Nguyễn Thị Ánh', '山田 太郎', '김민준', 'محمد علي', 'अनुष्का शर्मा', 'สมชาย ใจดี', 'Ng', 'x'.repeat(60)]) expect(certificateName(name)).toEqual({ name });
+    expect(certificateName('  Ada \u00a0  Example ')).toEqual({ name: 'Ada Example' });
+    expect(certificateName('Jose\u0301')).toEqual({ name: 'José' });
+    expect(certificateName('   ')).toEqual({ name: '' });
+    expect(certificateName(`${'e\u0301'.repeat(60)}`).name).toHaveLength(60); // counted after NFC
+  });
+  test('everything else is refused', () => {
+    for (const bad of ['A', 'x'.repeat(61), 'https://evil.example', 'Ada <b>', 'Ada 2', 'Ada\u0660', 'Ada 🎉', 'a\nb', 'a\tb', 'Ada\u0000', 'Ada\u202eelpmaxE', 'Ada\u200bB', 'Ada\u2066B', 'Ada_B', 'ada@example.com', 'Ada & Bob', '“Ada”', '...', "-'", '\u3164\u3164', 'Ada\ufe0f', '\u0301Ada',
+      `A${'\u0332'.repeat(5)}`, 'x'.repeat(5000), null, undefined, 5, {}, ['Ada']]) expect([bad, certificateName(bad).name]).toEqual([bad, undefined]);
+  });
+  test('is saved on the own certificate, is private, and an empty one brings the login back', async () => {
+    const s = site(), me = s.person('ada', 7);
+    expect((await save(me, 'Ada Example')).status).toBe(404); // nothing to write it on
+    await press(me);
+    const r = await save(me, ' Ada  Example ');
+    expect([r.status, r.body.certificate.name]).toEqual([200, 'Ada Example']);
+    expect((await mine(me)).body.certificate.name).toBe('Ada Example');
+    expect((await me('GET', '/api/exam')).body.certificates[0].name).toBe('Ada Example');
+    expect(await publicList(s)).toEqual({ badges: [] });
+    expect((await save(me, '')).body.certificate).not.toHaveProperty('name');
+  });
+  test('needs a sign-in, a request from this site, a good name and a course that exists', async () => {
+    const s = site(), me = s.person('ada', 7);
+    await press(me);
+    expect((await save(s.person(''), 'Ada')).status).toBe(401);
+    expect((await me('POST', '/api/certificate/name', { course: 'node-react', name: 'Ada' }, { origin: 'https://evil.example' })).status).toBe(403);
+    expect((await save(me, 'Ada <3')).body.error).toMatch(/Use only letters/);
+    expect((await save(me, 'Ada', { course: 'constructor' })).status).toBe(404);
+    expect((await save(s.person('bob', 8), 'Bob', { login: 'ada', id: 7 })).status).toBe(404);
+    expect((await mine(me)).body.certificate.name).toBeUndefined();
+  });
+  test('becomes public only with the certificate, and the list follows a change at once', async () => {
+    const s = site(), me = s.person('ada', 7), { certificate: c } = (await press(me)).body;
+    await save(me, 'Ada Example');
+    await me('POST', '/api/exam/publish', { started: c.started });
+    expect((await publicList(s)).certificates[0]).toMatchObject({ login: 'ada', name: 'Ada Example' });
+    await save(me, 'Ада Приклад');
+    expect((await publicList(s)).certificates[0].name).toBe('Ада Приклад');
+    await mine(s.person('ada-new', 7)); // a new GitHub name does not lose it
+    expect((await publicList(s)).certificates[0]).toMatchObject({ login: 'ada-new', name: 'Ада Приклад' });
+    await save(s.person('ada-new', 7), '');
+    expect((await publicList(s)).certificates[0]).not.toHaveProperty('name');
+    await me('POST', '/api/exam/unpublish', { started: c.started });
+    await save(me, 'Ada Example');
+    expect(await publicList(s)).toEqual({ badges: [] });
+  });
+  test('when the public list fails, the person is told, and a second save or the next visit repairs it', async () => {
+    const s = site(), me = s.person('ada', 7), { certificate: c } = (await press(me)).body, real = s.env.EXAM;
+    await me('POST', '/api/exam/publish', { started: c.started });
+    const broken = { idFromName: real.idFromName, get: (name) => ({ fetch: (url, init) => { if (name === 'public') throw new Error('down'); return real.get(name).fetch(url, init); } }) };
+    for (const repair of [() => save(me, 'Ada One'), () => mine(me)]) {
+      s.env.EXAM = broken;
+      const r = await save(me, 'Ada One');
+      expect([r.status, r.body.error]).toEqual([503, expect.stringMatching(/saved, but the public list/)]);
+      s.env.EXAM = real;
+      await repair();
+      expect((await publicList(s)).certificates[0].name).toBe('Ada One');
+      await save(me, '');
+    }
+  });
+  test('a certificate made private while the name is saved stays private', async () => {
+    const s = site(), me = s.person('ada', 7), { certificate: c } = (await press(me)).body, real = s.env.EXAM;
+    await me('POST', '/api/exam/publish', { started: c.started });
+    let once = true;
+    s.env.EXAM = { idFromName: real.idFromName, get: (name) => ({ fetch: async (url, init) => {
+      if (once && url.endsWith('/put')) { once = false; await me('POST', '/api/exam/unpublish', { started: c.started }); }
+      return real.get(name).fetch(url, init);
+    } }) };
+    await save(me, 'Ada Example');
+    expect(await publicList(s)).toEqual({ badges: [] });
+  });
+  test('can be changed a few times an hour; the same name again is not counted', async () => {
+    const s = site(), me = s.person('ada', 7);
+    await press(me);
+    for (let i = 0; i < RULES.namesPerHour; i += 1) { expect((await save(me, `Ada ${'x'.repeat(i + 1)}`)).status).toBe(200); expect((await save(me, `Ada ${'x'.repeat(i + 1)}`)).status).toBe(200); }
+    const no = await save(me, 'Ada Example');
+    expect([no.status, no.body.nextAt > 0]).toEqual([429, true]);
+    s.wait(HOUR + 1);
+    expect((await save(me, 'Ada Example')).status).toBe(200);
+  });
+  test('Delete my results removes it everywhere', async () => {
+    const s = site(), me = s.person('ada', 7), { certificate: c } = (await press(me)).body;
+    await save(me, 'Ada Example');
+    await me('POST', '/api/exam/publish', { started: c.started });
+    await me('POST', '/api/exam/delete', {});
+    for (const name of ['github:7', 'public']) expect(JSON.stringify([...s.object(name).data])).not.toContain('Ada Example');
+    expect([...s.object('github:7').data.keys()]).toEqual(['checks']);
+  });
+});
+
 describe('the pages', () => {
   const course = (id) => ({ id, track: 't', title: 'T', text: 'x', level: 'Basic', icon: 'ship', chapters: [{ title: 'C', items: [{ slug: 's', title: 'S', minutes: 5, icons: [], sources: [] }] }] });
   test('a course with a certificate has the panel at its end, and no other course has', () => {
@@ -347,16 +440,5 @@ describe('the pages', () => {
     const app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
     for (const [id, { title }] of Object.entries(CERTIFICATES)) expect(app).toContain(`'${id}': '${title}'`);
     expect(readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8')).toMatch(/binding = "SHIP"\nservice = "flisk-ship"/);
-  });
-  test('a long name gets smaller on the picture, and is cut only when the smallest size is too wide', () => {
-    const width = (t, px) => t.length * px * 0.5;
-    expect(fit(width, 'ada', 1000, 84, 34)).toEqual({ px: 84, text: 'ada' });
-    const long = fit(width, 'w'.repeat(39), 1000, 84, 34);
-    expect(long.text).toBe('w'.repeat(39));
-    expect(long.px).toBe(51);
-    const cut = fit(width, 'r'.repeat(140), 400, 24, 16);
-    expect(cut.px).toBe(16);
-    expect(cut.text).toMatch(/^r+…$/);
-    expect(width(cut.text, 16)).toBeLessThanOrEqual(400);
   });
 });

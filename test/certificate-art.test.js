@@ -1,0 +1,75 @@
+// The drawing of the certificate (ADR 22, part 7): what stands on it, that every name fits, and that a name cannot break out of the text.
+import { describe, expect, test } from 'bun:test';
+import { CERTIFICATES } from '../src/certificate-kinds.js';
+import { badge, ems, fit, post, sheet } from '../web/certificate-art.js';
+import { fontsFor, LOOK } from '../web/certificate.js';
+import { qrModules } from '../web/qr.js';
+
+const url = 'https://badges.flisk.si/learn/K7QF3M9XH2TD/';
+const facts = { login: 'ada-example', title: 'Node.js and React on Flisk', date: 'December 24, 2026', code: 'K7QF3M9XH2TD', url, qr: qrModules(url), ...LOOK['node-react'] };
+const texts = (svg) => [...svg.matchAll(/<text [^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)].map(([, size, text]) => ({ size: Number(size), text }));
+const sizeOf = (svg, text) => texts(svg).find((t) => t.text === text)?.size;
+
+describe('what stands on it', () => {
+  test('the sheet: the name, the account, the date, the code, the address, and how it was checked', () => {
+    const all = texts(sheet({ ...facts, name: 'Ada Example' })).map((t) => t.text);
+    for (const must of ['Ada Example', 'github.com/ada-example', facts.title, facts.skills, facts.date, facts.code, 'Verify: badges.flisk.si/learn/K7QF3M9XH2TD/',
+      'Checked automatically on the live app. The work was not supervised.', 'VERIFIED PROJECT']) expect(all).toContain(must);
+  });
+  test('the picture for a post has the account under every name too', () => {
+    const all = texts(post({ ...facts, name: 'Ada Example' })).map((t) => t.text);
+    for (const must of ['Ada Example', 'github.com/ada-example', facts.title, facts.date, facts.code]) expect(all).toContain(must);
+  });
+  test('without a name the GitHub login stands there', () => {
+    for (const draw of [sheet, post]) for (const name of ['', undefined]) expect(texts(draw({ ...facts, name })).map((t) => t.text)).toContain('ada-example');
+  });
+  test('every certificate that Learn gives has its words', () => {
+    for (const kind of Object.keys(CERTIFICATES)) { expect(LOOK[kind].skills).toBeString(); expect(badge(LOOK[kind].badge)).toContain(LOOK[kind].badge.ribbon); }
+  });
+  test('text is text: nothing in it becomes a tag', () => {
+    const bad = '"><script>&\'';
+    for (const svg of [sheet({ ...facts, name: bad, login: bad, title: bad }), post({ ...facts, name: bad }), badge({ lines: [bad], ribbon: bad })]) {
+      expect(svg).not.toContain('<script');
+      expect(svg).toContain('&quot;&gt;&lt;script&gt;&amp;&#39;');
+    }
+  });
+  test('the sheet, the picture and the badge can stand on one page: no id is used twice', () => {
+    const ids = [sheet(facts), post(facts), badge(facts.badge)].flatMap((svg) => [...svg.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('every name fits', () => {
+  test('a short name has the full size, and a long one gets smaller', () => {
+    expect(sizeOf(sheet({ ...facts, name: 'Ada Example' }), 'Ada Example')).toBe(168);
+    expect(sizeOf(post({ ...facts, name: 'Ada Example' }), 'Ada Example')).toBe(70);
+    const long = 'Олександра Христофоренко-Кучеренко', size = sizeOf(sheet({ ...facts, name: long }), long);
+    expect(size).toBeGreaterThan(75);
+    expect(size).toBeLessThan(168);
+  });
+  // The widest in Flisk Sans or Arial, measured in Chrome (2026-12-24) in parts of the font size.
+  test('no letter is counted smaller than it is', () => {
+    const measured = { W: 1, M: 0.92, m: 0.89, w: 0.78, i: 0.28, a: 0.56, Q: 0.78, Ж: 1.08, Щ: 1.04, Ш: 1.02, Ю: 1.01, Ы: 0.99, М: 0.92, щ: 0.9, ж: 0.84, м: 0.74, ъ: 0.73, Ø: 0.78, ơ: 0.72, Ư: 0.88, ľ: 0.42, ď: 0.72, Æ: 1, Ǆ: 1.34, Ѡ: 1.34, Ω: 0.75, 漢: 1, あ: 1.02, 한: 1, ش: 1.22, ש: 0.81, औ: 1.03, ஔ: 1.69 };
+    for (const [letter, width] of Object.entries(measured)) expect([letter, ems(letter) >= width]).toEqual([letter, true]);
+    expect(ems('한')).toBeLessThan(1.2); // one letter, not its three parts
+    expect(ems('é')).toBeLessThan(0.8);
+  });
+  test('60 of the widest letters, and a GitHub name of 39', () => {
+    for (const letter of ['W', 'Ж', '漢', 'ஔ']) {
+      const name = letter.repeat(60);
+      expect(sizeOf(sheet({ ...facts, name }), name) * ems(name)).toBeLessThanOrEqual(1690);
+      expect(sizeOf(post({ ...facts, name }), name) * ems(name)).toBeLessThanOrEqual(704);
+    }
+    const address = `github.com/${'m'.repeat(39)}`;
+    expect(sizeOf(sheet({ ...facts, login: 'm'.repeat(39) }), address) * ems(address)).toBeLessThanOrEqual(1340);
+    expect(sizeOf(post({ ...facts, login: 'm'.repeat(39) }), address) * ems(address)).toBeLessThanOrEqual(580);
+    expect(fit('ab', 1000, 40)).toBe(40);
+  });
+});
+
+test('a picture loads only the font files that its text needs', () => {
+  expect(fontsFor('Ada Example')).toEqual(['flisk-sans-latin', 'flisk-code-latin']);
+  expect(fontsFor('Олександра Приклад')).toEqual(['flisk-sans-latin', 'flisk-sans-cyrillic', 'flisk-code-latin']);
+  expect(fontsFor('Zoë Nowak-Dąbrowska')).toContain('flisk-sans-latin-ext');
+  expect(fontsFor('Nguyễn')).toContain('flisk-sans-vietnamese');
+});

@@ -53,9 +53,11 @@ At the end of the course on Node.js and React you can press **Check my app**. No
 | What | How long |
 | --- | --- |
 | If every line passes: your GitHub name, the name of your repository, the address of your app, the date, the version of the check and a certificate code | Until you delete your results |
+| The name you type for the certificate. You can leave it empty | Until you empty it, or until you delete your results |
+| The times you changed that name in the last hour, because there is a limit for each hour | Until you change it again after that hour, or until you delete your results |
 | The times you pressed Check my app in the last hour, because there is a limit for each hour | Until you check again after that hour. If you delete your results, at most 3 days |
 
-Your `LEARN_CODE` is worked out from your GitHub number each time and is not stored. It is not a password: your app shows it to everyone, and it works only for you. The picture of your certificate is drawn in your browser and is not sent to us.
+Your `LEARN_CODE` is worked out from your GitHub number each time and is not stored. It is not a password: your app shows it to everyone, and it works only for you. The certificate, its PDF and its pictures are drawn in your browser and are not sent to us. Only the name you type is, when you press Save name.
 
 **Delete my results** on the [exam page](https://learn.flisk.si/exam/foundations) deletes the certificate too.
 
@@ -63,7 +65,7 @@ Your `LEARN_CODE` is worked out from your GitHub number each time and is not sto
 
 A pass and a certificate are private. Each becomes public only when you press **Make public**, and you can press **Make private** at any time. Nothing is published for you.
 
-A public certificate shows these things, and only these: your GitHub name and number, the certificate name, the date your app was checked, the name of your repository, the address of your app, the version of the check and the certificate code. It has no end date. It says that the check was not supervised and that help from AI was allowed. Everything below is the same for a certificate.
+A public certificate shows these things, and only these: your GitHub name and number, the name you typed for it, the certificate name, the date your app was checked, the name of your repository, the address of your app, the version of the check and the certificate code. It has no end date. If you change the name while the certificate is public, the list below has the new one at once. The public page says that you wrote the name yourself. It says that the check was not supervised and that help from AI was allowed. Everything below is the same for a certificate.
 
 When a badge is public, anyone can see these things, and only these: your GitHub name and number, the badge name (Flisk Foundations), the date you passed, the date it is valid until (12 months later), the version of the questions, and the badge code. Learn lists them at `learn.flisk.si/api/badges/public.json`, and answers "is this badge still valid?" for each code at `learn.flisk.si/api/badge/<code>`. The page `badges.flisk.si/learn/<code>/` is built from that list. It never shows a score, an answer or a question. It says the exam is open book and not supervised.
 
@@ -89,7 +91,7 @@ These things leave your browser:
 - badges.flisk.si (GitHub Pages): when your badge or certificate is public, the exam page, or the course page with your certificate, asks whether its public page is live, so GitHub receives your IP address and the code.
 - flisk.sh and analytics.flisk.si: Flisk Analytics counts page views, link clicks and how far a page is scrolled. It sets no cookies; it keeps a random visit id in `sessionStorage` until you close the tab. Open any page with `#flisk-ignore` at the end of its address to stop being counted.
 
-The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. Inter and Space Grotesk, the fonts of the Flisk bar, are served from this site. No page asks Google Fonts or cdnjs for anything.
+The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. A download of a certificate picture loads it from there again. Inter and Space Grotesk, the fonts of the Flisk bar, are served from this site. No page asks Google Fonts or cdnjs for anything.
 
 ## Contact
 

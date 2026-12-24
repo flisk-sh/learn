@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const LAB = '10-local-model';
 
@@ -315,7 +316,7 @@ test('the certificate: the code for Ship, a check that says what to fix, a pass,
   await check.click();
   await expect(panel.getByRole('heading', { name: 'Your app passed every check' })).toBeVisible();
   await expect(panel.locator('[data-state="ok"]')).toHaveCount(6);
-  await expect(panel.getByRole('button', { name: 'Download the picture' })).toBeVisible();
+  await expect(panel.getByRole('img', { name: /^Certificate: dev-learner, Node\.js and React on Flisk/ })).toBeVisible();
   await expect(panel.getByText('Private. Only you can see it here.')).toBeVisible();
   await panel.getByRole('button', { name: 'Make public' }).click();
   await expect(panel.getByText('This page checks when you open it and when you make the certificate public.')).toBeVisible();
@@ -324,6 +325,110 @@ test('the certificate: the code for Ship, a check that says what to fix, a pass,
   expect(add.searchParams.get('certUrl')).toMatch(/^https:\/\/badges\.flisk\.si\/learn\/[0-9A-HJKMNP-TV-Z]{12}\/$/);
   const { certificates } = await (await page.request.get('http://localhost:8899/api/badges/public.json')).json();
   expect(certificates).toMatchObject([{ badge: 'node-react', login: 'dev-learner', repo: 'job-tracker', host: 'job-tracker-dev-learner.app.flisk.si' }]);
+});
+
+// docs/adr/0022, part 7: the name on the certificate, the print and the pictures. The files are looked at, not only the buttons.
+const pngSize = async (download) => { const b = readFileSync(await download.path()); return [b.subarray(1, 4).toString(), b.readUInt32BE(16), b.readUInt32BE(20)]; };
+test('the certificate: a name with a live preview, one printed page, and the two pictures', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'a certificate on the live site belongs to a person');
+  test.setTimeout(120_000);
+  let fonts = true;
+  await page.route('https://badges.flisk.si/**', (r) => r.fulfill(pageAnswer(404)));
+  await page.route('https://raw.githubusercontent.com/**', (r) => (fonts ? r.fulfill({ path: 'web/fonts/inter-normal-400-cyrillic.woff2', contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
+  await page.addInitScript(() => { window.print = () => { window.printed = document.title; }; });
+  await page.request.post('http://localhost:8898/api/exam/delete', { data: {}, headers: { origin: 'http://localhost:8898' } });
+  await page.goto('http://localhost:8898/courses/node-react#certificate');
+  const panel = page.locator('#certificate'), name = panel.getByLabel('Name on the certificate'), save = panel.getByRole('button', { name: 'Save name' }), sheet = panel.locator('.csheet');
+  const print = panel.getByRole('button', { name: 'Print or save as PDF' }), post = panel.getByRole('button', { name: 'Download for LinkedIn' }), badge = panel.getByRole('button', { name: 'Download the badge' });
+  await panel.getByRole('button', { name: 'Check my app' }).click();
+  await expect(sheet).toContainText('github.com/dev-learner');
+  await expect(panel.getByText('The QR code and the web address on it do not work yet.')).toBeVisible();
+  // Make public comes first, and printing is still possible.
+  expect(await panel.getByRole('button').allTextContents()).toEqual(['Save name', 'Make public', 'Print or save as PDF', 'Download for LinkedIn', 'Download the badge']);
+  await expect(print).toBeEnabled();
+
+  // The preview follows the typing. A bad name says why, and a name that is not saved cannot be printed.
+  await expect(save).toBeDisabled();
+  await name.fill('Ada 123');
+  await expect(panel.getByText('Use only letters')).toBeVisible();
+  await expect(save).toBeDisabled();
+  await name.fill('Олександра  Приклад');
+  await expect(sheet).toContainText('Олександра Приклад');
+  await expect(print).toBeDisabled();
+  await expect(panel.getByText('Save the name first.')).toBeVisible();
+  await name.press('Enter');
+  await expect(panel.getByText('Saved.', { exact: true })).toBeVisible();
+  await expect(name).toHaveValue('Олександра Приклад');
+  await expect(name).toBeFocused();
+  await expect(panel.getByText('the name on the certificate, Олександра Приклад')).toBeVisible();
+
+  // Every name stays inside its line, on the sheet and on the picture, also with the widest letters.
+  const wide = await page.evaluate(async () => {
+    const { sheet: big, post: small } = await import('/certificate-art.js'), out = [], box = document.createElement('div');
+    document.body.append(box);
+    for (const [draw, room, account] of [[big, 1690, 1340], [small, 704, 580]]) for (const letter of ['W', 'Ж', 'm', 'щ', '漢', 'ش', 'ஔ', 'é']) {
+      const login = 'm'.repeat(39), text = letter.repeat(60);
+      box.innerHTML = draw({ name: text, login, title: 'T', skills: 's', date: 'd', code: 'c', url: 'https://x', qr: [[true]], badge: { lines: ['a'], ribbon: 'b' } });
+      const width = (t) => [...box.querySelectorAll('text')].find((x) => x.textContent === t).getComputedTextLength();
+      if (width(text) > room || width(`github.com/${login}`) > account) out.push([letter, room, width(text), width(`github.com/${login}`)]);
+    }
+    box.remove();
+    return out;
+  });
+  expect(wide).toEqual([]);
+
+  // The print: one A4 page, landscape, only the sheet, and its text is text. Then the page is as before.
+  const title = await page.title();
+  await print.click();
+  await expect.poll(() => page.evaluate(() => window.printed)).toBe('Certificate - Олександра Приклад - Node.js and React on Flisk');
+  for (const options of [{ preferCSSPageSize: true, printBackground: true }, { preferCSSPageSize: true, printBackground: false }, { format: 'Letter', landscape: true }, { format: 'A4', margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } }]) {
+    const pdf = (await page.pdf(options)).toString('latin1');
+    expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+    if (options.preferCSSPageSize) expect(pdf.match(/\/MediaBox\s*\[([^\]]+)\]/)[1].trim().split(/\s+/).map((v) => Math.round(Number(v)))).toEqual([0, 0, 842, 595]);
+    expect(pdf).toMatch(/\/FontFile/);
+    expect(pdf).not.toMatch(/\/Subtype\s*\/Image/);
+  }
+  await page.emulateMedia({ media: 'print' });
+  expect(await page.evaluate(() => [...document.body.children].filter((x) => x.getClientRects().length).map((x) => x.className))).toEqual(['cprint']);
+  await page.emulateMedia({ media: 'screen' });
+  await panel.getByRole('heading', { name: /^Your certificate/ }).click();
+  await expect(page).toHaveTitle(title);
+  await expect(page.locator('.cprint')).toHaveCount(0);
+
+  // The two pictures, with the typeface and without it.
+  const files = async () => {
+    const [one] = await Promise.all([page.waitForEvent('download'), post.click()]);
+    expect(one.suggestedFilename()).toMatch(/^flisk-certificate-[0-9A-HJKMNP-TV-Z]{12}\.png$/);
+    expect(await pngSize(one)).toEqual(['PNG', 2400, 1254]);
+    const [two] = await Promise.all([page.waitForEvent('download'), badge.click()]);
+    expect(two.suggestedFilename()).toBe('flisk-badge-node-react.png');
+    expect(await pngSize(two)).toEqual(['PNG', 1320, 1320]);
+  };
+  await files();
+  await expect(panel.getByText('Saved. 1320 x 1320 pixels, with nothing behind the badge.')).toBeVisible();
+  const clear = await page.evaluate(async () => {
+    const { toPng } = await import('/certificate.js'), { badge: draw } = await import('/certificate-art.js');
+    const { blob } = await toPng(draw({ lines: ['a'], ribbon: 'b' }), 1320, 1320), c = document.createElement('canvas').getContext('2d');
+    c.drawImage(await createImageBitmap(blob), 0, 0, 300, 150);
+    return [c.getImageData(1, 1, 1, 1).data[3], c.getImageData(150, 75, 1, 1).data[3]];
+  });
+  expect(clear).toEqual([0, 255]);
+  fonts = false;
+  await page.reload();
+  await expect(sheet).toContainText('Олександра Приклад');
+  await files();
+  await expect(panel.getByText('The Flisk typeface did not load')).toBeVisible();
+
+  // Public: the list has the name, and follows a change.
+  const list = async () => (await (await page.request.get('http://localhost:8898/api/badges/public.json')).json()).certificates[0];
+  await panel.getByRole('button', { name: 'Make public' }).click();
+  await expect(panel.getByText('The QR code and the web address on it work when your page is live.')).toBeVisible();
+  expect(await list()).toMatchObject({ login: 'dev-learner', name: 'Олександра Приклад' });
+  await name.fill('Ada Example');
+  await save.click();
+  await expect(panel.getByText('Saved. Your public page shows it when it is built again')).toBeVisible();
+  expect((await list()).name).toBe('Ada Example');
+  await page.request.post('http://localhost:8898/api/exam/delete', { data: {}, headers: { origin: 'http://localhost:8898' } });
 });
 
 // docs/adr/0010: a step on your own computer is marked by the learner, kept apart from a checked step, and old progress stays valid.

@@ -1,50 +1,161 @@
-// The certificate as a picture for a LinkedIn post (docs/adr/0022), drawn in the browser and sent nowhere. web/app.js loads this file
-// only when there is a certificate to draw. The page of the same certificate on badges.flisk.si has the same look.
-export const SIZE = [1200, 627]; // LinkedIn's shape. Drawn at twice the size, so it stays sharp
-const SCALE = 2;
-const SANS = '"Flisk Sans", system-ui, sans-serif', MONO = 'ui-monospace, Menlo, Consolas, monospace';
-const INK = '#04120a', MUTE = '#46544b', GREEN = '#137a3a', RULE = '#cfcabd', PAPER = '#fffdf8';
+// The certificate in the browser (docs/adr/0022, part 7): the preview, the name on it, the print and the two pictures. Everything is drawn
+// here and sent nowhere, except the name when the person saves it. web/app.js loads this file only when there is a certificate to show.
+import { badge, post, sheet } from './certificate-art.js';
+import { certificateName } from './certificate-name.js';
+import { qrModules } from './qr.js';
 
-/** The biggest size from `size` down to `min` at which the text fits, and the text itself, cut only when even `min` is too wide. */
-export function fit(width, text, max, size, min) {
-  let px = size;
-  while (px > min && width(text, px) > max) px -= 1;
-  let shown = text;
-  while (shown.length > 1 && width(shown, px) > max) shown = `${shown.slice(0, shown.endsWith('…') ? -2 : -1)}…`;
-  return { px, text: shown };
+// What stands on each kind. The title is in src/certificate-kinds.js and web/app.js; flisk-sh/badges has the same words in src/learn.mjs.
+export const LOOK = {
+  'node-react': { skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics', badge: { lines: ['Node.js', 'and React'], ribbon: 'VERIFIED PROJECT' } },
+};
+
+// ---- fonts inside a picture. A picture made from an SVG does not see the fonts of the page, so the picture gets the files it needs as
+// data. The files and their letters are those of flisk.si/assets/fonts/flisk-sans.css, at the same commit. raw.githubusercontent.com lets
+// every site read them.
+const FONTS = 'https://raw.githubusercontent.com/flisk-sh/flisk-themes/74f6513ef3cd8a1fc40f27742d69591d3f010536/fonts/flisk-sans/';
+const FACES = [
+  ['Flisk Sans', 'flisk-sans-latin', 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F'],
+  ['Flisk Sans', 'flisk-sans-latin-ext', 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2C60-2C7F, U+A720-A7FF'],
+  ['Flisk Sans', 'flisk-sans-cyrillic', 'U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1'],
+  ['Flisk Sans', 'flisk-sans-cyrillic-ext', 'U+0460-052F, U+1C80-1C8A, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F'],
+  ['Flisk Sans', 'flisk-sans-greek', 'U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF'],
+  ['Flisk Sans', 'flisk-sans-vietnamese', 'U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9'],
+  ['JetBrains Mono', 'flisk-code-latin', 'U+0000-00FF'],
+];
+/** The names of the font files that a text needs. The code of a certificate always needs the last one. */
+export const fontsFor = (text) => FACES.filter(([, file, ranges]) => file === 'flisk-code-latin' || ranges.split(', ').some((r) => {
+  const [from, to = from] = r.slice(2).split('-').map((h) => parseInt(h, 16));
+  return [...text].some((c) => c.codePointAt(0) >= from && c.codePointAt(0) <= to);
+})).map(([, file]) => file);
+const asData = (blob) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = fail; r.readAsDataURL(blob); });
+const loaded = new Map(); // file name -> promise of its data
+const fontData = (file) => {
+  if (!loaded.has(file)) {
+    const ask = fetch(`${FONTS}${file}.woff2`, { credentials: 'omit', signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${file}: ${r.status}`)))).then((b) => asData(new Blob([b], { type: 'font/woff2' })));
+    ask.catch(() => loaded.delete(file)); // the next press asks again
+    loaded.set(file, ask);
+  }
+  return loaded.get(file);
+};
+const fontCss = async (text) => (await Promise.all(fontsFor(text).map(async (file) => {
+  const [family, , ranges] = FACES.find((f) => f[1] === file);
+  return `@font-face{font-family:'${family}';font-weight:100 900;src:url(${await fontData(file)}) format('woff2');unicode-range:${ranges}}`;
+}))).join('');
+
+/** One SVG as a PNG of `width` x `height`. `ownFont` is false when the typeface did not load, and the computer's own was used. */
+export async function toPng(svg, width, height) {
+  const css = await fontCss(svg.replace(/<[^>]*>/g, '')).catch(() => '');
+  const whole = svg.replace('<svg ', `<svg width="${width}" height="${height}" `).replace('>', `><style>${css}</style>`);
+  const src = URL.createObjectURL(new Blob([whole], { type: 'image/svg+xml' })), image = new Image(width, height), canvas = document.createElement('canvas');
+  try {
+    image.src = src; await image.decode();
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    // Safari says a picture is ready before the fonts in it are, so it is drawn twice, and the second one stays.
+    for (const wait of [0, css ? 250 : 0]) { await new Promise((done) => { setTimeout(done, wait); }); ctx.clearRect(0, 0, width, height); ctx.drawImage(image, 0, 0, width, height); }
+    const blob = await new Promise((done) => { canvas.toBlob(done, 'image/png'); });
+    if (!blob) throw new Error('no picture');
+    return { blob, ownFont: Boolean(css) };
+  } finally { URL.revokeObjectURL(src); }
+}
+const download = (blob, name) => {
+  const to = document.createElement('a'); to.href = URL.createObjectURL(blob); to.download = name; to.click();
+  setTimeout(() => URL.revokeObjectURL(to.href), 60_000);
+};
+
+// ---- print. The sheet is put into this page as its only visible part, so the fonts are there already and the text stays text. The rule
+// for the paper is there only from the button until the person touches the page again: printing the course itself is not changed. The
+// `afterprint` event is not used, because Safari on a phone sends it while the print window is still open.
+// Chrome and Firefox take the paper size from the page. Safari asks the person, and may add margins, so its sheet is a little smaller.
+export const SAFARI = /^Apple/.test(globalThis.navigator?.vendor || '');
+let undoPrint = () => {};
+export async function printSheet(svg, title) {
+  undoPrint();
+  const page = document.createElement('div'), rule = document.createElement('style'), before = document.title;
+  page.className = `cprint${SAFARI ? ' cfree' : ''}`; page.setAttribute('aria-hidden', 'true'); page.translate = false;
+  // The preview has the same drawing with the same ids. It is hidden on paper, and a hidden gradient does not paint.
+  page.innerHTML = svg.replace(/ id="/g, ' id="print-').replace(/url\(#/g, 'url(#print-');
+  rule.textContent = '@page{size:A4 landscape;margin:0}';
+  document.head.append(rule); document.body.append(page); document.documentElement.classList.add('cprinting');
+  document.title = title; // the name of the PDF
+  const events = ['pointerdown', 'keydown'];
+  undoPrint = () => {
+    page.remove(); rule.remove(); document.documentElement.classList.remove('cprinting'); document.title = before;
+    for (const e of events) removeEventListener(e, undoPrint, true);
+    undoPrint = () => {};
+  };
+  await Promise.race([document.fonts.ready, new Promise((done) => { setTimeout(done, 3000); })]);
+  for (const e of events) addEventListener(e, undoPrint, true);
+  window.print();
 }
 
-export async function drawCertificate(canvas, { login, title, repo, date, code }) {
-  const [W, H] = SIZE, ctx = canvas.getContext('2d');
-  // The page's own font. If it does not come in 4 seconds, the picture is drawn with the computer's font.
-  const late = new Promise((done) => { setTimeout(done, 4000); });
-  await Promise.race([Promise.all(['450 80px', '600 40px', '400 24px'].map((f) => document.fonts.load(`${f} "Flisk Sans"`, `${login}${title}`))).catch(() => {}), late]);
-  canvas.width = W * SCALE; canvas.height = H * SCALE;
-  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  ctx.textBaseline = 'alphabetic';
-  const font = (weight, px, family = SANS) => { ctx.font = `${weight} ${px}px ${family}`; if ('letterSpacing' in ctx) ctx.letterSpacing = px >= 36 ? `${-0.016 * px}px` : '0px'; };
-  const put = (text, x, y, { weight = 400, size = 20, min = size, max = W, color = INK, family, align = 'left' } = {}) => {
-    const f = fit((t, px) => { font(weight, px, family); return ctx.measureText(t).width; }, text, max, size, min);
-    font(weight, f.px, family); ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(f.text, x, y);
+// ---- the parts of the panel. web/app.js puts them where they belong, and tells `note` whether the public page is there.
+/**
+ * `a` is the certificate, `about` its login, title, date and address. `save(name)` answers as the server does, and `saved()` is called
+ * after it. `tools` are the small helpers of web/app.js.
+ */
+export function certificateParts(a, about, { save, saved, tools: { el, button } }) {
+  const look = LOOK[a.kind], modules = qrModules(about.url);
+  const all = (name) => ({ ...about, name, code: a.badge.code, qr: modules, ...look });
+  const preview = el('div', 'csheet'), draw = (name) => { preview.innerHTML = sheet(all(name)); };
+  preview.translate = false;
+  draw(a.name || '');
+
+  const form = el('form', 'cname'), label = el('label', '', 'Name on the certificate'), input = el('input'), go = el('button', 'sm', 'Save name'), help = el('p', 'm'), say = el('p', 'm');
+  input.id = `name-${a.started}`; input.name = 'name'; label.htmlFor = input.id; input.value = a.name || ''; input.autocomplete = 'name'; input.maxLength = 120; input.spellcheck = false;
+  help.id = `${input.id}-help`; say.id = `${input.id}-say`; input.setAttribute('aria-describedby', `${help.id} ${say.id}`);
+  help.textContent = `Type your name as on your CV. The certificate also shows github.com/${about.login}. Leave this empty to show only your GitHub name.`;
+  say.setAttribute('role', 'status');
+  form.append(label, input, go, help, say);
+
+  const files = el('div', 'cfiles'), row = el('div', 'row left'), note = el('p', 'm'), done = el('p', 'm'), buttons = [];
+  done.setAttribute('role', 'status');
+  const work = (text, act) => {
+    const b = button(text, 'sm', async () => {
+      done.textContent = 'Drawing…'; buttons.forEach((x) => { x.disabled = true; });
+      try { done.textContent = await act(); } catch { done.textContent = 'That did not work in this browser. Try again, or open this page in another browser.'; }
+      state(); if (document.activeElement === document.body) b.focus();
+    });
+    buttons.push(b); return b;
   };
+  const picture = async (svg, width, height, name, text) => { const { blob, ownFont } = await toPng(svg, width, height); download(blob, name); return `${text}${ownFont ? '' : " The Flisk typeface did not load, so the picture has your computer's own. Press the button again to retry."}`; };
+  row.append(
+    work('Print or save as PDF', async () => { await printSheet(sheet(all(a.name || '')), `Certificate - ${a.name || about.login} - ${about.title}`); return SAFARI ? 'In the print window, choose A4 and landscape. To get a file, choose Save as PDF.' : 'To get a file, choose Save as PDF in the print window. The page is A4, landscape.'; }),
+    work('Download for LinkedIn', () => picture(post(all(a.name || '')), 2400, 1254, `flisk-certificate-${a.badge.code}.png`, 'Saved. 2400 x 1254 pixels, the shape LinkedIn uses for a picture in a post.')),
+    work('Download the badge', () => picture(badge(look.badge), 1320, 1320, `flisk-badge-${a.kind}.png`, 'Saved. 1320 x 1320 pixels, with nothing behind the badge.')),
+  );
+  files.append(el('h4', '', 'Print it or share it'), note, row, done);
 
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = RULE; ctx.lineWidth = 1.5; ctx.strokeRect(24, 24, W - 48, H - 48);
-  ctx.fillStyle = GREEN; ctx.fillRect(24, 24, W - 48, 8);
-
-  ctx.save(); ctx.translate(72, 74); ctx.scale(1.25, 1.25); ctx.fillStyle = GREEN; ctx.fill(new Path2D('M11 0 0 14h7l-2 10L18 9h-8z')); ctx.restore();
-  put('Flisk Learn', 106, 98, { weight: 600, size: 26 });
-  put('Certificate', W - 72, 98, { size: 22, color: MUTE, align: 'right' });
-
-  put(login, 72, 236, { weight: 450, size: 84, min: 34, max: W - 144 });
-  put('deployed a working app: an API, a React page, a password, analytics', 72, 286, { size: 28, color: MUTE });
-  put(title, 72, 368, { weight: 600, size: 46, min: 28, max: W - 144, color: GREEN });
-
-  ctx.fillStyle = RULE; ctx.fillRect(72, 416, W - 144, 1.5);
-  for (const [label, value, x, max, family] of [['Checked on', date, 72, 270], ['Repository', `${login}/${repo}`, 370, 400], ['Certificate code', code, 810, 318, MONO]]) {
-    put(label, x, 454, { size: 18, color: MUTE });
-    put(value, x, 486, { size: 24, min: 16, max, weight: family ? 400 : 500, family });
-  }
-  put('Flisk Learn opened the live app and checked it. Not supervised.', 72, 562, { size: 19, color: MUTE });
-  put('badges.flisk.si', W - 72, 562, { weight: 500, size: 19, align: 'right' });
+  // The print and the pictures always have the saved name, so they never differ from the public page.
+  let wait;
+  const typed = () => certificateName(input.value);
+  const state = () => {
+    const { name, error } = typed(), changed = !error && name !== (a.name || '');
+    go.disabled = !changed;
+    buttons.forEach((b) => { b.disabled = changed || Boolean(error); });
+    if (changed || error) done.textContent = 'Save the name first. Then print or download.';
+    else if (done.textContent.startsWith('Save the name')) done.textContent = '';
+  };
+  input.addEventListener('input', () => {
+    const { name, error } = typed();
+    say.className = error ? 'bad' : 'm'; say.textContent = error || ''; input.toggleAttribute('aria-invalid', Boolean(error));
+    state(); clearTimeout(wait);
+    if (!error) wait = setTimeout(() => draw(name), 80);
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { name, error } = typed();
+    if (error || go.disabled) return;
+    go.disabled = true; input.readOnly = true; say.className = 'm'; say.textContent = 'Saving…';
+    const r = await save(name);
+    input.readOnly = false;
+    if (r.error) {
+      say.className = 'bad'; say.textContent = `${r.error}${r.nextAt ? ` You can change it again at ${new Date(r.nextAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}.` : ''}`;
+      go.disabled = false; return;
+    }
+    a.name = r.certificate.name || ''; input.value = a.name; clearTimeout(wait); draw(a.name);
+    say.textContent = saved(); state(); input.focus();
+  });
+  state();
+  return { preview, form, files, note: (text) => { note.textContent = text; } };
 }

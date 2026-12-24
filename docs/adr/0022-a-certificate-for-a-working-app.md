@@ -56,13 +56,38 @@ A Foundations badge ends after 12 months because the products change and knowled
 
 ### 6. What is public
 
-Nothing, until the person presses **Make public**. Then: GitHub name and number, certificate name, day of the check, repository, address of the app, version of the check and the certificate code. **Delete my results** on the exam page takes the page down first, then deletes it, as for the exam.
+Nothing, until the person presses **Make public**. Then: GitHub name and number, the name the person typed (part 7), certificate name, day of the check, repository, address of the app, version of the check and the certificate code. **Delete my results** on the exam page takes the page down first, then deletes it, as for the exam.
 
-In `/api/badges/public.json` certificates have a list of their own, `certificates`, left out when it is empty. A build of badges.flisk.si from before this change stops at a row without `validUntil`, and it reads only `badges`. So Learn and badges can be merged in any order.
+In `/api/badges/public.json` certificates have a list of their own, `certificates`, left out when it is empty. A row has `name` only when the person typed one. A build of badges.flisk.si from before this change stops at a row without `validUntil`, and it reads only `badges`. So Learn and badges can be merged in any order.
 
-### 7. The picture
+### 7. The certificate itself
 
-A person gets a picture with their name for a LinkedIn post, 2400 x 1254. The browser draws it on a canvas; it is sent nowhere and needs no package. So a person can post on the same day, while the page on badges.flisk.si takes a few hours. The suggested texts, in English and Ukrainian, are about the person's work first, name Flisk with a link, and can be changed.
+It must be good enough to print, to send and to show on LinkedIn. The first drawing was not: a white picture with a thin frame. Now there are three drawings with one look, a dark band with a gold badge beside a clear white sheet:
+
+- **The sheet**, A4 landscape: the name, the course, what was learned, the day, the code, the GitHub account, and a QR code with the address where anybody can check it.
+- **The picture** for a LinkedIn post, 2400 x 1254.
+- **The badge** alone, 1320 x 1320, with nothing behind it.
+
+**It says only what is true.** "Verified project" and "Project checked live" mean the check of part 1. The sheet says that the check was automatic and that nobody supervised the work.
+
+**One drawing for two sites.** `web/certificate-art.js` takes values and gives an SVG, without a DOM and without a package. `web/qr.js` makes the QR code; it is the part of qrcode-generator 2.0.4 (MIT) that an address needs, and `test/qr.test.js` compares the two. flisk-sh/badges has copies of both files, byte for byte, for the public page. Change them here first.
+
+**The name.** The person types it, because a CV has a name and not a GitHub login. Learn cannot check it. So the sheet and the picture always show the GitHub account too, and the public page says that the account holder wrote the name. Without a name the login stands there.
+
+- 2 to 60 characters: letters and accents of any script, spaces, and `. ' ’ -`. So there are no links, digits, emoji, control characters or characters that turn the direction of a text. The text is kept in Unicode form NFC.
+- Letters that nobody can see, and more than four accents on one letter, are refused as well. The rules are in `web/certificate-name.js`, for the page and the server.
+- `POST /api/certificate/name` saves it on the person's own certificate, at most 10 changes an hour. When the certificate is public, the public list follows at once and the page when it is built again. If the list fails, the person is told; the next save or visit repairs it.
+- Text gets smaller until it fits. The width of each letter is counted a little too large, so this also holds for 60 times the letter W, and when Flisk Sans did not load.
+
+**The files are made in the browser.** They are sent nowhere.
+
+- **Print or save as PDF** prints this page with everything hidden except the sheet: one A4 page, and its text stays text. Chrome and Firefox take the paper size from the page. Safari may not, so there the sheet is a little smaller and the panel asks the person to choose A4 and landscape.
+- **The two PNG files** are drawn from the SVG. A picture does not see the fonts of the page, so the font files that the text needs are put into it. When they do not load, the picture has the computer's own typeface and the panel says so.
+- All three have the saved name only, so a file never differs from the public page.
+
+**Before "Make public"** the QR code and the address open nothing. The panel says so above the three buttons, and Make public comes before them. Printing is still possible: a person may want the sheet only for the wall.
+
+The suggested texts for LinkedIn, in English and Ukrainian, are about the person's work first, name Flisk with a link, and can be changed.
 
 ## Considered options
 
@@ -74,6 +99,8 @@ A person gets a picture with their name for a LinkedIn post, 2400 x 1254. The br
 | Lab steps on a Fleet computer | Seen by the server | Commands, not an app; nothing to show an employer |
 | Check that an event reached Analytics | Proves the last step | Analytics Engine's free reads are limited and shared. The course shows the learner his own event |
 | A person reviews each app | Best proof | Nobody has the time |
+| A PDF made by the server | The same file for everybody | A package and a font on the server, for what each browser does already |
+| The name from the GitHub profile | Nothing to type | Often empty or a nickname, and one more request to GitHub |
 
 ## Consequences
 

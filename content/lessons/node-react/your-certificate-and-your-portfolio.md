@@ -23,7 +23,7 @@ Open [the page of this course](/courses/node-react), sign in, type the name of y
 
 If the app sleeps, the check wakes it. Try again after a few minutes. When a line is not right, it says what to change.
 
-The certificate is called **Node.js and React on Flisk**. It says what was checked, and nothing more. It is private until you make it public, on the same page. Then you can add it to your LinkedIn profile. Your app may be asleep when somebody follows the link, so say in your README that waking takes a few minutes.
+The certificate is called **Node.js and React on Flisk**. It says what was checked, and nothing more. Type your name as on your CV, and look at the preview. It is private until you make it public, on the same page. Then you can print it, save it as a PDF, and add it to your LinkedIn profile. The QR code on it opens the public page, where anybody can check it. Your app may be asleep when somebody follows the link, so say in your README that waking takes a few minutes.
 
 ## Five honest lines
 

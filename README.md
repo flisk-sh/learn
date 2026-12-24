@@ -38,6 +38,7 @@ bun test test
 | The Extended Edition | `docs/handbook/extended/` (add a source to `sources.md`) | `sh docs/handbook/extended/build.sh` |
 | The Product Guide | `docs/handbook/products/products.js`. Every product on the map needs an entry, with its source | `sh docs/handbook/products/build.sh` |
 | What "Check my app" looks at | `src/app-check.js`; which course has a certificate: `src/certificate-kinds.js`. badges.flisk.si needs a page for each kind | |
+| How a certificate looks | `web/certificate-art.js` and `web/qr.js`. Copy both to `src/` in flisk-sh/badges, unchanged. The words on each kind: `LOOK` in `web/certificate.js` | |
 | A page's layout | `src/site.js`, `web/app.css`, `web/app.js` | `bun scripts/render-next-cta.mjs` |
 
 Some content belongs to other repositories. Change it there, then bring it in:

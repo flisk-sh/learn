@@ -10,6 +10,7 @@ export const RULES = {
   waitDays: 3,
   validDays: 365,
   checksPerHour: 10, // "Check my app" (ADR 22): an app that is waking up needs a few
+  namesPerHour: 10, // changes of the name on a certificate (ADR 22)
   sendWithinHours: 24, // the page sends the answers when the time is up; this leaves room when the free requests of a day are used up
   perArea: { run: 12, agents: 10, publish: 8, change: 6, identity: 4 },
 };
@@ -72,10 +73,13 @@ export const BADGE_CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => CROCKFORD[n & 31]).join(''); // 256 is a multiple of 32: no bias
 /** What is public about a badge, and nothing else: never a score, an answer or a question id. A certificate for a project (ADR 22) has no end. */
 export const badgeRow = (id, login, a) => (a.kind
-  ? { id, login, badge: a.kind, passed: new Date(a.started).toISOString(), version: a.version, repo: a.repo, host: a.host }
+  ? { id, login, badge: a.kind, passed: new Date(a.started).toISOString(), version: a.version, repo: a.repo, host: a.host, ...(a.name && { name: a.name }) }
   : { id, login, badge: 'foundations', passed: new Date(a.started).toISOString(), validUntil: new Date(a.validUntil).toISOString(), version: a.version });
-const PUBLIC_FIELDS = ['id', 'login', 'badge', 'passed', 'validUntil', 'version', 'repo', 'host'];
+const PUBLIC_FIELDS = ['id', 'login', 'badge', 'passed', 'validUntil', 'version', 'repo', 'host', 'name'];
 const onlyPublic = (row) => Object.fromEntries(PUBLIC_FIELDS.filter((k) => row[k] !== undefined).map((k) => [k, row[k]]));
+
+// Whether the public list has the login and the name of now.
+const upToDate = (a, login) => a.badge.login === login && (a.badge.name || '') === (a.name || '');
 
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 // What the browser may see of an open exam: never `right`, and no id.
@@ -87,8 +91,8 @@ const shown = ({ started, questions }) => ({
 /**
  * One person's exams. Storage: `open` (the exam under way, with its answers), `last` (when the last one started), `seen` (ids of
  * the questions they had) and `attempts` (GitHub name, date, version, score per area). For a finished project (ADR 22): `certificates`
- * and `checks` (when the person pressed "Check my app" in the last hour). The object with the name "count" holds only two numbers:
- * exams finished and exams passed.
+ * and `checks` (when the person pressed "Check my app" in the last hour) and `names` (when they changed the name on it in the last hour).
+ * The object with the name "count" holds only two numbers: exams finished and exams passed.
  */
 export class ExamRecord {
   constructor(state, _env, now = Date.now) { this.storage = state.storage; this.now = now; }
@@ -102,6 +106,7 @@ export class ExamRecord {
     if (action === 'delete') return this.forget();
     if (action === 'check') return this.check(body);
     if (action === 'earn') return this.earn(body);
+    if (action === 'name') return this.name(body);
     if (['prepare', 'lookup', 'mark'].includes(action)) return this.badge(action, body);
     if (['put', 'remove', 'get', 'list'].includes(action)) return this.publicBadges(action, body);
     return reply(200, await this.status());
@@ -172,6 +177,19 @@ export class ExamRecord {
     return reply(200, { certificate });
   }
 
+  // The name on a certificate: checked by src/certificate.js, and empty to show the GitHub login. Saving the same name again changes
+  // nothing and is not counted, so a person can always repeat a save whose public part failed.
+  async name({ kind, name }) {
+    const certificates = (await this.storage.get('certificates')) || [], mine = certificates.find((c) => c.kind === kind);
+    if (!mine) return reply(404, { error: 'You do not have this certificate yet.' });
+    if ((mine.name || '') === name) return reply(200, { certificate: mine });
+    const names = ((await this.storage.get('names')) || []).filter((t) => t > this.now() - HOUR);
+    if (names.length >= RULES.namesPerHour) return reply(429, { nextAt: names[0] + HOUR });
+    if (name) mine.name = name; else delete mine.name;
+    await this.storage.put({ certificates, names: [...names, this.now()] });
+    return reply(200, { certificate: mine });
+  }
+
   // Everything goes, except the date of the last exam and the checks of the last hour: without them, deleting would allow a new try
   // at once. They go when their time is over.
   async forget() {
@@ -179,7 +197,7 @@ export class ExamRecord {
     const checks = (await this.storage.get('checks')) || [], checked = checks.at(-1);
     const until = Math.max((last || 0) + RULES.waitDays * DAY, (checked || 0) + HOUR);
     // By name, not deleteAll(): a write right after deleteAll() breaks the object in Cloudflare's runtime (SQLITE_IOERR).
-    await this.storage.delete(['open', 'seen', 'attempts', 'certificates']);
+    await this.storage.delete(['open', 'seen', 'attempts', 'certificates', 'names']);
     // Moved by a millisecond: they still count for the limit, and a check that is running now finds its own time gone.
     if (checks.length) await this.storage.put('checks', checks.map((t) => t - 1));
     if (until > this.now()) await this.storage.setAlarm(until);
@@ -187,9 +205,9 @@ export class ExamRecord {
     return reply(200, await this.status());
   }
 
-  // The person's side of a badge: `badge: {code, public, login}` inside a passed attempt or a certificate. A pass from before badges
-  // gets its code here.
-  async badge(action, { started, login, id, public: isPublic, ifPublic }) {
+  // The person's side of a badge: `badge: {code, public, login, name}` inside a passed attempt or a certificate; `login` and `name` are
+  // the ones on the public list. A pass from before badges gets its code here.
+  async badge(action, { started, login, name, id, public: isPublic, ifPublic }) {
     let key = 'attempts', list = (await this.storage.get(key)) || [];
     if (!list.some((x) => x.started === started)) { key = 'certificates'; list = (await this.storage.get(key)) || []; }
     const a = list.find((x) => x.started === started);
@@ -197,7 +215,7 @@ export class ExamRecord {
     if (action === 'lookup') return reply(200, { code: a.badge?.code || null, public: Boolean(a.badge?.public) });
     if (action === 'mark') {
       if (!a.badge || (ifPublic && !a.badge.public)) return reply(404, { error: 'No such badge.' });
-      a.badge = isPublic ? { code: a.badge.code, public: true, login } : { code: a.badge.code, public: false };
+      a.badge = isPublic ? { code: a.badge.code, public: true, login, ...(name && { name }) } : { code: a.badge.code, public: false };
       await this.storage.put(key, list);
       return reply(200, { code: a.badge.code, public: isPublic });
     }
@@ -207,7 +225,7 @@ export class ExamRecord {
       a.badge = { code: newCode(), public: false };
       await this.storage.put(key, list);
     }
-    return reply(200, { code: a.badge.code, row: badgeRow(id, login, a), mark: !(a.badge.public && a.badge.login === login) });
+    return reply(200, { code: a.badge.code, row: badgeRow(id, login, a), mark: !(a.badge.public && upToDate(a, login)) });
   }
 
   // The object named "public": one key `b:<code>` for each badge its owner made public.
@@ -273,13 +291,13 @@ export async function badgeStatus(env, code) {
   } catch (err) { logError('[badges] status:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
 }
 
-// The name on a public badge follows the GitHub name of the person's last visit. Only when it differs, and never in the way.
+// The public list follows the GitHub name of the person's last visit, and the name they typed for a certificate. Only when one differs.
 export async function followName(env, person, data) {
   const me = `github:${person.id}`;
-  const stale = [...(data.attempts || []), ...(data.certificates || [])].filter((a) => a.badge?.public && a.badge.login !== person.login);
+  const stale = [...(data.attempts || []), ...(data.certificates || [])].filter((a) => a.badge?.public && !upToDate(a, person.login));
   for (const a of stale) {
     ok(await call(env, 'public', 'put', { code: a.badge.code, row: badgeRow(person.id, person.login, a) }));
-    const marked = await call(env, me, 'mark', { started: a.started, public: true, login: person.login, ifPublic: true });
+    const marked = await call(env, me, 'mark', { started: a.started, public: true, login: person.login, name: a.name, ifPublic: true });
     // Made private, or deleted, while this ran: a new name must never make a badge public again.
     if (marked.status === 404) ok(await call(env, 'public', 'remove', { codes: [a.badge.code] }));
     else ok(marked);
@@ -292,7 +310,7 @@ async function publish(env, me, person, started) {
   const { code, row, mark } = prepared.data;
   ok(await call(env, 'public', 'put', { code, row }));
   if (mark) {
-    const marked = await call(env, me, 'mark', { started, public: true, login: person.login });
+    const marked = await call(env, me, 'mark', { started, public: true, login: person.login, name: row.name });
     if (marked.status === 404) { // the results were deleted while this ran: take the page down again
       ok(await call(env, 'public', 'remove', { codes: [code] }));
       return [404, marked.data];
