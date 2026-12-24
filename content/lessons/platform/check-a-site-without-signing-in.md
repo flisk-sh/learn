@@ -59,4 +59,6 @@ The platform does not run your page's JavaScript. If your analytics tag is added
 
 ## Try it
 
-Check your own site, and one of Flisk's. Read each **bad** and **unknown**. What would fix it? The next lesson shows how to keep a site as a project.
+Check the website that you built for Lena, at its pages.flisk.si address. Read each **bad**, and choose one to improve first. This is what a developer does for a client. An **unknown** means that the check got no answer, so try it again later.
+
+Is your website not online yet? Publish it first with [Choose where to ship](/courses/platform/choose-and-ship). On Day 5 you learn how to keep a site as a project.
