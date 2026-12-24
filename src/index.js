@@ -8,6 +8,7 @@ import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { nameCookie } from './name-cookie.js';
 import { withSecurityHeaders } from './security-headers.js';
+import { failed, traced } from './trace.js';
 
 export { ExamRecord } from './exam.js';
 
@@ -215,9 +216,13 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
   return json(404, { error: 'not found' });
 }
 
+// The paths a problem is reported under in full. Any other is cut to its first part.
+const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/auth/login', '/auth/logout'];
 export default {
-  fetch: async (request, env) => withSecurityHeaders(await handle(request, env).catch((err) => {
+  // A lab command may run for 60 seconds, so only a longer answer is slow.
+  fetch: traced(async (request, env) => withSecurityHeaders(await handle(request, env).catch((err) => {
     console.error('[learn]', err);
+    failed(request, err);
     return json(500, { error: 'Something broke on our side.' });
-  })),
+  })), { routes: ROUTES, slowMs: 65_000 }),
 };
