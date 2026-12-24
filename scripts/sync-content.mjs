@@ -40,7 +40,13 @@ const wanted = (f) => {
   return f.endsWith('.md') && (rel.length === 1 ? !SKIP_TOP.test(rel[0]) : KEEP_DIRS.includes(rel[0]));
 };
 const anchor = (h) => h.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
-const plain = (md) => md.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+// A heading may close with #s. Cut with a loop: a pattern for this backtracks.
+const untrail = (s) => {
+  let end = s.trimEnd().length;
+  while (end > 1 && s[end - 1] === '#') end -= 1;
+  return s.slice(0, end).trimEnd();
+};
+const plain = (md) => md.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^<>]+>/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^[\]]+)\]\([^)[]*\)/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
 const MAX = 1400;
 const sections = [];
 for (const file of files(flisk, 'docs').filter(wanted)) {
@@ -53,10 +59,10 @@ for (const file of files(flisk, 'docs').filter(wanted)) {
   };
   for (const line of lines) {
     if (/^(```|~~~)/.test(line)) fence = !fence;
-    const m = !fence && /^(#{1,3})\s+(.+?)\s*#*$/.exec(line);
+    const m = !fence && /^(#{1,3})\s+(\S.*)/.exec(line);
     if (!m) { buf.push(line); continue; }
     flush();
-    const text = m[2].replace(/[`*_]/g, '');
+    const text = untrail(m[2]).replace(/[`*_]/g, '');
     if (m[1] === '#' && !title) { title = text; heading = ''; } else heading = text;
   }
   flush();

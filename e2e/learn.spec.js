@@ -293,3 +293,12 @@ test('the header fits a phone', async ({ page }) => {
   expect(box.height).toBeLessThanOrEqual(130);
   for (const name of ['Courses', 'Labs', 'Exam', 'Books', 'Ask']) await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })).toBeVisible();
 });
+
+test('the exam keeps only a number from the server as its start time in this browser', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
+  const open = { started: '123', endsAt: Date.now() + 3_600_000, sendBy: Date.now() + 7_200_000, questions: [{ domain: 'run', q: 'Made-up question', answers: 1, options: ['one', 'two'] }] };
+  await page.route('**/api/exam', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open }) }));
+  await page.goto('http://localhost:8897/exam/foundations');
+  await expect(page.getByText('Question 1 of 1')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:exam')).started)).toBe(123);
+});
