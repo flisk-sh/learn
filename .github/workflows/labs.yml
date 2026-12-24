@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "41 4 3 * *"
   workflow_dispatch:
+    inputs:
+      labs:
+        description: "Lab ids to run, such as 76-salon-launch (empty: all). Labs that they continue run too."
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -45,8 +50,9 @@ jobs:
       - name: Choose the labs that changed, or all of them
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+          ASKED: ${{ inputs.labs }}
         run: |
-          ids=
+          ids=$(echo "$ASKED" | tr -cd 'a-z0-9 -')
           if [ -n "$BASE" ] && git diff --quiet "$BASE...HEAD" -- scripts/test-labs.mjs .github/workflows/labs.yml; then
             ids=$(git diff --name-only "$BASE...HEAD" -- content/labs solutions | sed -E 's#^(content/labs|solutions)/([^/]+).*#\2#; s#\.yaml$##' | sort -u)
           fi
@@ -76,4 +82,6 @@ jobs:
       - name: Test them
         env:
           SHOW: 1
+          # The monthly run, and one started by hand on main: a product that failed becomes a row in Flisk Traces (docs/adr/0018).
+          REPORT_FAILURES: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'yes' || 'no' }}
         run: bun scripts/test-labs.mjs $IDS

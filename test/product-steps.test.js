@@ -47,6 +47,7 @@ describe('the buttons', () => {
     expect(failed.body).toEqual({ ok: true, kept: true });
     expect(failed.rows).toEqual([{ route: '/labs/76-salon-launch', kind: 'unexpected', why: 'Grow: step customers failed, a learner says' }]);
     expect((await post('/api/report', { ...at, answer: 'could-not-try' })).rows[0].why).toBe('Grow: step customers could not be tried');
+    expect((await post('/api/report', { ...at, answer: 'run' })).rows[0].why).toBe('Grow: step customers failed in the monthly run');
   });
   test('refuse another answer, an unknown step, a step with no product and another site', async () => {
     for (const bad of [{ ...at, answer: 'hello' }, { ...at, answer: 'constructor' }, { ...at, step: 'nope', answer: 'failed' }, { lab: '72-salon-build', step: 'page', answer: 'failed' }, {}]) {

@@ -1,6 +1,6 @@
 # 0019. "Try it safely": practice is started on Platform, and Learn's own start has no trigger yet
 
-Status: Accepted (2026-12-24) for the button and the client. Open for the trigger. Learn's part of [flisk-sh/connectors ADR 0151](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0151-one-project-a-practice-account-and-switching.md), lane B4.
+Status: Accepted (2026-12-24). Learn's part of [flisk-sh/connectors ADR 0151](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0151-one-project-a-practice-account-and-switching.md), lane B4.
 
 ## In short
 
@@ -14,9 +14,13 @@ Status: Accepted (2026-12-24) for the button and the client. Open for the trigge
 3. **No Learn state.** Whether a learner is practising is Platform's. Learn does not store it, so there is nothing to delete here.
 4. **Learn's own start** signs `practice_start` as `learn` with the login `flisk-learn` and no GitHub id, then acts with practice tokens (connectors ADR 0129) for `project_list`, `project_add` and `practice_end`. Without a key, or without a cache to count the day, it starts nothing.
 
-## Not decided: who may trigger Learn's own start
+## Decided: the monthly run is GitHub's, and it needs no practice session
 
-ADR 0151 says Learn "is a caller" and does not say what makes it call. **Recommended:** a Workers cron trigger (`scheduled()`), the monthly run of the course. Cloudflare starts it, so no visitor can reach it and there is no new sign-in. Anything on demand (a person, or another program, pressing "run the course now") needs a reviewed caller list and its own ADR in flisk-sh/connectors first, as for every service-to-service sign-in. Until the owner decides, nothing triggers it.
+The owner said yes to a monthly run of the course on 2026-12-24. This page had recommended a Workers cron trigger. That is not possible: the Cloudflare free plan allows 5 for the account, and all 5 are used.
+
+GitHub already runs the commands of every lab once a month ([0006](0006-every-lab-has-a-tested-solution.md)). It now also reports a product that failed to Flisk Traces. Those steps need no account, so they need no practice session and no key.
+
+So nothing calls Learn's own start yet. It would be for a step that a program does inside Platform. A GitHub job that asks for it must prove who it is, and that needs its own ADR in flisk-sh/connectors first.
 
 ## Consequences
 

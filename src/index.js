@@ -74,7 +74,8 @@ async function ask(request, env, { fetchImpl, cache }) {
 const stepRow = (lab, step, what) => ({ route: `/labs/${lab.id}`, kind: 'unexpected', why: `${step.product}: step ${step.id} ${what}` });
 
 // "It did not work" and "Skip this step" (docs/adr/0018). No sign-in, because most products are tried without one.
-const REPORTS = { failed: 'failed, a learner says', 'could-not-try': 'could not be tried' };
+// "run" is the monthly run of all labs (scripts/test-labs.mjs), which goes in by the same door: it needs no right that a visitor has not.
+const REPORTS = { failed: 'failed, a learner says', 'could-not-try': 'could not be tried', run: 'failed in the monthly run' };
 const REPORTS_PER_VISITOR = 60, REPORTS_PER_DAY = 1000;
 async function report(request, env, { cache, ctx }) {
   const body = await readJson(request);
