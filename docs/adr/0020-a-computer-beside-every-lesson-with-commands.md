@@ -21,6 +21,7 @@ A lab has the learner's Fleet computer on the right: a terminal and an editor. A
 5. **Run is for commands that work as they are.** One with a key, an id or a path to fill in has only Copy.
 6. **A first command is quick.** In a lesson, `uv` and `flisk` are installed only when the command names them.
 7. **On a phone the computer is above the text**, for labs and lessons.
+8. **The computer looks like one terminal window** (added 2026-12-24, after the owner found the first design odd). The prompt is inside the output and shows the folder, which is what a lesson about `cd` needs. Files open as tabs in the same place, and text that is not saved stays there. Help is under "About this computer".
 
 Fleet does not change. The computer is still the learner's own, from the provider they connected, and signing in is still needed to open one. Reading needs neither.
 

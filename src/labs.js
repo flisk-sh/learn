@@ -28,11 +28,14 @@ export const inLabDir = (lab, command) => `${SETUP}; mkdir -p ${labDir(lab)} && 
 // names is installed first (the program flisk, not an address such as build.flisk.si): somebody's first `pwd` must not wait for an install. See docs/adr/0020.
 export const courseId = (id) => (typeof id === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(id) ? id : null);
 const TOOLS = { uv: 'curl -LsSf https://astral.sh/uv/install.sh | sh', flisk: 'npm install -g @flisk-sh/flisk' };
+const AT = '::learn-folder:';
 export const lessonFolder = (course) => `cat "$HOME/.learn-${course}" 2>/dev/null || echo "$HOME/lessons/${course}"`;
 export const inLessonDir = (course, command) => {
   const install = Object.entries(TOOLS).filter(([name]) => new RegExp(String.raw`(?<![\w.@/-])${name}(?![\w.-])`).test(command)).map(([name, get]) => `{ command -v ${name} || ${get}; } >/dev/null 2>&1; `).join('');
-  return `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global; ${install}mkdir -p "$HOME/lessons/${course}"; cd "$(${lessonFolder(course)})" 2>/dev/null || cd "$HOME/lessons/${course}"; trap 'pwd > "$HOME/.learn-${course}"' EXIT\n${command}\n`;
+  return `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global; ${install}mkdir -p "$HOME/lessons/${course}"; cd "$(${lessonFolder(course)})" 2>/dev/null || cd "$HOME/lessons/${course}"; trap 'pwd > "$HOME/.learn-${course}"; printf "\\n${AT}%s" "$(pwd | sed "s|^$HOME|~|")"' EXIT\n${command}\n`;
 };
+// The last line that such a command prints is the folder it ended in, for the prompt. It is taken off the output here.
+export const endedIn = (stdout) => { const text = String(stdout || ''), cut = text.lastIndexOf(`\n${AT}`); return cut < 0 ? { stdout: text } : { stdout: text.slice(0, cut), folder: text.slice(cut + 1 + AT.length).split('\n')[0].slice(0, 200) }; };
 // A file a learner may open or save: a plain relative path inside the lab's folder. Dot files (.env, .dockerignore) are fine.
 export const safeFile = (path) => (/^[A-Za-z0-9_.][A-Za-z0-9_./-]{0,120}$/.test(String(path)) && !String(path).split('/').some((p) => p === '..' || p === '.' || p === '') ? String(path) : null);
 // The folder of an open lesson file, as the server gave it to the page: a whole path, on the learner's own computer.

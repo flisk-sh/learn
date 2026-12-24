@@ -101,8 +101,18 @@ void (async () => {
     const course = page.dataset.lesson, at = course ? { course } : { lab: page.dataset.lab }, LAB = course ? `course:${course}` : page.dataset.lab, what = course ? 'lesson' : 'lab';
     const panel = $('[data-computer]'), term = $('[data-term]', panel), editor = $('[data-editor]', panel);
     const say = (text, bad) => { const p = $('[data-say]', panel); p.textContent = text; p.dataset.bad = bad ? '1' : ''; };
-    const print = (text) => { term.textContent += text; term.scrollTop = term.scrollHeight; };
-    let computer = store.get('learn:computer', null), file = null, folder;
+    const screen = $('[data-screen]', panel), text = $('textarea', editor), tabTerm = $('[data-tab-term]', panel), tabFile = $('[data-tab-file]', panel), where = $('[data-folder]', panel), start = where.textContent;
+    const print = (line, cls) => { term.append(el('span', cls || '', line)); screen.scrollTop = screen.scrollHeight; };
+    let computer = store.get('learn:computer', null), file = null, folder, loaded = '';
+    // The terminal and the editor share one place. Text that is not saved stays in the editor while the terminal shows.
+    const show = (edit) => {
+      editor.hidden = !edit; screen.hidden = edit; tabTerm.setAttribute('aria-pressed', String(!edit));
+      let named = false;
+      for (const b of $$('.tabs [data-file]', panel)) { const mine = b.dataset.file === file; named ||= mine; b.setAttribute('aria-pressed', String(edit && mine)); }
+      tabFile.hidden = !file || named; tabFile.textContent = file || ''; tabFile.setAttribute('aria-pressed', String(edit));
+    };
+    const unsaved = () => file && text.value !== loaded;
+    const mayLeave = () => !unsaved() || confirm(`${file} is not saved. Leave it?`);
     // What the learner saves in the editor also stays in this browser, because a computer stops after an hour and a project takes days.
     // Never a .env file: it holds keys.
     const kept = () => store.get('learn:files', {});
@@ -145,11 +155,13 @@ void (async () => {
     const state = (s) => {
       panel.dataset.state = s; $('[data-state-text]', panel).textContent = s;
       $('[data-shell]', panel).hidden = $('[data-stop]', panel).hidden = s !== 'running';
-      const open = $('[data-open]', panel); open.hidden = s === 'running' || !who; open.disabled = s === 'starting';
-      $('.row [data-signin]', panel).hidden = Boolean(who);
+      $('[data-hello]', panel).hidden = s === 'running'; $('[data-connect]', panel).hidden = true;
+      const open = $('[data-open]', panel); open.hidden = s === 'running' || !who; open.disabled = s === 'starting'; open.textContent = s === 'starting' ? 'Starting…' : 'Open a computer';
+      $('[data-signin]', panel).hidden = Boolean(who);
     };
     state(computer && who ? 'running' : 'off');
-    if (computer && who) say('This is your computer from earlier. If it has stopped since, your next command will say so.');
+    // On a computer from earlier, a lesson's folder is known only after the first command: cd may have moved it.
+    if (computer && who && course) where.textContent = '';
     if (!who) say(`Sign in to open a computer for this ${what}. You can also run the commands on your own.`);
     // A session that ended, or a computer that is gone, is said once and the panel goes back to its start.
     const lost = (r) => {
@@ -158,18 +170,19 @@ void (async () => {
         // The name in the header comes from a cookie of its own, which can outlive the session. Without this the page says both.
         document.cookie = 'learn_name=; Path=/; Secure; SameSite=Lax; Max-Age=0';
         const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.replaceChildren(a);
-        state('off'); $('.row [data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
+        state('off'); $('[data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
       return false;
     };
     const open = async () => {
-      if (!who) { say(`Sign in to open a computer for this ${what}.`, true); $('.row [data-signin]', panel).focus(); return null; }
+      if (!who) { say(`Sign in to open a computer for this ${what}.`, true); $('[data-signin]', panel).focus(); return null; }
       if (computer) return computer;
-      state('starting'); say('Starting your computer…');
+      state('starting'); say('');
       const r = await post('/api/computer', at);
-      if (r.needProvider) { state('off'); $('[data-connect]', panel).hidden = false; $('[data-open]', panel).hidden = true; say(''); return null; }
+      if (r.needProvider) { state('off'); $('[data-hello]', panel).hidden = true; $('[data-connect]', panel).hidden = false; $('[data-connect]', panel).key.focus({ preventScroll: true }); return null; }
       if (r.error) { state('off'); if (!lost(r)) say(r.error, true); return null; }
       computer = r.id; folder = undefined; store.set('learn:computer', computer);
-      state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It stops by itself, usually after an hour. Files that you save in the editor stay in this browser and come back on the next computer.`);
+      state('running'); say(''); show(false); where.textContent = start;
+      $('[data-state-text]', panel).textContent = `running${r.provider ? ` on ${r.provider}` : ''}`;
       await putBack();
       return computer;
     };
@@ -179,21 +192,37 @@ void (async () => {
       const f = e.currentTarget, r = await post('/api/connect', { provider: f.provider.value, key: f.key.value });
       f.key.value = '';
       if (r.error) { if (!lost(r)) say(r.error, true); return; }
-      f.hidden = true; await open();
+      await open();
     });
+    $('[data-connect]', panel).provider.addEventListener('change', (e) => { const o = e.target.selectedOptions[0], a = $('[data-get-key]', panel); a.href = o.dataset.url; a.textContent = `Get a key from ${o.text.split(' · ')[0]}`; });
     $('[data-stop]', panel).addEventListener('click', async () => {
       const r = await post('/api/stop', { computer });
       if (r.error) { if (!lost(r)) say(r.error, true); return; }
       computer = null; store.set('learn:computer', null); state('off'); say('Computer stopped. Your passed steps are kept.');
     });
-    const field = $('[data-line]', panel).command;
+    const field = $('[data-line]', panel).command, past = [];
+    let seen = 0;
+    // Up and Down bring back earlier commands, as in any terminal.
+    field.addEventListener('keydown', (e) => {
+      const to = seen + (e.key === 'ArrowUp' ? -1 : 1);
+      if (!['ArrowUp', 'ArrowDown'].includes(e.key) || to < 0 || to > past.length) return;
+      e.preventDefault(); seen = to; field.value = past[to] || '';
+    });
+    // A click on the empty part of the screen goes to the prompt. A selection is left alone.
+    screen.addEventListener('click', () => { if (!String(getSelection())) field.focus({ preventScroll: true }); });
+    tabTerm.addEventListener('click', () => { show(false); field.focus({ preventScroll: true }); });
+    tabFile.addEventListener('click', () => { show(true); text.focus({ preventScroll: true }); });
+    text.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); $('[data-save]', editor).click(); } });
+    text.addEventListener('input', () => { $('[data-editor-name]', editor).textContent = unsaved() ? `${file} (not saved)` : file; });
     const run = async (command) => {
       if (!command || !computer) return;
       if (field.disabled) { say('The command before this one is still running. Wait for it, then press Run again.', true); return; }
-      field.disabled = true; print(`$ ${command}\n`);
+      show(false); field.disabled = true; panel.dataset.busy = '1'; past.push(command); seen = past.length;
+      print(where.textContent, 'at'); print(` $ ${command}\n`, 'cmd');
       const r = await post('/api/run', { computer, ...at, command });
-      print(r.error ? `${r.error}\n` : `${r.output ? `${r.output}\n` : ''}${r.exitCode ? `(exit ${r.exitCode})\n` : ''}`);
-      field.disabled = false; if (!lost(r)) field.focus({ preventScroll: true });
+      if (r.error) print(`${r.error}\n`, 'bad');
+      else { if (r.output) print(`${r.output}\n`); if (r.exitCode) print(`(exit ${r.exitCode})\n`, 'bad'); if (r.folder) where.textContent = r.folder; }
+      field.disabled = false; panel.dataset.busy = ''; say(''); if (!lost(r)) field.focus({ preventScroll: true });
     };
     $('[data-line]', panel).addEventListener('submit', async (e) => { e.preventDefault(); const command = field.value.trim(); if (field.disabled) return; field.value = ''; await run(command); });
     // A command in a lesson has a Run button next to Copy.
@@ -234,17 +263,21 @@ void (async () => {
         // A step can name a folder ("interviews/"): the learner names the file in it, new or already there.
         const named = fileBtn.dataset.file, name = named.endsWith('/') ? (prompt(`Name of the file in ${named}`, 'one.md') || '').trim() : '';
         if (named.endsWith('/') && !name) return;
-        const path = named + name, r = await post('/api/file', { computer, ...at, path });
+        const path = named + name;
+        if (path === file && unsaved()) { show(true); text.focus({ preventScroll: true }); return; }
+        if (!mayLeave()) return;
+        const r = await post('/api/file', { computer, ...at, path });
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
-        file = path; folder = r.folder;
+        file = path; folder = r.folder; say('');
         $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
-        $('textarea', editor).value = r.content || (r.fresh ? fileBtn.dataset.template || '' : ''); editor.hidden = false; $('textarea', editor).focus();
+        text.value = r.content || (r.fresh ? fileBtn.dataset.template || '' : ''); loaded = text.value; show(true);
+        text.focus({ preventScroll: true }); panel.scrollIntoView({ block: 'nearest' });
       }
-      if (e.target.closest('[data-close]')) editor.hidden = true;
+      if (e.target.closest('[data-close]') && mayLeave()) { file = null; show(false); }
       if (e.target.closest('[data-save]') && file) {
-        const r = await post('/api/file', { computer, ...at, path: file, folder, content: $('textarea', editor).value });
+        const content = text.value, r = await post('/api/file', { computer, ...at, path: file, folder, content });
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
-        $('[data-editor-name]', editor).textContent = `${file} (saved)`; print(`saved ${file}\n`); keep(file, $('textarea', editor).value);
+        loaded = content; $('[data-editor-name]', editor).textContent = `${file} (${unsaved() ? 'not saved' : 'saved'})`; print(`saved ${file}\n`, 'at'); keep(file, content);
       }
       if (check) {
         const li = check.closest('[data-step]'), out = $('[data-out]', li), verdict = $('[data-verdict]', li);
