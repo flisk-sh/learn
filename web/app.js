@@ -100,6 +100,26 @@ void (async () => {
     const say = (text, bad) => { const p = $('[data-say]', panel); p.textContent = text; p.dataset.bad = bad ? '1' : ''; };
     const print = (text) => { term.textContent += text; term.scrollTop = term.scrollHeight; };
     let computer = store.get('learn:computer', null), file = null;
+    // What the learner saves in the editor also stays in this browser, because a computer stops after an hour and a project takes days.
+    // Never a .env file: it holds keys.
+    const kept = () => store.get('learn:files', {});
+    const keep = (path, content) => {
+      if (/(^|\/)\.env[^/]*$/.test(path) || content.length > 100_000) return;
+      const all = kept(); all[LAB] = { ...all[LAB], [path]: content }; store.set('learn:files', all);
+    };
+    // On a new computer: the files of the labs that this one continues go into the folder of the lab before, and all of them here.
+    const putBack = async () => {
+      const all = kept(), before = (panel.closest('[data-lab]').dataset.history || '').split(' ').filter(Boolean);
+      const earlier = Object.assign({}, ...before.map((id) => all[id] || {})), here = { ...earlier, ...all[LAB] };
+      const jobs = [...(before.length ? Object.entries(earlier).map(([p, c]) => [before.at(-1), p, c]) : []), ...Object.entries(here).map(([p, c]) => [LAB, p, c])];
+      if (!jobs.length) return;
+      say('Putting your files back…');
+      for (const [lab, path, content] of jobs) {
+        const r = await post('/api/file', { computer, lab, path, content });
+        if (r.error) { if (!lost(r)) say(`${path} could not be put back: ${r.error}`, true); return; }
+      }
+      say(`Your ${Object.keys(here).length} saved file${Object.keys(here).length === 1 ? ' is' : 's are'} back on the new computer.`);
+    };
     const passed = () => {
       const mine = done()[LAB] || [], own = selfDone()[LAB] || [];
       for (const li of $$('[data-step]')) {
@@ -130,8 +150,12 @@ void (async () => {
     if (!who) say('Sign in to open a computer for this lab. You can also run the commands on your own.');
     // A session that ended, or a computer that is gone, is said once and the panel goes back to its start.
     const lost = (r) => {
-      if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('That computer has stopped, and its files went with it. Open a new one; your passed steps are kept.', true); return true; }
-      if (r.signIn) { state('off'); $('.row [data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
+      if (r.gone) { computer = null; store.set('learn:computer', null); state('off'); say('That computer has stopped. Open a new one: your passed steps are kept, and the files that you saved in the editor come back.', true); return true; }
+      if (r.signIn) {
+        // The name in the header comes from a cookie of its own, which can outlive the session. Without this the page says both.
+        document.cookie = 'learn_name=; Path=/; Secure; SameSite=Lax; Max-Age=0';
+        const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.replaceChildren(a);
+        state('off'); $('.row [data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
       return false;
     };
     const open = async () => {
@@ -142,7 +166,8 @@ void (async () => {
       if (r.needProvider) { state('off'); $('[data-connect]', panel).hidden = false; $('[data-open]', panel).hidden = true; say(''); return null; }
       if (r.error) { state('off'); if (!lost(r)) say(r.error, true); return null; }
       computer = r.id; store.set('learn:computer', computer);
-      state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It stops by itself, usually after an hour, and its files go with it.`);
+      state('running'); say(`Running${r.provider ? ` on ${r.provider}` : ''}. It stops by itself, usually after an hour. Files that you save in the editor stay in this browser and come back on the next computer.`);
+      await putBack();
       return computer;
     };
     $('[data-open]', panel).addEventListener('click', open);
@@ -203,7 +228,7 @@ void (async () => {
       if (e.target.closest('[data-save]') && file) {
         const r = await post('/api/file', { computer, lab: LAB, path: file, content: $('textarea', editor).value });
         if (r.error) { if (!lost(r)) say(r.error, true); return; }
-        $('[data-editor-name]', editor).textContent = `${file} (saved)`; print(`saved ${file}\n`);
+        $('[data-editor-name]', editor).textContent = `${file} (saved)`; print(`saved ${file}\n`); keep(file, $('textarea', editor).value);
       }
       if (check) {
         const li = check.closest('[data-step]'), out = $('[data-out]', li), verdict = $('[data-verdict]', li);

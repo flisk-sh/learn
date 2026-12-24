@@ -140,7 +140,7 @@ export const labPage = (course, item) => {
   const everyStepOwn = lab.steps.every(isSelfStep);
   return layout({
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
-    body: `<div class="lab" data-lab="${esc(lab.id)}">
+    body: `<div class="lab" data-lab="${esc(lab.id)}"${lab.history?.length ? ` data-history="${esc(lab.history.join(' '))}"` : ''}>
 <div class="do"><p class="m"><a href="/courses/${course.id}">${esc(course.title)}</a> · Lab · ${esc(level(lab.level))} · ${lab.minutes} min</p><h1 style="font-size:clamp(30px,4vw,40px)">${esc(lab.title)}</h1><p>${esc(lab.goal)}</p>
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
 ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}

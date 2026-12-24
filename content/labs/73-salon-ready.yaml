@@ -20,13 +20,13 @@ steps:
     explain: "The first time it will probably miss a description. Add it, save, and check again."
     cmd: "node --check tool.mjs || exit 3; test -s index.html || exit 3; node tool.mjs pages.flisk.si check_page '{\"content\":\"@index.html\"}' > page.json || exit 1; grep -oE '\"(what|fix)\":\"([^\"\\\\]|\\\\.)*\"' page.json; grep -q '\"worth_fixing\":\\[\\]' page.json && echo Nothing left to repair || exit 3"
     expect: "Nothing left to repair"
-    files: []
+    files: ["index.html"]
   - id: share
     task: "Make the link look good in a chat"
-    explain: "The three lines are in the lesson. Until you have a photo online, any picture address will do."
+    explain: "The lines are in the lesson. Until you have a photo online, any picture address will do."
     cmd: "for p in title description image; do grep -q \"og:$p\" index.html || { echo \"og:$p is missing\"; exit 3; }; done; echo The link has a title, a sentence and a picture"
     expect: "The link has a title, a sentence and a picture"
-    files: []
+    files: ["index.html"]
   - id: photo
     task: "Make a photo of a salon small enough for a website"
     product: "Studio"

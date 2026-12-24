@@ -18,6 +18,19 @@ const sh = async (cwd, command, env = {}) => {
   return { ok: (await run.exited) === 0, output: `${out}${err}` };
 };
 
+// A step that uses a live Flisk product can meet a bad minute there. It is tried again; when the product still says that it is down or
+// busy, a pull request gets a warning, because its change is not the reason. The monthly run still fails. Any other failure, such as a
+// wrong command or an answer that changed, always fails.
+const DOWN = /returned error: (?:429|5\d\d)\b|curl: \((?:28|52|56)\)|TimeoutError|fetch failed/;
+export const isDown = (step, output) => Boolean(step.product) && DOWN.test(output);
+const WAIT_MS = 20_000;
+const down = [];
+async function runStep(dir, step) {
+  let run = await sh(dir, step.cmd);
+  for (let again = 0; again < 2 && !run.ok && isDown(step, run.output); again++) { await Bun.sleep(WAIT_MS); run = await sh(dir, step.cmd); }
+  return run;
+}
+
 const readLab = (id) => Bun.YAML.parse(readFileSync(at(`content/labs/${id}.yaml`), 'utf8'));
 // A lab in which the learner writes no file needs no solution: its commands are the whole lab.
 const all = readdirSync(at('content/labs')).map((f) => f.replace(/\.yaml$/, '')).filter((id) => existsSync(at(`solutions/${id}`)) || readLab(id).steps.every((s) => !s.files?.length));
@@ -43,11 +56,16 @@ async function testLab(id) {
     if (step.check === 'hand') { console.log(`- ${id} ${step.id}: checked by hand`); continue; }
     const hook = async (when) => { const file = join(hooks, `${when}-${step.id}.sh`); return existsSync(file) ? await sh(dir, `. '${file}'`, { OUTPUT: output }) : { ok: true, output: '' }; };
     const before = await hook('before');
-    const run = await sh(dir, step.cmd);
+    const run = await runStep(dir, step);
     writeFileSync(output, run.output);
     const after = await hook('after');
     const missing = (step.files || []).filter((file) => !existsSync(join(dir, file)));
     const ok = before.ok && run.ok && after.ok && !missing.length;
+    if (!ok && isDown(step, run.output) && process.env.GITHUB_EVENT_NAME === 'pull_request') {
+      down.push(`${id} ${step.id}`);
+      console.log(`::warning::${step.product} did not answer, so ${id} ${step.id} was not checked`);
+      continue;
+    }
     console.log(`${ok ? '✓' : '✗'} ${id} ${step.id}`);
     if (ok && !process.env.SHOW) continue;
     console.log(`  $ ${step.cmd}\n${before.output}${run.output}${after.output}${missing.length ? `missing files: ${missing.join(', ')}\n` : ''}`.slice(-2500));
@@ -73,6 +91,9 @@ const start = (id) => {
   if (!started.has(id)) started.set(id, (all.includes(id) ? Promise.all(earlier(id).map(start)) : Promise.resolve()).then(() => inTurn(() => testLab(id))));
   return started.get(id);
 };
-(process.argv.length > 2 ? process.argv.slice(2) : all).forEach(start);
-const failures = (await Promise.all(started.values())).flat();
-if (failures.length) { console.log(`\nFailed: ${failures.join(', ')}`); process.exit(1); }
+if (import.meta.main) {
+  (process.argv.length > 2 ? process.argv.slice(2) : all).forEach(start);
+  const failures = (await Promise.all(started.values())).flat();
+  if (down.length) console.log(`\nNot checked, because a product did not answer: ${down.join(', ')}`);
+  if (failures.length) { console.log(`\nFailed: ${failures.join(', ')}`); process.exit(1); }
+}

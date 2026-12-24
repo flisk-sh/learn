@@ -24,7 +24,8 @@ So 25 labs have never been checked, and we should expect more of them to be brok
 4. **No keys.** Labs that call a model use a small local one in the test. The test proves that the commands work, not that the model answers well.
 5. **What a runner cannot do is checked by hand,** and the lab's file says when: lab 24 (needs a Mac or a GPU), lab 31 (needs your own coding agent) and the inspector steps of lab 32.
 6. **A lab that continues another says so,** with the command that copies the earlier files.
-7. **Learners can see the solution,** as a link at the end of the lab.
+7. **A product that is down does not block a change** (2026-12-24). The Platform course calls more than 20 live products. A step that gets a clear "down" or "busy" answer is tried three times; then a pull request gets a warning, and the monthly run fails.
+8. **Learners can see the solution,** as a link at the end of the lab.
 
 ## Considered options
 
