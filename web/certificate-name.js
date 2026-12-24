@@ -15,7 +15,7 @@ export function certificateName(text) {
   if (/\.\p{L}\p{M}*\p{L}/u.test(name)) return { error: 'Put a space after the dot, as in J. Smith.' };
   // Many marks on one letter would run over the lines above and below. No language needs five, and none needs four accents of the kind
   // that Latin and Cyrillic letters have, where ẫ counts as two. A mark that takes room of its own (Mc) does not start a new letter.
-  if (/^\p{M}|(?:[\p{Mn}\p{Me}]\p{Mc}*){5}/u.test(name) || /[\u0300-\u036f\u0483-\u0489\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]{4}/.test(name.normalize('NFD'))) return { error: 'There are too many accents on one letter.' };
+  if (/^\p{M}/u.test(name) || /(?:[\p{Mn}\p{Me}]\p{Mc}*){5}/u.test(name) || /[\u0300-\u036f\u0483-\u0489\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]{4}/.test(name.normalize('NFD'))) return { error: 'There are too many accents on one letter.' };
   const { length } = [...name];
   return length < MIN || length > MAX ? { error: `Use ${MIN} to ${MAX} characters.` } : { name };
 }

@@ -140,12 +140,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
 ```
 
-- It does what Ship does: a clean copy, `npm ci`, a build. What passes here will build there.
+- It does what Ship does: a clean copy, `npm ci`, a build. What passes here will build there. `--ignore-scripts` keeps the packages from running programs of their own while they are installed. Ours do not need any.
 - The long number after `@` is one exact version of the action. A name such as `v7` can point to other code tomorrow.
 - `contents: read` gives the job no right to change your repository.
 

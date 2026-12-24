@@ -177,7 +177,7 @@ export function JobForm({ onAdded }) {
       <Field label="Company" value={company} onText={setCompany} maxLength={80} problem={error?.problems?.company} />
       <Field label="Role" value={role} onText={setRole} maxLength={80} problem={error?.problems?.role} />
       <Field label="Password" value={password} onText={setPassword} type="password" autoComplete="current-password" />
-      <button disabled={sending}>{sending ? 'Adding...' : 'Add'}</button>
+      <button type="submit" disabled={sending}>{sending ? 'Adding...' : 'Add'}</button>
       {error && <p role="alert" className="problem">{error.message}</p>}
     </form>
   );

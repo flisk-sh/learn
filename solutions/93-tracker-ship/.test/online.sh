@@ -1,7 +1,7 @@
 # The solution's own app on this machine takes the place of the one that a learner has on Ship.
 # online <port>: builds and starts it, as Ship does, and puts its address into project.env. offline: stops it.
 online() {
-  npm ci --no-audit --no-fund --silent && npm run build > /dev/null || return 1
+  npm ci --ignore-scripts --no-audit --no-fund --silent && npm run build > /dev/null || return 1
   APP_PASSWORD=right LEARN_CODE=A-CODE-FROM-LEARN PORT="$1" nohup node server/index.js > .online.log 2>&1 &
   echo $! > .online.pid
   sed -i.bak "s#^APP=.*#APP=http://127.0.0.1:$1#" project.env
