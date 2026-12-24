@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readdirSync } from 'node:fs';
 import { labsData } from '../scripts/labs-data.mjs';
+import { isDown } from '../scripts/test-labs.mjs';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const { labs } = labsData();
@@ -14,4 +15,11 @@ test('every solution belongs to a lab and has the files that the lab asks for', 
     expect(Object.keys(labs)).toContain(id);
     for (const file of labs[id].steps.flatMap((s) => s.files)) if (!made.has(file)) expect([id, file, [id, ...history(id)].some((lab) => existsSync(at(`solutions/${lab}/${file}`)))]).toEqual([id, file, true]);
   }
+});
+
+test('only a product that says it is down is forgiven, never a wrong command', () => {
+  const step = { product: 'Translate' };
+  for (const output of ['curl: (22) The requested URL returned error: 502', 'curl: (22) The requested URL returned error: 429', 'curl: (28) Operation timed out', 'TypeError: fetch failed']) expect(isDown(step, output)).toBe(true);
+  for (const output of ['', 'curl: (22) The requested URL returned error: 404', 'bash: node: command not found', 'grep: sl.json: No such file or directory']) expect(isDown(step, output)).toBe(false);
+  expect(isDown({}, 'curl: (22) The requested URL returned error: 502')).toBe(false); // the learner's own step
 });
