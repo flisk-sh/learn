@@ -78,6 +78,9 @@ describe('the course', () => {
     const opens = built.flatMap((l) => l.steps.filter((x) => x.hand && checkers.includes(x.product)).map((x) => `${l.id} ${x.id}`));
     expect(opens).toEqual([]);
   });
+  test('uses 20 products (docs/adr/0021)', () => {
+    expect(new Set(platform.chapters.flatMap((ch) => ch.items).filter((i) => i.lab).flatMap((i) => i.lab.steps.map((s) => s.product)).filter(Boolean)).size).toBe(20);
+  });
   test('shows both buttons on a product step only', () => {
     const html = pages.get('/labs/72-salon-build');
     expect(html).toContain('data-report="failed" data-of="translate"');

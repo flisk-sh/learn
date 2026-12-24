@@ -48,18 +48,18 @@ app answers
 live at https://...
 ```
 
-When a deploy fails, the last line starts with `error:`. The line before it says which part failed:
+When a deploy fails, look for the line that starts with `error:`. It names the part that failed. Under it you see only the last lines of what that part printed, so the reason itself can be missing. Then find it on your own computer:
 
-| It stops at | Look at |
+| The line says | Look at |
 | --- | --- |
-| clone | The repository is private, or the name is wrong |
-| build | Run `npm ci` and `npm run build` on your computer. Did you commit `package-lock.json`? |
-| build, with "Cannot find native binding" | npm can leave out files for other systems. Delete `node_modules` and `package-lock.json`, run `npm install`, and commit the new file |
-| wait for port 3000 | The app does not start, or does not listen on `process.env.PORT` |
+| `clone failed` | The repository is private, or the name is wrong |
+| `build failed` | Run `npm ci` and `npm run build` on your computer, and read the first error. Did you commit `package-lock.json`? |
+| `build failed`, but both commands work for you | npm can leave out files for other systems. Delete `node_modules` and `package-lock.json`, run `npm install`, and commit the new file |
+| `health check timed out` | The app does not start, or does not listen on `process.env.PORT` |
 
 ## Your address
 
-Ship makes it from the names of the repository and its owner: `job-tracker-your-name.app.flisk.si`. Capital letters become small, other signs become a hyphen, and a long name is cut at 40 characters. Copy it from Ship, and do not type it from memory.
+Ship makes it from the names of the repository and its owner: `job-tracker-your-name.app.flisk.si`. Capital letters become small, other signs become a hyphen, and a long name is cut at 40 characters. Copy it from the project in Ship, and do not type it from memory. The address in the last line of the log is another one: it belongs to the machine, and changes with every deploy.
 
 Open it. The page works and shows the demo data. Now try to add an application with your password. It does not work: the app answers `401`. That is right. Your password is on your computer, in a file that Git ignores. The app has no password yet, so it lets nobody write.
 
@@ -100,4 +100,4 @@ Two limits to know: visitors can wake an app 8 times in a day, and only by openi
 
 ## Tell the platform
 
-Open your project in [Flisk Platform](https://platform.flisk.si) and add its website, which is your new address. Then look at the connections again. Ship is connected now, and the project shows that the site is up.
+Open your project in [Flisk Platform](https://platform.flisk.si). It asked Ship, so the step **Put it online** is done. The next step shows your new address: press **Use this address**. One step is left, the visits. That is the next lesson.

@@ -165,7 +165,7 @@ test('an app without a password lets nobody write', async (t) => {
 npm test
 ```
 
-You should see `pass 5` and `fail 0`.
+You should see `pass 5` and `fail 0`. The tests start their own server. Stop yours in the first terminal with Ctrl+C: two programs cannot use the same port.
 
 A test is worth having when it can fail. Take `needPassword(password), ` out of the route for a moment and run the tests again. Two of them fail and tell you what is open. Put it back.
 

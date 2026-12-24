@@ -26,9 +26,9 @@ steps:
     files: []
   - id: address
     task: "Write down your address, and call your own API"
-    explain: "Add a line to project.env: APP=https://job-tracker-your-name.app.flisk.si. Copy the address from Ship. If the app sleeps, open it in your browser first and wait for your page: a command does not wake it."
+    explain: "Run this with your own address: echo 'APP=https://job-tracker-your-name.app.flisk.si' >> project.env. Copy the address from Ship, without a slash at the end. If the app sleeps, open it in your browser first and wait for your page: a command does not wake it."
     cmd: |-
-      grep -qE '^APP=https?://' project.env || { echo Add APP=https://... to project.env first; exit 3; }
+      grep -qE '^APP=https?://[^/[:space:]]+$' project.env || { echo "project.env needs the line APP=https://your-address, with no slash and nothing else after it"; exit 3; }
       . ./project.env
       curl -fsS -m 20 "$APP/api/jobs" || { echo "$APP does not answer. Open it in your browser, wait for your page, and try again"; exit 3; }
     expect: "The list, from the internet."
@@ -77,9 +77,9 @@ steps:
     check: hand
     files: []
   - id: project
-    task: "Add the address to your project in Flisk Platform"
-    explain: "Open the project, add the website, and look at the connections again."
+    task: "Save the address in your project in Flisk Platform"
+    explain: "Open the project. The platform asked Ship and offers your address. Press Use this address."
     cmd: "echo Open https://platform.flisk.si in your browser"
-    expect: "Your project has a repository and a website, and Ship is connected."
+    expect: "Three of the four steps are done: the repository, online and the address."
     check: hand
     files: []

@@ -9,6 +9,7 @@ sources:
   - [One project for every Flisk service, https://github.com/flisk-sh/connectors/blob/main/docs/adr/0151-one-project-a-practice-account-and-switching.md]
   - [Creating a new repository (GitHub), https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository]
   - [Ignoring files (GitHub), https://docs.github.com/en/get-started/git-basics/ignoring-files]
+  - [Your commit email address (GitHub), https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address]
 ---
 **You will build an app that keeps track of job applications, put it online and see who opens it.** The account, the project, the settings and the code are yours. When an interviewer asks how it works, you know, because you set up every part.
 
@@ -82,6 +83,13 @@ Keeps track of job applications. The page is React, the API is Node.js with Expr
 Then open http://localhost:3000. The list holds demo data only.
 ```
 
+Git writes a name and an email address into every commit, and everybody can read them. GitHub has a private address for this: open **Settings**, **Emails**, turn on **Keep my email addresses private**, and copy the address that it shows. If you have never used Git on this computer, tell it both once. Without them the next step stops with *Please tell me who you are*:
+
+```bash
+git config --global user.name "your-name"
+git config --global user.email "the private address from GitHub"
+```
+
 Send both files to GitHub. Put your GitHub name in place of `your-name`:
 
 ```bash
@@ -91,7 +99,7 @@ git remote add origin https://github.com/your-name/job-tracker.git
 git push -u origin main
 ```
 
-The first time, Git asks who you are, and GitHub asks you to sign in. A commit shows an email address to everybody. GitHub gives you a private one for this, under **Settings**, **Emails**.
+The first time, GitHub asks you to sign in.
 
 ## Create the project in Flisk Platform
 
@@ -99,7 +107,9 @@ A repository holds code. A **project** ties the code to everything around it: wh
 
 1. Open [platform.flisk.si](https://platform.flisk.si) and sign in with GitHub. The platform learns your GitHub name. It gets no password and no access to your repositories.
 2. Add a project, and type `your-name/job-tracker`.
-3. Open the project and look at the list of connections. Most of them are not connected yet, and that is right: there is nothing online. You will connect Ship and Analytics yourself, and come back here to see them change.
+3. The page of the project starts with **Set up your project**. It has four steps: the repository, putting it online, its address and its visits. The first one is done.
+
+Leave **Deploy** for later: there is no app in the repository yet. A step turns green only when the platform has seen it work, so you will come back here to see the other three change.
 
 Ship and Analytics know the same projects. When they offer you a list of your Flisk projects, choose this one.
 

@@ -76,9 +76,9 @@ steps:
     files: ["package-lock.json"]
   - id: public
     task: "Check that GitHub has what you have"
-    explain: "Write project.env with one line: REPO=your-name/job-tracker. Commit it and push. This asks GitHub without your sign-in, so it also shows that the repository is public."
+    explain: "Run this with your own name: echo 'REPO=your-name/job-tracker' > project.env. Commit the file and push. This asks GitHub without your sign-in, so it also shows that the repository is public."
     cmd: |-
-      [ -s project.env ] || { echo Write project.env first; exit 3; }
+      grep -qE '^REPO=[^/[:space:]]+/[^/[:space:]]+$' project.env || { echo "project.env needs the line REPO=your-name/job-tracker, with nothing after it"; exit 3; }
       . ./project.env
       theirs=$(GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)
       echo "here: $(git rev-parse main)"; echo "GitHub: ${theirs:-cannot be read. Is it public, and is the name right?}"

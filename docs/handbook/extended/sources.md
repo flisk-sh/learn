@@ -30,7 +30,7 @@ Checked on 2026-12-22. Change this file in the same pull request as the claim. `
 | 6 | Guards, report and block, no network | [gel](https://github.com/flisk-sh/gel#readme) |
 | 6 | Deploy, rollback, only-add migrations, rotator | [ADR 1](https://github.com/flisk-sh/.github/blob/main/docs/adr/0001-release-and-rollback.md), [ADR 2](https://github.com/flisk-sh/.github/blob/main/docs/adr/0002-worker-deploys.md) in flisk-sh/.github |
 | 6 | 14 days, no prompts; hourly | [traces](https://github.com/flisk-sh/traces#readme), [cilytics](https://github.com/flisk-sh/cilytics#readme) |
-| 6 | Traces is for Flisk's own backends and approved people; Analytics has no cookies, and new accounts are by invitation | [traces](https://github.com/flisk-sh/traces#readme), [analytics](https://github.com/flisk-sh/analytics#readme), [analytics.flisk.si](https://analytics.flisk.si) |
+| 6 | Traces is for Flisk's own backends and approved people; Analytics has no cookies, and everybody can sign in, for 3 sites and 1,000 page views and events a day | [traces](https://github.com/flisk-sh/traces#readme), [analytics](https://github.com/flisk-sh/analytics#readme), [analytics.flisk.si](https://analytics.flisk.si) |
 | 6 | 100,000 requests, error 429 | `content/lessons/change/when-something-breaks.md` |
 | 7, 8 | 60-second token, public key | [login](https://github.com/flisk-sh/login#sign-in) |
 | 7, 8 | Writes wait 10 minutes; what is live | [connectors](https://github.com/flisk-sh/connectors#readme), [its ADR 5](https://github.com/flisk-sh/connectors/blob/main/docs/adr/0005-write-and-spend-need-approval.md) |

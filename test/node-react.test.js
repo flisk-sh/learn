@@ -1,6 +1,8 @@
 // The Node and React course (docs/adr/0021): what a lesson shows is what runs in the labs, and the learner sets everything up.
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
 import { labsData, projectOf } from '../scripts/labs-data.mjs';
 import { shownCommand } from '../src/site.js';
@@ -78,6 +80,21 @@ describe('the labs', () => {
       expect(s.cmd, `${lab.id} ${s.id}`).toMatch(/trap 'kill \$pid/);
       expect(shownCommand(s.cmd)).toStartWith('(');
     }
+  });
+  // A browser copies the address with a slash at the end, and an editor on Windows ends the line with a carriage return. Each looks like an app that is asleep.
+  test('project.env with a slash or a hidden character at the end is refused with a reason', () => {
+    const run = (lab, step, text) => {
+      const dir = mkdtempSync(join(tmpdir(), 'env-'));
+      writeFileSync(join(dir, 'project.env'), text);
+      const r = Bun.spawnSync(['bash', '-c', shownCommand(labs[lab].steps.find((s) => s.id === step).cmd.split('. ./project.env')[0])], { cwd: dir });
+      rmSync(dir, { recursive: true });
+      return `${r.exitCode} ${r.stdout}`;
+    };
+    const app = 'APP=https://job-tracker-ann.app.flisk.si', repo = 'REPO=ann/job-tracker';
+    for (const bad of [`${app}/\n`, `${app}\r\n`, '']) expect(run('93-tracker-ship', 'address', bad)).toStartWith('3 project.env needs the line APP=');
+    for (const bad of [`${repo}\r\n`, 'REPO=ann\n', '']) expect(run('92-tracker-one-app', 'public', bad)).toStartWith('3 project.env needs the line REPO=');
+    expect(run('93-tracker-ship', 'address', `${repo}\n${app}\n`)).toBe('0 ');
+    expect(run('92-tracker-one-app', 'public', `${repo}\n`)).toBe('0 ');
   });
   test('no command asks for the password', () => {
     for (const lab of mine) for (const s of lab.steps) expect(s.cmd, `${lab.id} ${s.id}`).not.toMatch(/\$APP_PASSWORD|\.env\b.*(?:cat|source)/);

@@ -185,7 +185,7 @@ npx -y @flisk-sh/pages share notes.html --send --to alice --to bob</pre></div>
 <tr><td class="i" data-i="cilytics"></td><td><b>Cilytics</b></td><td>Which build is red, slow or unreliable?</td><td>Reads a whole GitHub organization, every hour</td></tr>
 <tr><td class="i" data-i="flisk-analytics"></td><td><b>Flisk Analytics</b></td><td>Who visits, and what do they read?</td><td>Uses no cookies, so it needs no banner</td></tr></table><p class="cap">Table 6.3 – Three tools that watch after a release</p>
 <ul><li><b>Traces looks inside.</b> A backend sends it one line when something goes wrong: an error, a slow call, a limit, or an answer from another model than planned. When all is well, the list stays empty. Only approved people can read it.</li>
-<li><b>Analytics looks from outside.</b> One script tag on your site counts visits, shows where people came from, and draws a map of their clicks. New accounts are by invitation for now.</li></ul>
+<li><b>Analytics looks from outside.</b> One script tag on your site counts visits, shows where people came from, and draws a map of their clicks. Everybody can sign in, for 3 sites and 1,000 page views and events a day.</li></ul>
 <h2>Rules that prevent the common failures</h2>
 <table><tr><th style="width:44%">Rule</th><th>Reason</th></tr>
 <tr><td>Never make a deploy token by hand</td><td>A program called the rotator makes it, stores it, and replaces it before it expires. Nobody replaces a copied one</td></tr>

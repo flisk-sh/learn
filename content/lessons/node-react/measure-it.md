@@ -78,6 +78,8 @@ After a minute you see a visitor. Open these tabs:
 | **Events** | `job_added`, with a count of 1 |
 | **Devices** | Mobile |
 
+Then open your project in [Flisk Platform](https://platform.flisk.si) and press **Check again** while the app is awake. It finds the line in your page, and all four steps are done.
+
 ## When nothing arrives
 
 Look at it in the order in which it travels:
