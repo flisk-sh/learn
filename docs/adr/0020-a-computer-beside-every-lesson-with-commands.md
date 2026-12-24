@@ -23,7 +23,8 @@ A lab has the learner's Fleet computer on the right: a terminal and an editor. A
 7. **On a phone the computer is above the text**, for labs and lessons.
 8. **The computer looks like one terminal window** (added 2026-12-24, after the owner found the first design odd). The prompt is inside the output and shows the folder, which is what a lesson about `cd` needs. Files open as tabs in the same place, and text that is not saved stays there. Help is under "About this computer".
 9. **A stopped computer is replaced, not reported** (added 2026-12-24, after the owner met "That computer has stopped" on the live site). A provider stops a computer after about an hour and the page cannot know. The next command opens a new one, puts the saved files back and runs there, once. Only a second failure is shown.
-10. **The browser tests run on every pull request.** They were written and never ran in CI, and their computers only pretended. Now lesson commands run in a real shell, and one test takes the computer away in the middle. A real provider is still not covered.
+10. **The browser tests run on every pull request.** They were written and never ran in CI, and their computers only pretended. Now lesson commands run in a real shell, and one test takes the computer away in the middle. 
+11. **Every Run button was pressed on a real computer** (2026-12-24, E2B, `scripts/real-check.mjs`). The first run found what no stand-in could: E2B's computers have Node 20.9 and Flisk needs 22.12, so every `flisk` command failed. A newer Node is now put in the learner's home first, in about 7 seconds. The steps of the labs have not been run there yet.
 
 Fleet does not change. The computer is still the learner's own, from the provider they connected, and signing in is still needed to open one. Reading needs neither.
 

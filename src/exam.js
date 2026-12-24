@@ -1,6 +1,7 @@
 // The Flisk Foundations exam (ADR 3, 7 and 9). The questions come from the private repository flisk-sh/learn-exam through
 // Workers KV. Each person has one Durable Object, found by the GitHub number: it picks the questions, keeps the right
 // answers to itself, grades, and holds back a new try for 3 days.
+import { logError } from './log.js';
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 export const RULES = {
@@ -259,7 +260,7 @@ export async function publicBadges(env) {
     // a list of their own, which that build does not read.
     const rows = ok(await call(env, 'public', 'list')).badges, certificates = rows.filter((r) => !r.validUntil);
     return [200, { badges: rows.filter((r) => r.validUntil), ...(certificates.length && { certificates }) }];
-  } catch (err) { console.error('[badges] list:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
+  } catch (err) { logError('[badges] list:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
 }
 export async function badgeStatus(env, code) {
   if (!BADGE_CODE.test(code)) return [404, { status: 'withdrawn' }]; // no storage for a code that cannot exist
@@ -268,7 +269,7 @@ export async function badgeStatus(env, code) {
     const r = await call(env, 'public', 'get', { code });
     if (r.status === 404) return [404, { status: 'withdrawn' }];
     return [200, ok(r)];
-  } catch (err) { console.error('[badges] status:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
+  } catch (err) { logError('[badges] status:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
 }
 
 // The name on a public badge follows the GitHub name of the person's last visit. Only when it differs, and never in the way.
@@ -319,7 +320,7 @@ export async function exam(action, env, person, body) {
       const me = `github:${person.id}`;
       return await (action === 'publish' ? publish(env, me, person, body.started) : unpublish(env, me, body.started));
     } catch (err) {
-      console.error('[badge]', err);
+      logError('[badge]', err);
       return [503, BADGE_FAILED];
     }
   }
@@ -332,7 +333,7 @@ export async function exam(action, env, person, body) {
       const codes = [...mine.attempts, ...mine.certificates].map((a) => a.badge?.code).filter(Boolean);
       if (codes.length) ok(await call(env, 'public', 'remove', { codes }));
     } catch (err) {
-      console.error('[exam] delete, badges:', err);
+      logError('[exam] delete, badges:', err);
       return [503, DELETE_FAILED];
     }
   }
@@ -342,7 +343,7 @@ export async function exam(action, env, person, body) {
     const me = `github:${person.id}`;
     if (action === 'status' || action === 'delete') {
       const r = await call(env, me, action, action === 'delete' ? {} : undefined);
-      if (action === 'status' && r.status === 200) await followName(env, person, r.data).catch((err) => console.error('[badge] name:', err));
+      if (action === 'status' && r.status === 200) await followName(env, person, r.data).catch((err) => logError('[badge] name:', err));
       return [r.status, r.data];
     }
     if (action === 'start') {
@@ -353,10 +354,10 @@ export async function exam(action, env, person, body) {
     }
     const { status, data: { counted, ...data } } = await call(env, me, 'finish', { started: body?.started, answers: body?.answers });
     // The result is safe by now. A count that fails must not hide it.
-    if (counted) await call(env, 'count', 'count', { passed: data.result.passed }).catch((err) => console.error('[exam] count:', err));
+    if (counted) await call(env, 'count', 'count', { passed: data.result.passed }).catch((err) => logError('[exam] count:', err));
     return [status, data];
   } catch (err) {
-    console.error('[exam]', err);
+    logError('[exam]', err);
     return [503, CLOSED];
   }
 }

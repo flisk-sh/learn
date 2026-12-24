@@ -52,9 +52,9 @@ steps:
   - id: look
     task: "Look at your live website with every service of Flisk Platform"
     product: "Platform"
-    explain: "bad is a task for you. Open platform.flisk.si to read it in words."
+    explain: "Here ok means that the check got its answer, and bad means that your website is down. Open platform.flisk.si to see the scores and what to improve next."
     cmd: ". ./project.env; curl -fsS -m 55 \"https://platform.flisk.si/api/check?site=$SITE&repo=$REPO\" > check.ndjson && grep -oE '\"check\":\"[a-z]+\",\"state\":\"[a-z]+\"' check.ndjson && ! grep -q '\"state\":\"unknown\"' check.ndjson"
-    expect: "Nine lines, each ok or bad."
+    expect: "One line for each check, and the site is ok."
     files: []
   - id: preview
     task: "See how your link looks when somebody shares it"

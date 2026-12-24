@@ -74,6 +74,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and the pull request che
 
 `bun install` turns them on (`git config core.hooksPath .githooks`). Before a commit, `bun run check` makes sure every module parses and imports. Before a push, `bun test test` runs.
 
+## On a real computer
+
+`FLEET_GRANT_FILE=<file> bun scripts/real-check.mjs` presses every Run button of every lesson on a real Fleet computer, in about a minute and for a few cents. A person approves it once with a click ([how](https://fleet.flisk.si/SKILL.md)). Run it when a lesson, `src/labs.js` or the provider changes.
+
 ## End-to-end tests
 
 `bun run e2e` starts the site and runs the Playwright suite in `e2e/` with your installed Chrome. Set `BASE_URL=https://learn.flisk.si` to test the live site.

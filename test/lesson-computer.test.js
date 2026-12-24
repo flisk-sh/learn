@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
 import { handle } from '../src/index.js';
-import { courseId, endedIn, inLessonDir, lessonFolder, safeFile } from '../src/labs.js';
+import { courseId, endedIn, inLessonDir, lessonFolder, NODE, safeFile, SETUP } from '../src/labs.js';
 import { canRun, lessonComputer, needsOwn } from '../src/lesson-computer.js';
 import { isSelfStep } from '../src/lab-steps.js';
 
@@ -38,7 +38,7 @@ describe('which pages have a computer', () => {
   test('no Run button on a command that can only fail there, or that has a gap to fill in', () => {
     for (const c of ['docker ps', 'tilt up', 'flisk up shop', 'flisk logs -s api', 'npx wrangler@4 dev', 'curl http://127.0.0.1:8787/hello', 'claude mcp add x']) expect(needsOwn(c), c).toBe(true);
     for (const c of ['pwd', 'flisk doctor', 'flisk up shop --dry-run', 'flisk upgrade', 'node price.js 4 2.5']) expect(canRun(c), c).toBe(true);
-    for (const c of ['curl -H "Authorization: Bearer $FLEET_KEY" x', "echo 'KEY=paste-your-key-here' > .env", 'node gel.mjs --root /path/to/your/repo']) expect([needsOwn(c), canRun(c)], c).toEqual([false, false]);
+    for (const c of ['curl -H "Authorization: Bearer $FLEET_KEY" x', "echo 'KEY=paste-your-key-here' > .env", 'node gel.mjs --root /path/to/your/repo', 'flisk import . --dry-run']) expect([needsOwn(c), canRun(c)], c).toEqual([false, false]);
   });
   test('front matter takes own and nothing else', () => {
     const html = '<pre><code class="language-bash">ls\n</code></pre>';
@@ -89,6 +89,15 @@ describe('a lesson\'s commands, in a real shell', () => {
     const [, program] = /```js\n([\s\S]*?)```/.exec(readFileSync(new URL('../content/lessons/start/your-first-program.md', import.meta.url), 'utf8'));
     writeFileSync(join(sh(lessonFolder('first-code')).out, 'price.js'), program);
     expect(sh(inLessonDir('first-code', 'node price.js 4 2.5')).out).toBe('Total: 10');
+  });
+  test('a computer with an old Node gets a newer one before flisk, and one with a new Node does not', () => {
+    for (const [version, exit] of [['20.9.0', 1], ['22.11.0', 1], ['22.12.0', 0], ['24.1.0', 0]]) {
+      const check = /node -e "([^"]+)"/.exec(NODE)[1].replace('process.versions.node', `'${version}'`);
+      expect(Bun.spawnSync(['node', '-e', check]).exitCode, version).toBe(exit);
+    }
+    expect(inLessonDir('run', 'flisk doctor').indexOf('node@22')).toBeLessThan(inLessonDir('run', 'flisk doctor').indexOf('@flisk-sh/flisk'));
+    expect(SETUP.indexOf('node@22')).toBeLessThan(SETUP.indexOf('@flisk-sh/flisk'));
+    expect(inLessonDir('first-code', 'node --version')).not.toContain('install');
   });
   test('a first command does not wait for an install that it does not need', () => {
     expect(inLessonDir('first-code', 'pwd')).not.toContain('install');

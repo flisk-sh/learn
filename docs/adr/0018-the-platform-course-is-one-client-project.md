@@ -11,7 +11,7 @@ The Platform course had three lessons and no lab. A first draft had labs that ca
 1. **One project, five days.** The learner builds, ships and launches a website for a client, Salon Lena (labs 72 to 76). Each lab continues with the files of the one before. The learner writes the files, and a product is used where the job needs it: 24 products in all.
 2. **The text speaks about the learner's work:** building, shipping, clients, a portfolio. It does not ask learners to test Flisk.
 3. **A step can name a `product`.** When such a step does not work, Learn reports the product, the lab, the step and the exit code to Flisk Traces (connectors ADR 0149): by itself, or with the buttons *It did not work* and *Skip this step*. The page and PRIVACY.md say so in plain words. No output, website, name or free text is sent.
-4. **Exit 3 means "your file is not ready yet".** Such a step is not reported.
+4. **Exit 3 means "your file is not ready yet".** Such a step is not reported. In the monthly run, where the files are our solution, it gives a warning in the run: the product answers in another form, or the solution is old.
 5. **The buttons need no sign-in** and never stop the learner. 60 a day for one visitor, 1000 for everybody.
 6. **Nothing is published, paid or signed up for by a command.** Those steps are by hand, and Ship is optional.
 7. **A short course for business owners** (lab 77), with no code.
@@ -24,6 +24,6 @@ The Platform course had three lessons and no lab. A first draft had labs that ca
 
 ## Consequences
 
-Good: a learner ends with a live website and a portfolio page. CI runs the project with a worked solution each month, so a product that stops working is noticed without learners.
+Good: a learner ends with a live website and a portfolio page. CI runs the project with a worked solution each month, so a product that stops working is noticed without learners. That holds for the 15 steps that a machine can run. Studio, Flisk Chat, Ship, Flisk Business and Grow have only steps by hand, so this run does not see them.
 
 Bad: a pull request that changes these labs can be red because a product is down. A learner with a broken `tool.mjs` that still parses can cause a false report.

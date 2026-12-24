@@ -12,9 +12,9 @@ const { pages, courses } = build();
 const KID = '202612210923';
 const key = Buffer.from(await crypto.subtle.exportKey('pkcs8', (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])).privateKey)).toString('base64url');
 
-async function post(path, body, { exitCode = 0, origin = 'https://learn.flisk.si', cache } = {}) {
+async function post(path, body, { exitCode = 0, origin = 'https://learn.flisk.si', cache, traces = () => ({ ok: true }) } = {}) {
   const rows = [], work = [];
-  const env = { PUBLIC_ORIGIN: 'https://learn.flisk.si', SESSION_SECRET: 'test-secret', [`FS1_KEY_${KID}`]: key, FLEET_URL: 'https://fleet.test', TRACES: { report: async (r) => { rows.push(r); return { ok: true }; } } };
+  const env = { PUBLIC_ORIGIN: 'https://learn.flisk.si', SESSION_SECRET: 'test-secret', [`FS1_KEY_${KID}`]: key, FLEET_URL: 'https://fleet.test', TRACES: { report: async (r) => { rows.push(r); return traces(); } } };
   const cookie = (await fliskSession({ slug: 'learn', days: 7 }).cookie(env, { login: 'ada', id: 7 }, Date.now())).split(';')[0];
   const fetchImpl = async () => Response.json({ exitCode, stdout: 'ada secret output', stderr: '' });
   const res = await handle(new Request(`https://learn.flisk.si${path}`, { method: 'POST', headers: { origin, 'content-type': 'application/json', ...(path === '/api/check' && { cookie }) }, body: JSON.stringify(body) }), env, { fetchImpl, cache, ctx: { waitUntil: (p) => work.push(p) } });
@@ -48,6 +48,11 @@ describe('the buttons', () => {
     expect(failed.rows).toEqual([{ route: '/labs/76-salon-launch', kind: 'unexpected', why: 'Grow: step customers failed, a learner says' }]);
     expect((await post('/api/report', { ...at, answer: 'could-not-try' })).rows[0].why).toBe('Grow: step customers could not be tried');
     expect((await post('/api/report', { ...at, answer: 'run' })).rows[0].why).toBe('Grow: step customers failed in the monthly run');
+  });
+  test('tell the monthly run the truth when Traces refuses a row or is down', async () => {
+    expect((await post('/api/report', { ...at, answer: 'run' })).body.kept).toBe(true);
+    expect((await post('/api/report', { ...at, answer: 'run' }, { traces: () => ({ ok: false, error: 'too many' }) })).body).toEqual({ ok: true, kept: false });
+    expect((await post('/api/report', { ...at, answer: 'run' }, { traces: () => { throw new Error('down'); } })).body).toEqual({ ok: true, kept: false });
   });
   test('refuse another answer, an unknown step, a step with no product and another site', async () => {
     for (const bad of [{ ...at, answer: 'hello' }, { ...at, answer: 'constructor' }, { ...at, step: 'nope', answer: 'failed' }, { lab: '72-salon-build', step: 'page', answer: 'failed' }, {}]) {
@@ -85,6 +90,19 @@ describe('the course', () => {
     const html = pages.get('/labs/72-salon-build');
     expect(html).toContain('data-report="failed" data-of="translate"');
     expect(html).not.toContain('data-of="page"');
+  });
+  test('says before a button is pressed what is sent, once in each lab with a product step', () => {
+    for (const lab of Object.values(labs)) {
+      const uses = lab.steps.some((s) => s.product);
+      const html = pages.get(`/labs/${lab.id}`);
+      expect(html.split('data-notice').length - 1, lab.id).toBe(uses ? 1 : 0);
+      if (uses) expect(html.indexOf('data-notice'), lab.id).toBeLessThan(html.indexOf('<ol class="steps">'));
+    }
+    expect(pages.get('/labs/72-salon-build')).toContain('Never your name, your files or the output.');
+  });
+  test('never sends the learner to look for faults on a site of Flisk', () => {
+    const lesson = readFileSync(new URL('../content/lessons/platform/check-a-site-without-signing-in.md', import.meta.url), 'utf8');
+    expect(lesson).not.toMatch(/one of Flisk's/);
   });
   test('a copied command never closes the terminal of the learner', async () => {
     let seen = 0;

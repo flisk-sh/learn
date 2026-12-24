@@ -55,7 +55,7 @@ test('steps finished on practice.flisk.si arrive with the learner', async ({ pag
 
 test('no page is wider than a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', '/books', `/labs/${LAB}`, '/courses/run', '/paths/first-app', '/labs/76-salon-launch', '/labs/93-tracker-ship', '/courses/node-react/ship-it', '/courses/publish/pages-or-ship', '/exam']) {
+  for (const path of ['/', '/books', `/labs/${LAB}`, '/courses/run', '/paths/first-app', '/labs/76-salon-launch', '/labs/70-local-worker', '/labs/93-tracker-ship', '/courses/node-react/ship-it', '/courses/publish/pages-or-ship', '/exam']) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
@@ -318,6 +318,7 @@ test('the certificate: the code for Ship, a check that says what to fix, a pass,
   await expect(panel.getByRole('button', { name: 'Download the picture' })).toBeVisible();
   await expect(panel.getByText('Private. Only you can see it here.')).toBeVisible();
   await panel.getByRole('button', { name: 'Make public' }).click();
+  await expect(panel.getByText('This page checks when you open it and when you make the certificate public.')).toBeVisible();
   const add = new URL(await panel.getByRole('link', { name: 'Add to LinkedIn profile' }).getAttribute('href'));
   expect(add.searchParams.get('name')).toBe('Node.js and React on Flisk');
   expect(add.searchParams.get('certUrl')).toMatch(/^https:\/\/badges\.flisk\.si\/learn\/[0-9A-HJKMNP-TV-Z]{12}\/$/);

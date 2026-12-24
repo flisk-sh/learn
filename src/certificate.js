@@ -4,6 +4,7 @@ import { takeToday } from './answer.js';
 import { checkApp, repoName } from './app-check.js';
 import { CERTIFICATES } from './certificate-kinds.js';
 import { callRecord, followName, RULES } from './exam.js';
+import { logError } from './log.js';
 
 export const CHECKS_PER_DAY = 300; // for everyone together. A check is one request here and up to 4 to Ship, from the limit all Flisk sites share
 const OFF = { error: 'Certificates are not available at the moment. The course still works. Try again in a few minutes.' };
@@ -28,7 +29,7 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
     if (action === 'status') {
       const { status, data } = await callRecord(env, person, 'status');
       if (status !== 200) return [503, OFF];
-      await followName(env, person, data).catch((err) => console.error('[certificate] name:', err));
+      await followName(env, person, data).catch((err) => logError('[certificate] name:', err));
       return [200, { login: person.login, code: await learnCode(env, kind, person.id), certificate: data.certificates.find((c) => c.kind === kind) || null }];
     }
     const repo = repoName(body?.repo);
@@ -47,7 +48,7 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
     if (earned.status !== 200) return [503, { ...result, passed: false, error: 'Your app passed, but we could not save it. Press Check my app again.' }];
     return [200, { ...result, certificate: earned.data.certificate }];
   } catch (err) {
-    console.error('[certificate]', err);
+    logError('[certificate]', err);
     return [503, OFF];
   }
 }
