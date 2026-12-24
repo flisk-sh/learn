@@ -113,6 +113,13 @@ describe('files', () => {
     expect(text('llms.txt')).toStartWith('# Flisk Learn\n');
     for (const [, path] of text('llms.txt').matchAll(/\]\(https:\/\/learn\.flisk\.si(\/[^)]*)\)/g)) expect(pages.has(path), path).toBe(true);
   });
+  // The deploy looks for these words on the live site. When a headline changed without them, the deploy of a good site failed.
+  test('the words the deploy checks for are on the built pages', () => {
+    const deploy = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+    const checks = [...deploy.matchAll(/^ {8}(\/\S*) 200 (.+)$/gm)];
+    expect(checks.length).toBeGreaterThan(3);
+    for (const [, path, words] of checks) expect(String(pages.get(path)).includes(words), `${path}: ${words}`).toBe(true);
+  });
   test('security.txt names the advisories page and is not about to expire', () => {
     const t = text('.well-known/security.txt');
     expect(t).toContain('Contact: https://github.com/flisk-sh/learn/security/advisories/new');
