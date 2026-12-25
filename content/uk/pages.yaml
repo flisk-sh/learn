@@ -543,3 +543,10 @@
 "The search is online": "The search is online"
 "GitHub flow": "GitHub flow"
 "Ship": "Ship"
+
+# ---- guides (docs/adr/0026)
+"Short answers": "Короткі відповіді"
+"Build a whole app this way": "Збудуй так цілий застосунок"
+"The free course": "Безкоштовний курс"
+"goes from an empty repository to a public address, with a password, tests and a certificate.": "веде від порожнього репозиторію до публічної адреси, з паролем, тестами й сертифікатом."
+"See the course": "Переглянути курс"

@@ -11,7 +11,7 @@ import { SECURITY_HEADERS } from '../src/security-headers.js';
 import { checkBooks, resolveRefs } from '../src/books.js';
 import { lessonComputer } from '../src/lesson-computer.js';
 import * as site from '../src/site.js';
-import { ukLab, ukLesson, ukPages, ukWordsFile, withLanguages } from './uk.mjs';
+import { ukGuide, ukLab, ukLesson, ukPages, ukWordsFile, withLanguages } from './uk.mjs';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const text = (path) => readFileSync(at(path), 'utf8');
@@ -43,6 +43,16 @@ function lesson(ref, books, uk = null) {
   return { ref, slug: ref.split('/').pop(), title: uk?.title ?? f.title, description: first.slice(0, 180), minutes: f.minutes, icons: f.icons || [], sources: f.sources, book: resolveRefs(f.book, books, `content/lessons/${ref}.md`), ...lessonComputer(markdown(body), f) };
 }
 
+// A page that answers one question people search for (docs/adr/0026): content/guides/<slug>.md, and the same name in content/uk/guides.
+export const guides = (courses, uk = false) => readdirSync(at('content/guides')).map((f) => {
+  const slug = f.slice(0, -3), [, front, ...rest] = text(`content/guides/${f}`).split(/^---\n/m);
+  const g = Bun.YAML.parse(front), read = uk ? ukGuide(slug) : null, course = courses.find((c) => c.id === g.course);
+  if (!course) throw new Error(`content/guides/${f} names a course that does not exist: ${g.course}`);
+  if (uk && !read) return null;
+  const html = markdown(read?.body ?? rest.join('---\n'));
+  return { slug, course, sources: g.sources, title: read?.title ?? g.title, description: read?.description ?? g.description, html: read ? site.AS_IS.join(html) : html };
+}).filter(Boolean);
+
 export function catalog() {
   const { paths: pathList, tracks, courses, books: bookList, exam_areas: areaList = [] } = Bun.YAML.parse(text('content/courses.yaml'));
   const books = checkBooks(bookList);
@@ -59,7 +69,7 @@ export function catalog() {
   return { tracks, paths, courses: all, books, areas };
 }
 
-const LLMS = (courses, paths) => `# Flisk Learn
+const LLMS = (courses, paths, answers) => `# Flisk Learn
 
 > Learn the Flisk ecosystem and AI engineering: short courses, labs that check your work, and a practice exam. Free.
 
@@ -70,6 +80,10 @@ ${paths.map((p) => `- [${p.title}](${site.SITE}/paths/${p.id}): ${p.outcome}`).j
 ## Courses
 
 ${courses.map((c) => `- [${c.title}](${site.SITE}/courses/${c.id}): ${c.text}`).join('\n')}
+
+## Guides
+
+${answers.map((g) => `- [${g.title}](${site.SITE}/guides/${g.slug}): ${g.description}`).join('\n')}
 
 ## More
 
@@ -121,9 +135,11 @@ function pagesOf({ tracks, paths, courses, books, areas }, exam, uk = false) {
     ['/exam', site.examPage(exam, uk ? NOTES.exam : '')], ['/exam/foundations', site.realExamPage(uk ? NOTES.exam : '')], ['/ask', site.askPage(uk ? NOTES.ask : '')],
   ]);
   for (const p of paths) pages.set(`/paths/${p.id}`, site.pathPage(p));
+  const answers = guides(courses, uk);
+  for (const g of answers) pages.set(`/guides/${g.slug}`, site.guidePage(g));
   for (const c of courses) {
     const mine = c.chapters.flatMap((ch) => ch.items);
-    pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track), uk && !mine.every((i) => i.isUk) ? NOTES.course : ''));
+    pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track), uk && !mine.every((i) => i.isUk) ? NOTES.course : '', answers.filter((g) => g.course === c)));
     for (const item of mine) if (!uk || item.isUk) pages.set(site.itemPath(c, item), item.lab ? site.labPage(c, item) : site.lessonPage(c, item));
   }
   return pages;
@@ -148,7 +164,7 @@ export function build() {
   files.set('404.html', site.notFound());
   files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.keys(), ...[...here.keys()].map((p) => (p === '/' ? '/uk' : `/uk${p}`))].map((p) => `<url><loc>${site.SITE}${p}</loc></url>`).join('')}</urlset>\n`);
   files.set('robots.txt', `User-agent: *\nAllow: /llms.txt\nDisallow: /*?\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: ${site.SITE}/sitemap.xml\n`);
-  files.set('llms.txt', LLMS(courses, paths));
+  files.set('llms.txt', LLMS(courses, paths, guides(courses)));
   files.set('.well-known/security.txt', SECURITY_TXT);
   files.set('favicon.svg', site.ICON_SVG);
   files.set('apple-touch-icon.png', appleTouchIcon);
