@@ -9,6 +9,7 @@ sources:
   - [One project for every Flisk service, https://github.com/flisk-sh/connectors/blob/main/docs/adr/0151-one-project-a-practice-account-and-switching.md]
   - [Creating a new repository (GitHub), https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository]
   - [Ignoring files (GitHub), https://docs.github.com/en/get-started/git-basics/ignoring-files]
+  - [Signing Git in to GitHub (GitHub), https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git]
   - [Your commit email address (GitHub), https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address]
 ---
 **You will build an app that keeps track of job applications, put it online and see who opens it.** The account, the project, the settings and the code are yours. When an interviewer asks how it works, you know, because you set up every part.
@@ -34,6 +35,7 @@ These are the closest ideas, not equal products. AWS has managed databases and u
 
 - **Node.js 22.12 or newer.** `node -v` shows yours. Get it from [nodejs.org](https://nodejs.org/en/download).
 - **Git**, and a GitHub account. On Windows, use the program Git Bash for every command in this course. It comes with [Git for Windows](https://git-scm.com/downloads/win).
+- **On a Mac or Linux, the [GitHub CLI](https://cli.github.com).** It signs Git in to GitHub. Windows does not need it.
 - An editor, such as VS Code.
 
 This course runs on your own computer, because you will look at your page in your own browser and send your code to GitHub with your own sign-in.
@@ -90,6 +92,14 @@ git config --global user.name "your-name"
 git config --global user.email "the private address from GitHub"
 ```
 
+GitHub does not take the password of your account from Git. **On a Mac or Linux,** sign Git in once, before the first push:
+
+```bash
+gh auth login
+```
+
+Press Enter at every question, because the first answer is the right one each time. Then it shows a code, and your browser opens the page where you type it. **On Windows,** skip this command: Git opens the browser by itself at the first push.
+
 Send both files to GitHub. Put your GitHub name in place of `your-name`:
 
 ```bash
@@ -99,7 +109,12 @@ git remote add origin https://github.com/your-name/job-tracker.git
 git push -u origin main
 ```
 
-The first time, GitHub asks you to sign in.
+Reload the page of the repository on GitHub. You see both files, and the README below them. If the push stopped instead:
+
+| Git says | What to do |
+| --- | --- |
+| `Password authentication is not supported`, or it asks for a password | Git is not signed in. Stop it with Ctrl+C. On a Mac or Linux, run `gh auth login`. On Windows, open **Credential Manager** in the Control Panel, then **Windows Credentials**, and remove the entry for `github.com`. Then push again |
+| `Repository not found` | The name in the address is not the one on GitHub. Correct it with `git remote set-url origin` and the right address |
 
 ## Create the project in Flisk Platform
 
