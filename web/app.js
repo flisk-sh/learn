@@ -49,12 +49,13 @@ void (async () => {
   // Finished steps from practice.flisk.si arrive in the # part of its redirect: #done=<lab>:<step>,<step>;<lab>:...
   const moved = new URLSearchParams(location.hash.slice(1)).get('done');
   if (moved) {
-    const d = done();
+    // Nobody checked what a link says, so these count as marked by the learner.
+    const checked = done(), d = selfDone();
     for (const part of moved.split(';')) {
       const [lab, steps = ''] = part.split(':');
-      if (/^\d\d-[a-z0-9-]+$/.test(lab)) d[lab] = [...new Set([...(d[lab] || []), ...steps.split(',').filter((s) => /^[a-z0-9-]+$/.test(s))])];
+      if (/^\d\d-[a-z0-9-]+$/.test(lab)) d[lab] = [...new Set([...(d[lab] || []), ...steps.split(',').filter((s) => /^[a-z0-9-]+$/.test(s) && !(checked[lab] || []).includes(s))])];
     }
-    store.set('learn:done', d);
+    store.set('learn:self', d);
     history.replaceState(null, '', location.pathname);
   }
   const finished = (key) => { const [, lab, steps] = key.split(':'); return lab ? marked(lab).size >= Number(steps) : readSet().has(key); };
@@ -160,6 +161,8 @@ void (async () => {
     };
     // A failed check never takes back a step that a command passed before: it shows what to do next instead.
     const mark = (step, ok) => { if (!ok) return; const d = done(), set = new Set(d[LAB] || []); set.add(step); d[LAB] = [...set]; store.set('learn:done', d); passed(); };
+    // Without a sign-in nothing can be checked here, so a learner on their own computer marks every step (docs/adr/0010).
+    if (!who) for (const check of $$('[data-check]')) { const b = el('button', 'sm', 'I did this on my computer'); b.type = 'button'; b.dataset.self = check.dataset.check; check.after(b); }
     for (const b of $$('[data-self]')) b.dataset.label = b.textContent;
     for (const a of $$('[data-requires]')) if (!marked(a.dataset.requires).size) a.after(' (not started in this browser)');
     passed();
@@ -303,7 +306,7 @@ void (async () => {
       }
       if (check) {
         const li = check.closest('[data-step]'), out = $('[data-out]', li), verdict = $('[data-verdict]', li);
-        if (!(await open())) { verdict.hidden = false; verdict.dataset.ok = '0'; verdict.textContent = who ? 'Open a computer first.' : 'Sign in first: the check runs on your computer.'; return; }
+        if (!(await open())) { verdict.hidden = false; verdict.dataset.ok = '0'; verdict.textContent = who ? 'Open a computer first.' : 'Sign in first: the check runs on a computer that you open here. On your own computer, run the command and press "I did this".'; return; }
         check.disabled = true; out.hidden = false; out.textContent = 'Running the check on your computer…'; verdict.hidden = true;
         // A model on a small computer can take minutes. The seconds show that nothing hangs.
         const began = Date.now(), most = li.closest('[data-most]').dataset.most;

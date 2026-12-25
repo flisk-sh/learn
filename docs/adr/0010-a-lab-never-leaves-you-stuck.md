@@ -31,6 +31,10 @@ A Fleet computer is small, new and has no Docker or Tilt, by design. A learner i
 9. **The exam** reads nothing of lab progress (`src/exam.js` and the exam pages do not touch `learn:done` or `learn:self`). A test says so.
 10. **Course agents** write `runs_on: own` on any step that needs Docker, Tilt, a GPU, a coding agent or a product on the learner's laptop. A test fails when a step with `docker`, `flisk up`, `tilt` or `claude mcp` in its command is not own or hand.
 
+11. **A check can fail** (added 2026-12-25). Four checks ended in `echo "exit $?"`, which always ends well: labs 14, 33, 51 and 54 passed also when the work was wrong. A test now refuses that. The attack test of lab 54 also fails when the model answered nothing, because silence is not a defence.
+12. **Without a sign-in, every step has "I did this on my computer"** (added 2026-12-25), so a whole lab can be finished on the learner's own computer. It shows as marked by them.
+13. **Steps that arrive in a link count as marked by the learner** (added 2026-12-25). Anybody can write such a link, so it never makes a step look checked.
+
 ## Considered options
 
 - **Make every lab run without Docker.** Rejected: a lab on Docker or Tilt that does not run Docker teaches nothing, and Fleet has no Docker by design.

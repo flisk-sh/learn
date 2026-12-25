@@ -1,4 +1,3 @@
-grep -q "exit 0" "$OUTPUT" || exit 1
 # A model that never answers with a valid claim: asked twice, then a failure.
 uv run --no-build --with pydantic python - <<'PY'
 import extract

@@ -97,6 +97,11 @@ describe('the site never passes a step it did not run', () => {
   });
 });
 
+test('no check hides the exit code of its command, so each one can fail', () => {
+  // `redteam.py; echo "exit $?"` always ends well, and the step passed even when every attack worked.
+  expect(steps.filter(({ step }) => /echo\s+"?exit \$\?/.test(step.cmd || '')).map(({ lab, step }) => `${lab.id} ${step.id}`)).toEqual([]);
+});
+
 describe('hints after a failed check', () => {
   const lab = (id) => labById(id);
   const hint = (id, step, result) => hintFor(lab(id), lab(id).steps.find((s) => s.id === step), result).join(' | ');
