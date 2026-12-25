@@ -305,8 +305,11 @@ void (async () => {
         const li = check.closest('[data-step]'), out = $('[data-out]', li), verdict = $('[data-verdict]', li);
         if (!(await open())) { verdict.hidden = false; verdict.dataset.ok = '0'; verdict.textContent = who ? 'Open a computer first.' : 'Sign in first: the check runs on your computer.'; return; }
         check.disabled = true; out.hidden = false; out.textContent = 'Running the check on your computer…'; verdict.hidden = true;
+        // A model on a small computer can take minutes. The seconds show that nothing hangs.
+        const began = Date.now(), most = li.closest('[data-most]').dataset.most;
+        const tick = setInterval(() => { const s = Math.round((Date.now() - began) / 1000); if (s >= 5) out.textContent = `Still running: ${s} seconds. This lab gives a step up to ${most}. Keep this page open.`; }, 1000);
         const r = await send('/api/check', () => ({ step: check.dataset.check }));
-        check.disabled = false;
+        clearInterval(tick); check.disabled = false;
         if (r.error) { out.textContent = r.error; lost(r); return; }
         out.textContent = `$ ${r.command}\n${r.output || '(no output)'}`;
         verdict.hidden = false; verdict.dataset.ok = r.ok ? '1' : '0';
