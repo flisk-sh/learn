@@ -157,6 +157,8 @@ git commit -m "Search by company or role"
 git push -u origin search
 ```
 
+If GitHub refuses the push and names the `workflow` scope, Git is signed in with a token that may not add checks. Sign Git in again, as in the table under the first push in [the first lesson](/courses/node-react/your-account-and-your-project), and push again.
+
 Git prints a link that opens a pull request. Write three things in it: what changes, why, and how you checked it. For example:
 
 ```text
