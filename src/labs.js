@@ -24,7 +24,10 @@ export const labDir = (lab) => `labs/${lab.id}`;
 // Flisk needs Node 20.9 (since 1.4.92), which E2B's computers have, so they install nothing here. On a computer with an older one, the
 // npm package `node` puts a newer one in the learner's home, in about 7 seconds and without root.
 export const NODE = `node -e "const [a, b] = process.versions.node.split('.'); process.exit(a > 20 || (a == 20 && b >= 9) ? 0 : 1)" || npm install -g node@22`;
-export const SETUP = `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; ${NODE}; command -v flisk || npm install -g @flisk-sh/flisk; } >/dev/null 2>&1`;
+// E2B's basic computer has 473 MB of memory, and even the smallest model is killed there (seen live 2026-12-25). Swap space on its disk
+// takes a tenth of a second to make and lets it run. A computer with more memory, with swap or without sudo is left as it is.
+export const SWAP = `[ "$(awk '/^MemTotal/ { print $2 }' /proc/meminfo)" -gt 2000000 ] || [ -e /swapfile ] || sudo -n sh -c 'fallocate -l 3G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile'`;
+export const SETUP = `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { ${SWAP}; command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; ${NODE}; command -v flisk || npm install -g @flisk-sh/flisk; } >/dev/null 2>&1`;
 export const inLabDir = (lab, command) => `${SETUP}; mkdir -p ${labDir(lab)} && cd ${labDir(lab)} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ${command}\n)`;
 // A lesson's commands run in one folder for the whole course, so a file from one lesson is there in the next. A lesson teaches
 // `cd`, so the folder the learner went to is remembered between commands, as in a real terminal. Only the tool that a command

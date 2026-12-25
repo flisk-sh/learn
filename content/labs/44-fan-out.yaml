@@ -18,14 +18,14 @@ docs:
 steps:
   - id: batch
     task: Make 20 claim emails and process them one after another, timed
-    cmd: time uv run --with openai --with pydantic fanout.py claims/ --max 1
+    cmd: bash -c 'time uv run --with openai --with pydantic fanout.py claims/ --max 1'
     expect: 20 results and a total time. This is the number to beat.
     files:
       - claims/
       - fanout.py
   - id: parallel
     task: Run them four at a time
-    cmd: time uv run --with openai --with pydantic fanout.py claims/ --max 4
+    cmd: bash -c 'time uv run --with openai --with pydantic fanout.py claims/ --max 4'
     expect: The same 20 results in well under the first time. The log never shows more than four in flight.
     files:
       - fanout.py
