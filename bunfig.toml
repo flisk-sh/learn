@@ -1,0 +1,3 @@
+[test]
+# The tests of the app that learners build run with `node --test` in their own lab (docs/adr/0021), not here.
+pathIgnorePatterns = ["solutions/**"]

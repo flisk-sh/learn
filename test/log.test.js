@@ -16,5 +16,5 @@ test('an error line keeps the kind and the place, not the words of a person', ()
 });
 
 test('the Worker writes errors only this way', () => {
-  for (const file of ['index.js', 'exam.js', 'answer.js', 'fleet.js']) expect(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), file).not.toContain('console.error(');
+  for (const file of ['index.js', 'exam.js', 'certificate.js', 'app-check.js', 'answer.js', 'fleet.js']) expect(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), file).not.toContain('console.error(');
 });

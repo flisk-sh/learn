@@ -1,0 +1,87 @@
+id: 92-tracker-one-app
+title: "Make it one app that starts anywhere"
+track: ecosystem
+level: intermediate
+duration_min: 25
+mode: guide
+runs_on: own
+project: job-tracker
+continues: [91-tracker-page]
+goal: "One program that sends the page and answers the API, from a clean copy of your repository."
+build: "An app that is ready to deploy."
+needs:
+  - "Your repository from lab 91"
+  - "The files from the lesson \"One app, ready to leave your computer\""
+docs:
+  - label: "Static files in Express"
+    url: https://expressjs.com/en/starter/static-files.html
+steps:
+  - id: install
+    task: "Install and build"
+    explain: "The same two commands as always. They must work before you go on."
+    cmd: "npm install --no-audit --no-fund && npm run build"
+    expect: "The word built, and a time."
+    files: []
+  - id: together
+    task: "Send the page and the API from one program"
+    explain: "This starts your server, opens the page, and then opens every file that the page asks for."
+    cmd: |-
+      log=$(mktemp)
+      PORT=0 node server/index.js > "$log" 2>&1 &
+      pid=$!
+      trap 'kill $pid' EXIT
+      for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; url=$(grep -oE 'http://localhost:[0-9]+' "$log") && break; done
+      page=$(curl -fsS "$url/") || { echo The server does not send the page yet; exit 3; }
+      for file in $(echo "$page" | grep -oE '/assets/[^"]+'); do curl -fsS -o /dev/null -w "$file %{http_code}\n" "$url$file" || exit 3; done
+      curl -fsS -o /dev/null -w '/api/jobs %{http_code}\n' "$url/api/jobs"
+    expect: "Three lines, each with 200."
+    files: ["server/app.js"]
+  - id: private
+    task: "Look for things that must not be sent"
+    explain: "Your password and the code of the server are in the same folder. A visitor must not get them."
+    cmd: |-
+      log=$(mktemp)
+      PORT=0 node server/index.js > "$log" 2>&1 &
+      pid=$!
+      trap 'kill $pid' EXIT
+      for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; url=$(grep -oE 'http://localhost:[0-9]+' "$log") && break; done
+      for file in .env package.json server/app.js api/nothing; do code=$(curl -s -o /dev/null -w '%{http_code}' "$url/$file"); echo "$file $code"; [ "$code" = 404 ] || exit 3; done
+    expect: "Four lines, each with 404."
+    files: []
+  - id: settings
+    task: "Give it a setting from outside"
+    explain: "LEARN_CODE is empty on your computer. Here it gets a value for one start, without a change in the code."
+    cmd: |-
+      log=$(mktemp)
+      LEARN_CODE=hello PORT=0 node server/index.js > "$log" 2>&1 &
+      pid=$!
+      trap 'kill $pid' EXIT
+      for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; url=$(grep -oE 'http://localhost:[0-9]+' "$log") && break; done
+      got=$(curl -fsS "$url/api/learn"); echo "$got"; [ "$got" = '{"code":"hello"}' ] || exit 3
+    expect: "{\"code\":\"hello\"}"
+    files: []
+  - id: clean
+    task: "Start it from a clean copy, as Ship will"
+    explain: "Commit your work first. This clones your last commit into an empty folder, installs, builds and starts it there. A file that you forgot to commit shows up here, and not in front of a visitor."
+    cmd: |-
+      [ -z "$(git status --porcelain)" ] || { git status --short; echo Commit your work first; exit 3; }
+      copy=$(mktemp -d); git clone -q . "$copy/app" && cd "$copy/app" && npm ci --no-audit --no-fund && npm run build || exit 3
+      grep -q '"start": "node server/index.js"' package.json || { echo package.json has no start script; exit 3; }
+      PORT=0 node server/index.js > "$copy/log" 2>&1 &
+      pid=$!
+      trap 'kill $pid; rm -rf "$copy"' EXIT
+      for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; url=$(grep -oE 'http://localhost:[0-9]+' "$copy/log") && break; done
+      curl -fsS "$url/" | grep -q 'id="root"' && echo It starts from a clean copy || { cat "$copy/log"; exit 3; }
+    expect: "It starts from a clean copy"
+    files: ["package-lock.json"]
+  - id: public
+    task: "Check that GitHub has what you have"
+    explain: "Run this with your own name: echo 'REPO=your-name/job-tracker' > project.env. Commit the file and push. This asks GitHub without your sign-in, so it also shows that the repository is public."
+    cmd: |-
+      grep -qE '^REPO=[^/[:space:]]+/[^/[:space:]]+$' project.env || { echo "project.env needs the line REPO=your-name/job-tracker, with nothing after it"; exit 3; }
+      . ./project.env
+      theirs=$(GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)
+      echo "here: $(git rev-parse main)"; echo "GitHub: ${theirs:-cannot be read. Is it public, and is the name right?}"
+      [ "$(git rev-parse main)" = "$theirs" ] || exit 3
+    expect: "The same long number twice."
+    files: ["project.env"]

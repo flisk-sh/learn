@@ -1,6 +1,6 @@
 # 0013. Three short courses on Cloudflare, sandboxes and Flisk Platform
 
-Status: Accepted (2026-12-23). The owner asked for these three courses. Decisions 2 to 5 are the working rules of whoever wrote them, and can be changed by a pull request. Adds to [0002](0002-courses-follow-datacamp.md).
+Status: Accepted (2026-12-23). The owner asked for these three courses. Decisions 2 to 5 are the working rules of whoever wrote them, and can be changed by a pull request. Adds to [0002](0002-courses-follow-datacamp.md). For courses about Flisk services, [0021](0021-the-learner-sets-everything-up.md) replaces the rule against accounts and deploys.
 
 ## In short
 

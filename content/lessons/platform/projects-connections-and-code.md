@@ -5,6 +5,7 @@ icons: [platform, login]
 sources:
   - [Platform README, https://github.com/flisk-sh/platform#readme]
   - [ADR 0002 Sign in and projects, https://github.com/flisk-sh/platform/blob/main/docs/adr/0002-sign-in-and-projects.md]
+  - [Flisk Analytics, https://github.com/flisk-sh/analytics/blob/main/docs/adr/0006-sign-in-is-open-with-limits.md]
   - [The SDK, https://platform.flisk.si/sdk.js]
   - [For agents, https://platform.flisk.si/llms.txt]
 ---
@@ -22,9 +23,11 @@ A project has a **name**, a **site address** and, if you want, a **GitHub reposi
 
 ## Connections
 
-For a project, the platform shows one line for each of 14 Flisk services. The others are on the [services page](https://platform.flisk.si/services), as links. According to its README, each line says one of four things: **connected**, **to do**, **ready**, or **not open yet**. The screen explains each in words, next to the line. Read the line before you press anything.
+For a project, the platform shows one line for each Flisk service that a website or a repository can use. The others are on the [services page](https://platform.flisk.si/services), as links. According to its README, each line says one of four things: **connected**, **to do**, **ready**, or **not open yet**. The screen explains each in words, next to the line. Read the line before you press anything.
 
-Two services are not open to everyone yet. Analytics is invite only, and Traces takes reports from Flisk's own apps only. The platform tells you, so you do not look for a button that is not there. The README for the platform names what is not done yet.
+Two of them have rules worth knowing. **Analytics** is open to everybody who signs in, for 3 sites, with 1,000 page views and events a day for each person. **Traces** takes reports from Flisk's own apps only, so you cannot connect it. The README for the platform names what is not done yet.
+
+You set these services up yourself. The course [Node and React: build, ship and measure an app](/courses/node-react) does it step by step, with an app of your own.
 
 ## Code for this project
 

@@ -21,9 +21,9 @@ export const labDir = (lab) => `labs/${lab.id}`;
 // lab's folder is loaded before every command instead: that is where a lab's keys and settings go.
 // A cloud computer starts bare and small: put uv and flisk on the PATH (installed once, quietly) and pick a model its
 // two CPUs can answer with. npm installs into the learner's home, because /usr/local belongs to root. A learner's .env, loaded after, can still change LAB_MODEL.
-// Flisk needs Node 22.12, and some computers come with an older one (E2B: 20.9). The npm package `node` puts a newer one in the
-// learner's home, in about 7 seconds and without root.
-export const NODE = `node -e "const [a, b] = process.versions.node.split('.'); process.exit(a > 22 || (a == 22 && b >= 12) ? 0 : 1)" || npm install -g node@22`;
+// Flisk needs Node 20.9 (since 1.4.92), which E2B's computers have, so they install nothing here. On a computer with an older one, the
+// npm package `node` puts a newer one in the learner's home, in about 7 seconds and without root.
+export const NODE = `node -e "const [a, b] = process.versions.node.split('.'); process.exit(a > 20 || (a == 20 && b >= 9) ? 0 : 1)" || npm install -g node@22`;
 export const SETUP = `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; ${NODE}; command -v flisk || npm install -g @flisk-sh/flisk; } >/dev/null 2>&1`;
 export const inLabDir = (lab, command) => `${SETUP}; mkdir -p ${labDir(lab)} && cd ${labDir(lab)} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ${command}\n)`;
 // A lesson's commands run in one folder for the whole course, so a file from one lesson is there in the next. A lesson teaches

@@ -28,3 +28,10 @@ test('PRIVACY.md says what a public badge shows, and what stays up after a delet
     expect(text).toContain(must);
   }
 });
+
+test('PRIVACY.md says what a certificate keeps, opens and shows', () => {
+  const text = page.replace(/\s+/g, ' ');
+  for (const must of ['Check my app', 'package.json', 'app.flisk.si', 'the address of your app', 'the name of your repository', '`LEARN_CODE`', 'is not stored', 'help from AI was allowed', 'It has no end date', 'drawn in your browser', 'deletes the certificate too', 'The name you type for the certificate', 'the name you typed for it', 'you wrote the name yourself']) {
+    expect(text).toContain(must);
+  }
+});

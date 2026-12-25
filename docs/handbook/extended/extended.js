@@ -38,7 +38,7 @@ $('#products').innerHTML = [
   ['gel', 'GEL', 'Check a pull request', 'Most guards only report until you change them'],
   ['cilytics', 'Cilytics', 'See red, slow or unreliable builds', 'Reads a whole GitHub organization'],
   ['traces', 'Flisk Traces', 'See what broke in Flisk’s backends', 'Problems only. Approved people can read it'],
-  ['flisk-analytics', 'Flisk Analytics', 'See who visits your site', 'New accounts are by invitation for now'],
+  ['flisk-analytics', 'Flisk Analytics', 'See who visits your site', '3 sites, and 1,000 page views and events a day'],
   ['login', 'Login', 'Know who the visitor is', 'A signed token for one site, for 60 seconds'],
   ['connectors', 'Connectors', 'Reach another service for a person', 'A write waits for the person'],
 ].map(withIcon).join('');

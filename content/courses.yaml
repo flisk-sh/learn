@@ -53,6 +53,11 @@ paths:
       - Shop owner. Add tax and a discount to a price list.
       - Teacher. Turn points into grades for a whole class.
     courses: [first-code, run, publish, cloudflare]
+  - id: developer
+    title: From developer to a shipped app and an interview
+    who: You know some JavaScript, or you already work with React or Node, and you are looking for a job.
+    outcome: Your own Node and React app at a public address, its numbers, a certificate for LinkedIn, and good answers to the questions about it.
+    courses: [node-react, change, publish]
   - id: agents
     title: From app builder to running agents
     who: You can make an app and want agents to work on it safely.
@@ -98,6 +103,32 @@ courses:
     chapters:
       - title: From a blank screen to a working tool
         items: [start/the-terminal, start/your-first-program, start/put-it-on-a-page, start/work-with-an-ai, lab:80-first-program]
+  - id: node-react
+    track: ecosystem
+    book: [{ book: extended, page: 10 }, { book: products, page: 13 }, { book: handbook, page: 3 }]
+    title: "Node and React: build, ship and measure an app"
+    level: Medium
+    icon: ship
+    text: One app of your own, from an empty repository to a public address. You write the API and the page, choose where it runs, set up its settings and its numbers, and get a certificate for LinkedIn.
+    learn: [Write an API in Node that checks its input and its password, Build a page in React that says what is happening when something fails, Set up a project with its provider and secrets and deploy it yourself, Count visitors and one event that matters, Release a change with a branch and a test and a pull request, Explain your app in an interview]
+    before: Some JavaScript, such as functions, objects and await. Your own computer with Node.js 22.12 or newer and Git, and a GitHub account. Ship runs the app on a free account that you open at a provider.
+    chapters:
+      - title: Your account and your project
+        items: [node-react/your-account-and-your-project]
+      - title: The API in Node
+        items: [node-react/an-api-in-node, node-react/a-password-and-tests, lab:90-tracker-api]
+      - title: The page in React
+        items: [node-react/a-page-in-react, lab:91-tracker-page]
+      - title: One app
+        items: [node-react/one-app, lab:92-tracker-one-app]
+      - title: Ship it
+        items: [node-react/ship-it, lab:93-tracker-ship]
+      - title: Measure it
+        items: [node-react/measure-it, lab:94-tracker-measure]
+      - title: Change it like a professional
+        items: [node-react/change-it-like-a-professional, lab:95-tracker-change]
+      - title: Your certificate and your portfolio
+        items: [node-react/your-certificate-and-your-portfolio]
   - id: run
     track: ecosystem
     area: run

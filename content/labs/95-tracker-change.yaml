@@ -1,0 +1,71 @@
+id: 95-tracker-change
+title: "Release a change the way a team does"
+track: ecosystem
+level: intermediate
+duration_min: 45
+mode: guide
+runs_on: own
+project: job-tracker
+continues: [94-tracker-measure]
+goal: "A search field, from a branch to a number that says if people use it."
+build: "A pull request with a test and a green check, and a new version online."
+needs:
+  - "Your live app from lab 94"
+docs:
+  - label: "GitHub flow"
+    url: https://docs.github.com/en/get-started/using-github/github-flow
+steps:
+  - id: branch
+    task: "Work on a branch"
+    explain: "The version that visitors use stays as it is until you decide."
+    cmd: "b=$(git branch --show-current); echo \"$b\"; [ -n \"$b\" ] && [ \"$b\" != main ] || exit 3"
+    expect: "The name of your branch, such as search."
+    files: []
+  - id: rule
+    task: "Write the rule of the search, and its test"
+    explain: "A function without React is easy to test. The tests of the API run too, so you see at once if the change broke something."
+    cmd: "[ -s src/filter.js ] && [ -s test/filter.test.js ] || exit 3; npm install --no-audit --no-fund --silent && npm test"
+    expect: "pass 7 and fail 0."
+    files: ["src/filter.js", "test/filter.test.js"]
+  - id: page
+    task: "Use it in the page, and count who searches"
+    explain: "The field needs a label. The event goes out once for each visit, not for every letter."
+    cmd: "npm run build > /dev/null && grep -lE '(flisk).{0,40}jobs_searched' dist/assets/*.js && grep -q 'htmlFor=\"search\"' src/App.jsx || exit 3"
+    expect: "The name of one file."
+    files: ["src/App.jsx"]
+  - id: workflow
+    task: "Let GitHub run the tests and the build on every change"
+    explain: "Each action is named by its full commit, 40 letters and digits. A line that is not would be shown here."
+    cmd: |-
+      file=.github/workflows/check.yml
+      [ -s $file ] || exit 3
+      for part in pull_request 'npm ci' 'npm test' 'npm run build'; do grep -q "$part" $file || { echo "$part is missing"; exit 3; }; done
+      if grep 'uses:' $file | grep -vE '@[0-9a-f]{40}( |$)'; then exit 3; fi
+      echo GitHub will check every change
+    expect: "GitHub will check every change"
+    files: [".github/workflows/check.yml"]
+  - id: pull
+    task: "Open a pull request, read it, and merge it when it is green"
+    explain: "Write what changes, why, and how you checked it. Read the changed lines on GitHub as if somebody else wrote them."
+    cmd: "echo Open your repository on github.com in your browser"
+    expect: "A merged pull request with a green check."
+    check: hand
+    files: []
+  - id: live
+    task: "See the new version online"
+    explain: "The merge is a push to main. If the app sleeps, open it in your browser and wait for your page."
+    cmd: |-
+      . ./project.env
+      page=$(curl -fsS -m 20 "$APP/") || { echo "$APP does not answer. Open it in your browser, wait for your page, and try again"; exit 3; }
+      script=$(echo "$page" | grep -oE '/assets/[^"]+\.js' | head -n 1)
+      curl -fsS -m 20 "$APP$script" | grep -q jobs_searched && echo The search is online || { echo The live page is still the old one; exit 3; }
+    expect: "The search is online"
+    files: []
+  - id: numbers
+    task: "Search on your phone, and find it in your numbers"
+    product: "Flisk Analytics"
+    explain: "Open the tab Events in your site."
+    cmd: "echo Open https://analytics.flisk.si in your browser"
+    expect: "jobs_searched stands next to job_added."
+    check: hand
+    files: []
