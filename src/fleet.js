@@ -37,7 +37,12 @@ export function fleetClient(env, login, fetchImpl = fetch) {
     connections: () => call('connections'),
     connect: (provider, key) => call('connect_provider', provider, { key }),
     start: () => call('pod_create', '', { cpu: 2, ram: 4 }),
-    run: (id, command) => call('pod_run', id, { command, timeout: 60 }),
+    // Some providers wait for less time than a lab may take. Fleet then refuses the call before anything runs and names their limit.
+    run: async (id, command, seconds = 60) => {
+      const r = await call('pod_run', id, { command, timeout: seconds });
+      const most = r.status === 400 && Number(/waits at most (\d+) s\b/.exec(r.error)?.[1]);
+      return most && most < seconds ? { ...(await call('pod_run', id, { command, timeout: most })), seconds: most } : { ...r, seconds };
+    },
     write: (id, path, content) => call('pod_write_file', id, { path, content }),
     read: (id, path) => call('pod_read_file', id, undefined, `?path=${encodeURIComponent(path)}`),
     stop: (id) => call('pod_stop', id),

@@ -32,12 +32,12 @@ void (async () => {
     for (const box of $$('[data-safe]')) box.hidden = false;
     for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab, or a lesson with commands, to start your computer.'));
   } else {
-    const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.append(a);
+    const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.append(a);
   }
   // Sign-in returns to /labs. Go back to the page the learner left.
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#certificate' : '')); });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#learn-code' : '')); });
   const back = store.get('learn:back', '');
-  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^(\/uk)?\/(labs|courses|exam)\/[a-z0-9/-]+(#certificate)?$/.test(back)) location.replace(back); }
+  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^(\/uk)?\/(labs|courses|guides|exam)\/[a-z0-9/-]+(#learn-code)?$/.test(back)) location.replace(back); }
 
   // ---- progress: { lab id: [passed steps] } and [finished lessons]
   // learn:done holds the steps that a command checked. learn:self holds the steps that the learner says they did on their own
@@ -73,10 +73,19 @@ void (async () => {
     if (go && items.length && items.some((a) => a.dataset.done)) {
       const next = items.find((a) => !a.dataset.done);
       go.textContent = next ? 'Continue' : 'Start again';
+      if (go.dataset.fliskEvent) go.dataset.fliskEvent = go.dataset.fliskEvent.replace('.start', '.continue'); // not a new start
       if (next) go.href = next.getAttribute('href');
     }
   };
   paint();
+  // ---- the course outline beside a lesson or a lab. Where there is no room beside the text, a button opens it.
+  const outline = $('[data-outline]');
+  if (outline) {
+    const aside = outline.closest('.toc'), current = $('[aria-current]', aside);
+    outline.addEventListener('click', () => outline.setAttribute('aria-expanded', String(aside.toggleAttribute('data-open'))));
+    // A long course: start at this page when it is below the fold of the outline.
+    if (current && current.offsetTop + current.offsetHeight > aside.clientHeight) aside.scrollTop = current.offsetTop - aside.clientHeight / 2;
+  }
   const finish = $('[data-finish]');
   if (finish) finish.addEventListener('click', () => { const r = readSet(); r.add(finish.dataset.finish); store.set('learn:read', [...r]); });
 
@@ -171,7 +180,7 @@ void (async () => {
       if (r.signIn) {
         // The name in the header comes from a cookie of its own, which can outlive the session. Without this the page says both.
         document.cookie = 'learn_name=; Path=/; Secure; SameSite=Lax; Max-Age=0';
-        const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.replaceChildren(a);
+        const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.replaceChildren(a);
         state('off'); $('[data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
       return false;
     };
@@ -296,8 +305,11 @@ void (async () => {
         const li = check.closest('[data-step]'), out = $('[data-out]', li), verdict = $('[data-verdict]', li);
         if (!(await open())) { verdict.hidden = false; verdict.dataset.ok = '0'; verdict.textContent = who ? 'Open a computer first.' : 'Sign in first: the check runs on your computer.'; return; }
         check.disabled = true; out.hidden = false; out.textContent = 'Running the check on your computer…'; verdict.hidden = true;
+        // A model on a small computer can take minutes. The seconds show that nothing hangs.
+        const began = Date.now(), most = li.closest('[data-most]').dataset.most;
+        const tick = setInterval(() => { const s = Math.round((Date.now() - began) / 1000); if (s >= 5) out.textContent = `Still running: ${s} seconds. This lab gives a step up to ${most}. Keep this page open.`; }, 1000);
         const r = await send('/api/check', () => ({ step: check.dataset.check }));
-        check.disabled = false;
+        clearInterval(tick); check.disabled = false;
         if (r.error) { out.textContent = r.error; lost(r); return; }
         out.textContent = `$ ${r.command}\n${r.output || '(no output)'}`;
         verdict.hidden = false; verdict.dataset.ok = r.ok ? '1' : '0';
@@ -488,7 +500,7 @@ void (async () => {
     const home = (data, note) => {
       clearInterval(tick);
       const out = note ? [line(note)] : [];
-      if (data.signIn) { const a = link(real.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; out.push(a); }
+      if (data.signIn) { const a = link(real.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; out.push(a); }
       else if (data.error && !data.attempts) out.push(line(data.error));
       else if (data.nextAt) out.push(line(`You can start your next exam on ${moment(data.nextAt)}.`));
       else out.push(button('Start the exam', 'p', start));
@@ -595,11 +607,22 @@ void (async () => {
     if (now.open) take(now.open); else home(now);
   }
 
+  // ---- the sample certificate on a course page (docs/adr/0022). Without it the page still says everything, so a failed load shows nothing.
+  const samples = $$('[data-sample]');
+  let drawn; // done when the samples have their place, so nothing above the panel moves any more
+  if (samples.length) {
+    drawn = import('/certificate.js').then((m) => samples.forEach((box, i) => {
+      $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { lang: LANG, date: utcDay(Date.now()), url: `https://learn.flisk.si/courses/${box.dataset.sample}`, id: `sample${i}` });
+      box.hidden = false;
+    })).catch(() => {});
+  }
+
   // ---- "Check my app" on a course page (ADR 22). Asked for only when the panel comes into view, so reading the course costs no request.
   const cert = $('[data-certificate]');
   if (cert) {
     const state = $('[data-certificate-state]', cert), kind = cert.dataset.certificate;
     const earned = (c, checks) => {
+      $('[data-sample]', cert)?.remove(); // the real one takes its place
       const title = el('h3', '', checks?.length ? 'Your app passed every check' : 'You have this certificate'); title.tabIndex = -1;
       const more = el('p', 'm', 'It is also with your results on the '); more.append(link('/exam/foundations', 'exam page'), '. Delete my results there deletes it too.');
       state.replaceChildren(title, ...(checks?.length ? [list(checks)] : []), badgePanel(c), more);
@@ -613,6 +636,7 @@ void (async () => {
     };
     const ready = (me) => {
       const say = el('p', 'm'), out = el('div'), form = el('form', 'cform'), input = el('input'), go = el('button', 'p', 'Check my app');
+      go.dataset.fliskEvent = `${kind}.check`; // Flisk Analytics counts the press, without the name or the repository
       say.setAttribute('role', 'status');
       const name = el('label', '', 'Your repository on GitHub'), field = el('span', 'crepo');
       input.name = 'repo'; input.id = 'certificate-repo'; name.htmlFor = input.id; input.value = cert.dataset.repo; input.required = true; input.maxLength = 100;
@@ -622,7 +646,7 @@ void (async () => {
         e.preventDefault(); go.disabled = true; out.replaceChildren(); say.textContent = 'Checking your app. This can take 30 seconds…';
         const r = await post('/api/certificate/check', { course: kind, repo: input.value.trim() });
         go.disabled = false;
-        if (r.certificate) { earned(r.certificate, r.checks); return; }
+        if (r.certificate) { window.flisk?.(`${kind}.passed`); earned(r.certificate, r.checks); return; }
         if (r.checks) out.append(list(r.checks));
         const good = (r.checks || []).filter((c) => c.state === 'ok').length;
         say.textContent = r.error ? `${r.error}${r.nextAt ? ` You can check again at ${new Date(r.nextAt).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' })}.` : ''}`
@@ -632,14 +656,19 @@ void (async () => {
         copyRow('LEARN_CODE', me.code, (t) => { say.textContent = t; }), el('h3', '', '2. Check your live app'), form, say, out);
     };
     const start = async () => {
-      if (!who) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; state.replaceChildren(a); return; }
+      if (!who) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       const res = await fetch(`/api/certificate?course=${encodeURIComponent(kind)}`).catch(() => null);
       const me = res ? await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Open this page again.' })) : { error: 'No connection. Open this page again when you are online.' };
-      if (me.signIn) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; state.replaceChildren(a); return; }
+      if (me.signIn) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       if (me.error) { state.replaceChildren(el('p', '', me.error)); return; }
       if (me.certificate) earned(me.certificate); else ready(me);
     };
-    const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); void start(); } }, { rootMargin: '300px' });
+    const open = async () => {
+      await start();
+      // The Ship lesson and the way back from the sign-in lead to the code. The browser went there before the sample above it had its place.
+      if (location.hash === '#learn-code') { await drawn; state.scrollIntoView(); }
+    };
+    const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); void open(); } }, { rootMargin: '300px' });
     seen.observe(cert);
   }
 

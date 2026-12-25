@@ -4,7 +4,7 @@ import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passag
 import { certificate } from './certificate.js';
 import { badgeStatus, exam, publicBadges } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
-import { courseId, endedIn, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, safeFolder, stepOf } from './labs.js';
+import { MODEL_SECONDS, courseId, endedIn, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, safeFolder, secondsFor, stepOf } from './labs.js';
 import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { logError } from './log.js';
@@ -152,19 +152,19 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
     if (!step?.cmd) return json(404, { error: 'No such step.' });
     // A step on the learner's own computer is never run here, so it can never come back as passed.
     if (isSelfStep(step)) return json(409, { error: 'This step is done on your own computer. Run it there, then press "I did this".', own: true });
-    const r = await fleet.run(id, inLabDir(lab, step.cmd));
+    const r = await fleet.run(id, inLabDir(lab, step.cmd), secondsFor(lab));
     if (r.error) return failed(r);
     const exitCode = Number(r.data.exitCode), output = outputOf(r.data);
     // Exit 3 means that the learner's own file is not ready yet. Any other failure of a step that uses a Flisk product is most likely
     // the product's, and is reported (docs/adr/0018). The output is never sent.
     if (step.product && exitCode !== 0 && exitCode !== 3) sendTrace(env, ctx, stepRow(lab, step, `failed, exit ${exitCode}`));
-    return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output }) }) });
+    return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output, seconds: r.seconds }) }) });
   }
 
   if (path === '/api/run') {
     const command = String(body.command || '').trim();
     if (!command || command.length > 2000) return json(400, { error: 'Type a command.' });
-    const r = await fleet.run(id, course ? inLessonDir(course, command) : inLabDir(lab, command));
+    const r = await fleet.run(id, course ? inLessonDir(course, command) : inLabDir(lab, command), secondsFor(lab));
     if (r.error) return failed(r);
     const { stdout, folder } = course ? endedIn(r.data.stdout) : r.data;
     return json(200, { exitCode: Number(r.data.exitCode), output: outputOf({ ...r.data, stdout }), ...(course && folder && { folder }) });
@@ -279,10 +279,10 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 // The paths a problem is reported under in full. Any other is cut to its first part.
 const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/api/certificate/name', '/auth/login', '/auth/logout'];
 export default {
-  // A lab command may run for 60 seconds, so only a longer answer is slow.
+  // A command of a lab with a model may run for four minutes, so only a longer answer is slow.
   fetch: traced(async (request, env, ctx) => withSecurityHeaders(await handle(request, env, { ctx }).catch((err) => {
     logError('[learn]', err);
     failed(request, err);
     return json(500, { error: 'Something broke on our side.' });
-  })), { routes: ROUTES, slowMs: 65_000 }),
+  })), { routes: ROUTES, slowMs: (MODEL_SECONDS + 5) * 1000 }),
 };

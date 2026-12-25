@@ -102,6 +102,9 @@ describe('labs', () => {
   test('npm install -g writes to a folder the learner owns and the PATH has', () => {
     expect(SETUP).toContain('npm_config_prefix=$HOME/.npm-global');
     expect(SETUP).toContain('$HOME/.npm-global/bin');
+    // E2B's basic computer has 473 MB: without swap a model is killed there, and the swap has to be there before anything is installed.
+    expect(SETUP.indexOf('swapon /swapfile')).toBeGreaterThan(0);
+    expect(SETUP.indexOf('swapon /swapfile')).toBeLessThan(SETUP.indexOf('command -v uv'));
   });
   test('file names stay inside the lab folder', () => {
     expect(safeFile('src/app.py')).toBe('src/app.py');

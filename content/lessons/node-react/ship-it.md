@@ -8,6 +8,7 @@ sources:
   - [Ship, https://github.com/flisk-sh/ship#readme]
   - [Only free providers, https://github.com/flisk-sh/ship/blob/main/docs/adr/0010-own-free-providers.md]
   - [The list of providers that Ship reads, https://github.com/flisk-sh/ship/blob/main/src/fleet-providers.generated.js]
+  - [Box API keys (Upstash), https://upstash.com/docs/box/overall/quickstart]
   - [A stopped app wakes on a visit, https://github.com/flisk-sh/ship/blob/main/docs/adr/0014-wake-on-visit.md]
   - [A push redeploys a running app, https://github.com/flisk-sh/ship/blob/main/docs/adr/0015-redeploy-on-push.md]
 ---
@@ -30,7 +31,8 @@ So Ship needs nothing special from your code. An app that starts from a clean co
 1. Open Ship and sign in with GitHub.
 2. Pick `job-tracker` from your Flisk projects, or type `your-name/job-tracker`. Press **Deploy**.
 3. Ship asks for a provider. This is where your app will run, on an account that belongs to you. Ship recommends Upstash, because its own steps were tried there.
-4. Open the provider, sign up, create an API key there and paste it into Ship. The key is stored sealed, and is never shown again. Then the deploy goes on by itself.
+4. Open the provider and sign up. In Upstash, choose **Box** in the menu, then **Settings**, then [Box API Keys](https://console.upstash.com/box?tab=settings&section=api-keys), and create a key there. Upstash has other products with keys of their own, and Ship needs the one for Box.
+5. Paste the key into Ship. It is stored sealed, and is never shown again. Then the deploy goes on by itself.
 
 Read the provider's terms before you agree. Ship's list, read on 2026-12-24, says that Upstash has a free plan with 5 CPU hours a month. Ship uses only providers that have a free offer. It cannot see how much of yours is left. If a provider asks for a payment card and you do not want that, choose another one under **Use another provider**.
 
@@ -70,7 +72,7 @@ In Ship, open the project and its tab **Secrets**. Save two:
 | Name | Value |
 | --- | --- |
 | `APP_PASSWORD` | The password from your password manager |
-| `LEARN_CODE` | Your code from [the page of this course](/courses/node-react), under the certificate. Sign in to see it |
+| `LEARN_CODE` | [Your code](/courses/node-react#learn-code), on the page of this course. Sign in to see it |
 
 Press **Redeploy with these secrets**. A program reads its settings when it starts, so a new value needs a new start. The log now has the line `write app secrets: APP_PASSWORD, LEARN_CODE`: the names, never the values.
 

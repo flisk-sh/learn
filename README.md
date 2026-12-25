@@ -32,6 +32,7 @@ bun test test
 | --- | --- | --- |
 | A course, or the order of lessons | `content/courses.yaml` | |
 | A lesson | `content/lessons/<course>/<lesson>.md`. `files: [a.js]` adds Edit buttons, `computer: own` says it is not for a Fleet computer ([ADR 20](docs/adr/0020-a-computer-beside-every-lesson-with-commands.md)) | |
+| A page that answers one question people search for | `content/guides/<slug>.md`, and the same name in `content/uk/guides`. `course` is the course it leads to ([ADR 26](docs/adr/0026-answer-one-question.md)). Run every command on it first | |
 | A lab | `content/labs/<lab>.yaml` (the AI Engineering order is in `content/parts.yaml`). `project: <folder>` says that it runs in the learner's own repository ([ADR 21](docs/adr/0021-the-learner-sets-everything-up.md)) | `bun scripts/labs-data.mjs` |
 | A practice question | `content/exam/foundations-practice-1.json`. The right answers come first in `options`; the page shuffles them | |
 | The short handbook | `docs/handbook/handbook.html` | `sh docs/handbook/build.sh` |
@@ -39,6 +40,7 @@ bun test test
 | The Product Guide | `docs/handbook/products/products.js`. Every product on the map needs an entry, with its source | `sh docs/handbook/products/build.sh` |
 | What "Check my app" looks at | `src/app-check.js`; which course has a certificate: `src/certificate-kinds.js`. badges.flisk.si needs a page for each kind | |
 | How a certificate looks | `web/certificate-art.js` and `web/qr.js`. Copy both to `src/` in flisk-sh/badges, unchanged. The words on each kind, in both languages: `LOOK` in `web/certificate.js` | |
+| The picture of a shared course link | `scripts/render-course-pictures.mjs`, for each course with a certificate | `bun scripts/render-course-pictures.mjs` |
 | The Ukrainian of a page | `content/uk/pages.yaml`, or `content/uk/live.yaml` for text that appears later. The English text is the key ([ADR 23](docs/adr/0023-learn-in-ukrainian.md)). `bun test test/uk.test.js` names what is missing | |
 | The Ukrainian of a lesson or a lab | `content/uk/lessons/<course>/<lesson>.md` (`<<1>>` stands for the first block of code) and `content/uk/labs/<lab>.yaml`. When the English changes, change this too, then put the new mark in `of` ([ADR 24](docs/adr/0024-the-node-and-react-course-in-ukrainian.md)) | |
 | A page's layout | `src/site.js`, `web/app.css`, `web/app.js` | `bun scripts/render-next-cta.mjs` |
@@ -57,11 +59,24 @@ That covers the Flisk 101 lessons (`content/101`), the docs behind Ask, the prod
 
 A merge to `main` deploys. `wrangler.toml` lists the address, the bindings to Inference and Ship, and the secrets. Calls to Fleet are signed with `FS1_KEY_<time>`, which flisk-sh/secrets makes and replaces.
 
+## Where learners stop
+
+For a course with a certificate, Flisk Analytics counts these steps (Events tab of learn.flisk.si there), in both languages together:
+
+| Event | When |
+| --- | --- |
+| `node-react.start`, `node-react.continue` | The course button on the course page: the first time, or by somebody who comes back |
+| `node-react.halfway`, `node-react.finish` | "Done" on the last lesson of the first half of the chapters, and of the course |
+| `node-react.check`, `node-react.passed` | "Check my app" was pressed, and the app passed |
+| `sign_in` | A sign-in link was pressed, on any page of Learn |
+
+The Pages tab has the views of the course page and of each lesson and lab. It lists the ten busiest pages, so for the rest ask for one day at a time. An event has no GitHub name, repository or typed text. Like a page view, it has a visitor code that changes every day, so nobody can be followed from one day to the next, and the numbers are counts of steps, not of the same people.
+
 ## Limits to know
 
 - A written answer is capped at 60 a day for everyone and 12 a day per visitor (`LEARN_AI_PER_DAY`).
 - "Check my app": 10 times an hour for each person, and about 300 a day for everyone.
-- A command on a computer may run for 60 seconds at most (Fleet's limit).
+- A command on a computer may run for 60 seconds, and for 4 minutes in a lab with a model (`secondsFor` in `src/lab-steps.js`). Some providers allow less; then theirs counts.
 - Each command is a new shell. In a lab, a `.env` file in the lab's folder is loaded before every command. In a lesson, the folder you went to with `cd` is kept.
 - Finished lessons and passed steps are kept in the learner's browser, not on the server.
 

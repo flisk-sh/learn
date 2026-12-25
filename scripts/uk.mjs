@@ -25,11 +25,14 @@ export function withCode(uk, english, where) {
 }
 
 /** { title, of, body } of a lesson in Ukrainian, or null when there is none. */
-export function ukLesson(ref) {
-  const path = `content/uk/lessons/${ref}.md`;
+export const ukLesson = (ref) => ukText('lessons', ref);
+/** The same for a guide, which also has a description. */
+export const ukGuide = (slug) => ukText('guides', slug);
+function ukText(folder, ref) {
+  const path = `content/uk/${folder}/${ref}.md`;
   if (!existsSync(at(path))) return null;
   const [, front, ...rest] = text(path).split(/^---\n/m);
-  return { ...Bun.YAML.parse(front), body: withCode(rest.join('---\n'), text(`content/lessons/${ref}.md`), path) };
+  return { ...Bun.YAML.parse(front), body: withCode(rest.join('---\n'), text(`content/${folder}/${ref}.md`), path) };
 }
 
 /** A lab in Ukrainian: the same steps and commands, with other words. null when there is none. */
@@ -82,6 +85,7 @@ function ukPage(html, path, { translate, here, missing }) {
   return out
     .replace('<html lang="en">', '<html lang="uk">')
     .replace(/(<link rel="canonical" href="|<meta property="og:url" content=")[^"]*"/g, (_, start) => `${start}${SITE}${ukPath(path)}"`)
+    .replace(/(<meta property="og:image" content="[^"]*\/og\/[a-z0-9-]+)\.png"/, '$1-uk.png"')
     .replace('<script src="/app.js" defer></script>', '<script type="module" src="/uk.js"></script>\n<script src="/app.js" defer></script>');
 }
 

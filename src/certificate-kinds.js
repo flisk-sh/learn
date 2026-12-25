@@ -4,6 +4,7 @@ export const CERTIFICATES = {
   'node-react': {
     title: 'Node.js and React on Flisk',
     repo: 'job-tracker', // the name the course uses; the learner may choose another
+    picture: 'What you finish with: a certificate for a working Node.js and React app', // of web/og/<course>.png, for a shared link
     version: '1', // of the check below; a new number when what is checked changes
   },
 };

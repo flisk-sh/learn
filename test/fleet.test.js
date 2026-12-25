@@ -43,6 +43,19 @@ describe('calls to fleet', () => {
     expect(new Set(sent.map((r) => r.headers.authorization)).size).toBe(sent.length);
   });
 
+  test('a provider that waits for less time than the lab gets the command again with its own limit', async () => {
+    const asked = [];
+    const fetchImpl = async (url, init) => {
+      const { timeout } = JSON.parse(init.body);
+      asked.push(timeout);
+      return timeout > 120 ? Response.json({ error: 'langsmith waits at most 120 s for one command; send timeout 120 or less, or split the command' }, { status: 400 }) : Response.json({ exitCode: 0 });
+    };
+    const c = fleetClient({ [`FS1_KEY_${KID}`]: priv, FLEET_URL: FLEET }, 'ada', fetchImpl);
+    expect(await c.run('p', 'ls', 240)).toMatchObject({ status: 200, seconds: 120 });
+    expect(await c.run('p', 'ls')).toMatchObject({ status: 200, seconds: 60 });
+    expect(asked).toEqual([240, 120, 60]);
+  });
+
   test('Practice is on with a key and off without one', () => {
     expect([fleetReady({ [`FS1_KEY_${KID}`]: priv }), fleetReady({})]).toEqual([true, false]);
   });

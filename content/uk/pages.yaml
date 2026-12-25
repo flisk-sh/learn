@@ -5,6 +5,7 @@
 # ---- names that stay as they are
 "Flisk Learn": "Flisk Learn"
 "Flisk Learn: courses, labs and an exam": "Flisk Learn: курси, лаби та іспит"
+"What you finish with: a certificate for a working Node.js and React app": "Що ти отримаєш у кінці: сертифікат за робочий застосунок на Node.js і React"
 "Flisk Foundations": "Flisk Foundations"
 "Cloudflare Workers": "Cloudflare Workers"
 "Node.js and React on Flisk": "Node.js і React на Flisk"
@@ -169,6 +170,11 @@
 "What you will learn": "Чого ти навчишся"
 "Course outline": "Зміст курсу"
 "Before you start": "Перш ніж почати"
+"Your certificate at the end": "Твій сертифікат наприкінці"
+"Sample certificate": "Зразок сертифіката"
+"Finish the project and get this. Free, for your CV and LinkedIn.": "Заверши проєкт і отримай такий. Безкоштовно, для резюме й LinkedIn."
+"How to get it": "Як його отримати"
+"A sample. Yours has your name, your date and its own number. When you make it public, its QR code opens a page that confirms it.": "Це зразок. На твоєму будуть твоє ім’я, дата і власний номер. Коли зробиш його публічним, QR-код відкриватиме сторінку, яка його підтверджує."
 "Read in the handbook": "Почитай у довіднику"
 "Read in the handbook:": "Почитай у довіднику:"
 "Handbook, page {}": "Довідник, сторінка {0}"
@@ -537,3 +543,10 @@
 "The search is online": "The search is online"
 "GitHub flow": "GitHub flow"
 "Ship": "Ship"
+
+# ---- guides (docs/adr/0026)
+"Short answers": "Короткі відповіді"
+"Build a whole app this way": "Збудуй так цілий застосунок"
+"The free course": "Безкоштовний курс"
+"goes from an empty repository to a public address, with a password, tests and a certificate.": "веде від порожнього репозиторію до публічної адреси, з паролем, тестами й сертифікатом."
+"See the course": "Переглянути курс"
