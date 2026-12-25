@@ -1,11 +1,11 @@
 # 0029. The exams in Ukrainian, and what else is still in English
 
-Status: Proposed (2026-12-25). Part 1 is built with this ADR. Parts 2 and 3 wait for the owner. It changes the part of [0023](0023-learn-in-ukrainian.md) that kept all questions in English.
+Status: Accepted (2026-12-25, by the owner) for items 1 to 5 of the list below. Decision 4, the real exam, is not accepted, so its questions stay in English. Items 6 to 10 are not decided. It changes the part of [0023](0023-learn-in-ukrainian.md) that kept all questions in English.
 
 ## In short
 
 - The practice exam is in Ukrainian on `/uk/exam`. The right answers come only from the English file, so the two languages cannot disagree about them.
-- The real exam stays in English until a person who knows Flisk has read the Ukrainian questions. The certificate depends on it.
+- The real exam stays in English. The certificate depends on it. Decision 4 says how it could change.
 - What else is still in English is listed here with a score, so that nobody has to look for it again.
 
 ## Context
@@ -19,11 +19,11 @@ A page that is Ukrainian until the moment you press "Start" is a trap: the learn
 1. **The practice exam.** `content/uk/exam/foundations-practice-1.yaml` has the words of each question, each option and each reason. The options stand in the order of the English file. The file cannot say which option is right: the build refuses any other field. The build also stops when a question or an option is missing, or two options are the same.
 2. **What a test checks:** the right answers, their number, the area and the source are the English ones. Commands, file names, product names and numbers stand in the same option in both languages, so a swapped option shows. A changed English file makes the test fail until somebody has read the Ukrainian again (`of:`).
 3. **What a test cannot check:** whether a wrong option became true, or a right one unclear. A person has to read it.
-4. **The real exam, proposed.** The Ukrainian lives beside the English in the private repository flisk-sh/learn-exam, under the id of each question. The server still picks, shuffles and grades by place and never by text, so grading does not change. The learner chooses the language before Start, and sees the English of a question with one press. Each question is used only after a person has approved it. The result does not say the language.
+4. **The real exam, if the owner ever wants it.** The Ukrainian lives beside the English in the private repository flisk-sh/learn-exam, under the id of each question. The server still picks, shuffles and grades by place and never by text, so grading does not change. The learner chooses the language before Start, and sees the English of a question with one press. Each question is used only after a person has approved it. The result does not say the language.
 
 ## What is still in English
 
-Looked at on 2026-12-25: every page of the build, the screens of Platform with a project, and the pages of a certificate. ICE is impact, confidence and ease, 1 to 10 each, and their average.
+Looked at on 2026-12-25, before items 1 to 5 were done: every page of the build, the screens of Platform with a project, and the pages of a certificate. ICE is impact, confidence and ease, 1 to 10 each, and their average.
 
 | | What | I | C | E | ICE |
 | --- | --- | --- | --- | --- | --- |

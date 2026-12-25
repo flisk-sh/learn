@@ -557,3 +557,13 @@
 "Page not found": "Сторінку не знайдено"
 "The address may be old, or mistyped.": "Адреса могла застаріти, або в ній помилка."
 "See all courses": "Усі курси"
+
+# A lesson and a lab with a computer beside them
+"Run this lesson on it. It is yours, from the provider you connect to Fleet, and it cannot harm your own.": "Виконуй цей урок на ньому. Він твій, від провайдера, якого ти підключаєш до Fleet, і твоєму власному не зашкодить."
+"A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there. It stops by itself, usually after an hour. Files that you save in the editor stay in this browser and come back on the next computer.": "Комп’ютер із Linux і Node.js. Команда може тривати до 60 секунд. Тека, у яку ти переходиш через cd, запам’ятовується, і наступний урок цього курсу починається в ній. Комп’ютер зупиняється сам, зазвичай через годину. Файли, збережені в редакторі, лишаються в цьому браузері й повертаються на наступному комп’ютері."
+"~/lessons/first-code": "~/lessons/first-code"
+"JavaScript first steps": "Перші кроки в JavaScript (англійською)"
+"Total: 10": "Total: 10"
+"Total: 36": "Total: 36"
+"Edit {}": "Редагувати {0}"
+"Check step {n}": "Перевірити крок {0}"

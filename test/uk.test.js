@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 import { build } from '../scripts/build.mjs';
 import { allWords, liveWords, mark, ukQuestions, withCode } from '../scripts/uk.mjs';
+import { itemPath } from '../src/site.js';
 import { hasLatin, translator } from '../web/translate.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -62,20 +63,20 @@ describe('what the page says later is translated too', () => {
 });
 
 describe('the course in Ukrainian follows the English one', () => {
-  const lessons = readdirSync(new URL('../content/uk/lessons/node-react', import.meta.url)), labs = readdirSync(new URL('../content/uk/labs', import.meta.url));
-  test('the whole course is translated: every lesson and every lab', () => {
-    const items = courses.find((c) => c.id === 'node-react').chapters.flatMap((c) => c.items);
-    expect(lessons.length + labs.length).toBe(items.length);
-    for (const i of items) expect([...ukrainian.pages.keys()].some((p) => p.endsWith(i.lab ? `/${i.lab.id}` : `/${i.ref}`)), i.title).toBe(true);
+  const lessons = readdirSync(new URL('../content/uk/lessons', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.md')), labs = readdirSync(new URL('../content/uk/labs', import.meta.url));
+  test.each(['node-react', 'first-code'])('the whole course %s is translated: every lesson and every lab', (id) => {
+    const course = courses.find((c) => c.id === id);
+    for (const i of course.chapters.flatMap((c) => c.items)) expect(ukrainian.pages.has(itemPath(course, i)), i.title).toBe(true);
+    expect(ukrainian.pages.get(`/courses/${id}`)).not.toContain('позначені EN');
   });
   // A failing name here means: the English text changed. Read what changed, change the Ukrainian, then write the new mark in `of`.
-  test.each([...lessons.map((f) => `lessons/node-react/${f}`), ...labs.map((f) => `labs/${f}`)])('%s was made from the English text of today', (f) => {
+  test.each([...lessons.map((f) => `lessons/${f}`), ...labs.map((f) => `labs/${f}`)])('%s was made from the English text of today', (f) => {
     expect(/^of: "?(\w+)"?$/m.exec(read(`content/uk/${f}`))[1], 'the new mark').toBe(mark(`content/${f}`));
   });
   test('the code to save and the commands are the same in both languages', () => {
     const code = (html) => html.match(/(?<=<pre[^>]*>)[\s\S]*?(?=<\/pre>)/g) || [];
     for (const f of [...lessons, ...labs]) {
-      const [path] = [...ukrainian.pages.keys()].filter((p) => p.endsWith(`/${f.replace(/\.\w+$/, '')}`));
+      const [path] = [...ukrainian.pages.keys()].filter((p) => p.endsWith(`/${f.split('/').pop().replace(/\.\w+$/, '')}`));
       expect(code(ukrainian.pages.get(path)), path).toEqual(code(pages.get(path)));
     }
   });
