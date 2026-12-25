@@ -10,6 +10,8 @@ void (async () => {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } },
   };
+  // The language of this page. What this file says in English is translated on the Ukrainian pages by web/uk.js (docs/adr/0023).
+  const LANG = document.documentElement.lang || 'en';
   const LIMIT = 'Flisk has used its free requests for today, so computers, answers and sign-in are paused until 00:00 UTC. Courses and the practice exam still work.';
   const post = async (path, body) => {
     const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
@@ -35,7 +37,7 @@ void (async () => {
   // Sign-in returns to /labs. Go back to the page the learner left.
   document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#certificate' : '')); });
   const back = store.get('learn:back', '');
-  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^\/(labs|courses|exam)\/[a-z0-9/-]+(#certificate)?$/.test(back)) location.replace(back); }
+  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^(\/uk)?\/(labs|courses|exam)\/[a-z0-9/-]+(#certificate)?$/.test(back)) location.replace(back); }
 
   // ---- progress: { lab id: [passed steps] } and [finished lessons]
   // learn:done holds the steps that a command checked. learn:self holds the steps that the learner says they did on their own
@@ -332,8 +334,8 @@ void (async () => {
   // panel keeps its own state in `a.badge` and in `latest`, so "See all my results" never shows an older state than the one the person
   // just made.
   const latest = {};
-  const utcDay = (t) => new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const utcMonth = (t) => new Date(t).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const utcDay = (t, lang = LANG) => new Date(t).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const utcMonth = (t) => new Date(t).toLocaleDateString(LANG, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const BADGES = 'https://badges.flisk.si';
   const outside = (href, text) => { const a = link(href, text); a.rel = 'noopener noreferrer'; a.target = '_blank'; a.append(el('span', 'vh', ' (opens in a new tab)')); return a; };
   const copyButton = (what, box, say) => button('Copy', 'sm', async () => {
@@ -381,7 +383,8 @@ void (async () => {
     const parts = { preview: el('div'), form: el('div'), files: el('div'), note() {} };
     parts.preview.append(el('p', 'm', 'Drawing your certificate…'));
     import('/certificate.js').then((m) => {
-      const made = m.certificateParts(a, { login: who || a.login, title: PROJECTS[a.kind], date: utcDay(a.started), url }, {
+      const made = m.certificateParts(a, { login: who || a.login, date: (lang) => utcDay(a.started, lang), url }, {
+        lang: store.get('learn:certlang', LANG), chose: (lang) => store.set('learn:certlang', lang),
         save: (name) => post('/api/certificate/name', { course: a.kind, name }),
         saved: () => { shown(true); return a.badge.public ? 'Saved. Your public page shows it when it is built again, in a few hours.' : 'Saved.'; },
         tools: { el, button },
@@ -473,8 +476,8 @@ void (async () => {
   if (real) {
     const intro = [...real.childNodes], state = $('[data-exam-state]', real), KEY = 'learn:exam';
     const AREAS = { run: 'Run an app locally', agents: 'Agents, computers and models', publish: 'Publish and get found', change: 'Change things safely', identity: 'Sign-in and connections' };
-    const day = (t) => new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
-    const moment = (t) => new Date(t).toLocaleString('en', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const day = (t) => new Date(t).toLocaleDateString(LANG, { day: 'numeric', month: 'long', year: 'numeric' });
+    const moment = (t) => new Date(t).toLocaleString(LANG, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
     let open = null, mine = null, tick, sending = false;
     const load = async () => {
       const res = await fetch('/api/exam').catch(() => null);
@@ -622,7 +625,7 @@ void (async () => {
         if (r.certificate) { earned(r.certificate, r.checks); return; }
         if (r.checks) out.append(list(r.checks));
         const good = (r.checks || []).filter((c) => c.state === 'ok').length;
-        say.textContent = r.error ? `${r.error}${r.nextAt ? ` You can check again at ${new Date(r.nextAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}.` : ''}`
+        say.textContent = r.error ? `${r.error}${r.nextAt ? ` You can check again at ${new Date(r.nextAt).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' })}.` : ''}`
           : `${good} of ${r.checks.length} done. You can check ${r.left} more time${r.left === 1 ? '' : 's'} this hour.`;
       });
       state.replaceChildren(el('h3', '', '1. Save your code in Ship'), el('p', '', 'Add it in the Secrets tab of your project as LEARN_CODE. It shows that the app and its settings are yours. It is not a password: your app shows it to everyone, and it works only for you.'),

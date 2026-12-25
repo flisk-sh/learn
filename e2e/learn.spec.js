@@ -587,3 +587,36 @@ test.describe('a lesson on a computer that runs its commands', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:computer')))).not.toBe(old);
   });
 });
+
+// docs/adr/0023 and 0025: Ukrainian is a choice. The page, what appears on it later, and the certificate.
+test.describe('in Ukrainian', () => {
+  test.use({ locale: 'uk-UA' });
+  test('the first page follows the browser until somebody chooses, and other addresses stay what they are', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/uk$/);
+    await page.goto('/labs/90-tracker-api');
+    await expect(page).toHaveURL(/\/labs\/90-tracker-api$/);
+    await page.getByRole('link', { name: 'Українська' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Збудуй API і замкни його' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+    await page.getByRole('link', { name: 'English', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Build the API, and lock it' })).toBeVisible();
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Українська' })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+  test('the certificate has a language of its own', async ({ page }) => {
+    test.skip(Boolean(process.env.BASE_URL), 'a certificate on the live site belongs to a person');
+    await page.route('https://badges.flisk.si/**', (r) => r.fulfill(pageAnswer(404)));
+    await page.goto('http://localhost:8897/uk/courses/node-react#certificate');
+    const panel = page.locator('#certificate'), sheet = panel.locator('.csheet');
+    await panel.getByLabel('Твій репозиторій на GitHub').fill('job-tracker');
+    await panel.getByRole('button', { name: 'Перевірити мій застосунок' }).click();
+    await expect(sheet).toContainText('СЕРТИФІКАТ ПРО ЗАВЕРШЕННЯ');
+    await panel.getByLabel('English').check();
+    await expect(sheet).toContainText('CERTIFICATE OF COMPLETION');
+    await page.reload();
+    await expect(panel.locator('.csheet')).toContainText('CERTIFICATE OF COMPLETION');
+    await expect(panel.getByRole('button', { name: 'Зробити публічним' })).toBeVisible();
+  });
+});

@@ -24,6 +24,8 @@ const level = (l) => ({ beginner: 'Basic', intermediate: 'Medium', advanced: 'Ad
 export const time = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} hr${min % 60 ? ` ${min % 60} min` : ''}`);
 // A check may end with `exit 3`. In the learner's own terminal that would close the window, so the page shows it in ( ), a shell of its own.
 export const shownCommand = (cmd) => (/\bexit \d/.test(cmd) ? `(${cmd})` : cmd);
+// Text between these two is never looked up for a translation (scripts/uk.mjs, which also takes them out of every page).
+export const AS_IS = ['<!--as-is-->', '<!--/as-is-->'];
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function layout({ path, title, description, body, nav = '', robots = '' }) {
@@ -106,7 +108,9 @@ const certificatePanel = (id, { title, repo } = CERTIFICATES[id] || {}) => (titl
 <p>Finish the app, and Flisk Learn opens it like a visitor and checks it. When every line passes, you get a certificate for your LinkedIn profile. Free, and private until you share it.</p>
 <noscript><p><b>The check needs JavaScript.</b></p></noscript><div data-certificate-state><p class="m">Loading…</p></div>
 <details><summary>What it proves</summary><p>That you, the owner of this GitHub account, control a working app with a Node.js API, a React page, a password, and its own analytics, on the day of the check. Nobody watched you build it, and help from AI was allowed. The certificate says so.</p></details></div></div></section>` : '');
-export const coursePage = (course, track) => {
+// `note` is for the Ukrainian pages: which part of a page is still in English (docs/adr/0023).
+const noteOf = (note) => (note ? `<p class="own">${esc(note)}</p>` : '');
+export const coursePage = (course, track, note = '') => {
   const first = itemsOf(course)[0];
   return layout({
     path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text,
@@ -114,7 +118,7 @@ export const coursePage = (course, track) => {
 <section class="s"><div class="w two"><div>
 ${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you will learn</h3><ul>${course.learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
 <h2 style="font-size:24px;margin:8px 0 0">Course outline</h2>
-${course.chapters.map((ch, i) => `<div class="c"><h3><span class="n">${i + 1}</span>${esc(ch.title)}</h3><ul class="items">${ch.items.map((it) => row(course, it)).join('')}</ul></div>`).join('\n')}
+${noteOf(note)}${course.chapters.map((ch, i) => `<div class="c"><h3><span class="n">${i + 1}</span>${esc(ch.title)}</h3><ul class="items">${ch.items.map((it) => row(course, it)).join('')}</ul></div>`).join('\n')}
 </div><div>
 ${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
 ${course.book?.length ? `<div class="c"><h3>Read in the handbook</h3><p style="margin:8px 0 0">${refLinks(course.book).split(' · ').join('<br>')}</p><p class="m" style="margin:8px 0 0">The page number is the one printed on the page. <a href="/books">About the books</a></p></div>` : ''}
@@ -156,7 +160,7 @@ export const lessonPage = (course, item) => {
     path: itemPath(course, item), nav: '/', title: `${item.title} | Flisk Learn`, description: item.description,
     body: `<div class="w read${fleet ? ' with-box" data-lesson="' + esc(course.id) : ''}">${toc(course, item)}<article class="prose">${coursePath(course, 'course')}${item.icons.length ? `<div class="icons">${item.icons.map((n) => icon(n)).join('')}</div>` : ''}<h1>${esc(item.title)}</h1><p class="m">${item.minutes} min</p>${item.computer === 'own' ? OWN_LESSON : ''}${item.html}
 ${readInBook(item.book || [])}
-<p class="src">Source: ${item.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}</p>
+<p class="src">Source: ${AS_IS[0]}${item.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}${AS_IS[1]}</p>
 <div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', folder: `~/lessons/${course.id}`, files: item.files, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
   });
 };
@@ -212,9 +216,9 @@ export const certPage = (exam) => layout({
 <section class="s"><div class="w slim"><h2>What is in it</h2><div class="c">${exam.domains.map((d) => `<div class="row"><a href="/courses/${d.id}"><b>${esc(d.title)}</b></a><span>${d.weight}%</span></div><div class="bar"><i style="width:${Math.round(d.weight / 30 * 100)}%"></i></div>`).join('')}</div></div></section>`,
 });
 
-export const examPage = (exam) => layout({
+export const examPage = (exam, note = '') => layout({
   path: '/exam', nav: '/certification', title: 'Practice exam 1 | Flisk Learn', description: `${exam.questions.length} practice questions on the Flisk ecosystem. Every answer is explained.`,
-  body: `<section class="s"><div class="w slim" data-exam><h1>Practice exam 1</h1>${pathStrip('exam')}<p>${exam.questions.length} questions across five areas. No sign-in, and your answers stay in this browser.</p><noscript><p><b>The practice exam needs JavaScript.</b></p></noscript><div class="grid" style="margin:24px 0"><article class="c"><h3>Review</h3><p>See why after each answer. No clock.</p><button class="p" data-mode="review">Start review</button></article><article class="c"><h3>Timed</h3><p>30 minutes. Answers are explained at the end.</p><button data-mode="timed">Start timed</button></article></div><h3>Or one area, in review mode</h3><div class="tabs" style="margin-top:12px">${exam.domains.map((d) => `<button class="sm" data-mode="${d.id}">${esc(d.title)}</button>`).join('')}</div></div></section>`,
+  body: `<section class="s"><div class="w slim" data-exam><h1>Practice exam 1</h1>${pathStrip('exam')}<p>${exam.questions.length} questions across five areas. No sign-in, and your answers stay in this browser.</p>${noteOf(note)}<noscript><p><b>The practice exam needs JavaScript.</b></p></noscript><div class="grid" style="margin:24px 0"><article class="c"><h3>Review</h3><p>See why after each answer. No clock.</p><button class="p" data-mode="review">Start review</button></article><article class="c"><h3>Timed</h3><p>30 minutes. Answers are explained at the end.</p><button data-mode="timed">Start timed</button></article></div><h3>Or one area, in review mode</h3><div class="tabs" style="margin-top:12px">${exam.domains.map((d) => `<button class="sm" data-mode="${d.id}">${esc(d.title)}</button>`).join('')}</div></div></section>`,
 });
 
 const RULE_LIST = [
@@ -223,9 +227,9 @@ const RULE_LIST = [
   ['Open book', 'You may read the docs. Nobody watches, and your result says so.'],
   ['One try every 3 days', 'The 3 days start when you press Start. The next exam has other questions.'],
 ];
-export const realExamPage = () => layout({
+export const realExamPage = (note = '') => layout({
   path: '/exam/foundations', nav: '/certification', title: 'Take the Flisk Foundations exam | Flisk Learn', description: 'The Flisk Foundations exam: 40 questions, 60 minutes, pass at 70%. Free, with a GitHub sign-in.',
-  body: `${CERTIFICATE_CSS}<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p><noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="https://flisk.si/privacy/">Privacy</a></p></div></section>`,
+  body: `${CERTIFICATE_CSS}<section class="s"><div class="w slim" data-foundations data-signin-href="${SIGN_IN}"><h1>Flisk Foundations exam</h1><p>Show that you know which Flisk product does what, and how to change one safely.</p>${noteOf(note)}<noscript><p><b>The exam needs JavaScript.</b></p></noscript><div data-exam-state aria-live="polite"><p class="m">Loading…</p></div><h2 style="font-size:24px;margin:32px 0 12px">Before you start</h2><div class="c"><ul class="rules">${RULE_LIST.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul></div><p class="m" style="margin-top:16px">We keep your GitHub name, the date and your score for each area. You can delete them here. <a href="https://flisk.si/privacy/">Privacy</a></p></div></section>`,
 });
 
 // ---- books
@@ -246,9 +250,9 @@ ${u.areas.length ? `<h3 style="margin-top:16px">Exam areas it helps with</h3><ul
 
 // ---- ask
 const EXAMPLES = ['How do I add a backend service?', 'What is service.json?', 'How do I run database migrations?', 'How do I see why a service is unhealthy?'];
-export const askPage = () => layout({
+export const askPage = (note = '') => layout({
   path: '/ask', nav: '/ask', title: 'Ask the Flisk docs | Flisk Learn', description: 'Ask a question about Flisk and get an answer from the docs, with the pages named.',
-  body: `<section class="s"><div class="w slim ask"><h1>Ask the docs</h1><p>You get an answer from the Flisk docs, with the pages it came from.</p><div class="thread" data-thread aria-live="polite"></div><form class="stack" data-ask><textarea name="q" maxlength="400" aria-label="Your question" placeholder="How do I add a backend service?"></textarea><div><button class="p">Ask</button></div></form><div class="tabs" style="margin-top:24px">${EXAMPLES.map((q) => `<button type="button" class="sm" data-example>${esc(q)}</button>`).join('')}</div></div></section>`,
+  body: `<section class="s"><div class="w slim ask"><h1>Ask the docs</h1><p>You get an answer from the Flisk docs, with the pages it came from.</p>${noteOf(note)}<div class="thread" data-thread aria-live="polite"></div><form class="stack" data-ask><textarea name="q" maxlength="400" aria-label="Your question" placeholder="How do I add a backend service?"></textarea><div><button class="p">Ask</button></div></form><div class="tabs" style="margin-top:24px">${EXAMPLES.map((q) => `<button type="button" class="sm" data-example>${esc(q)}</button>`).join('')}</div></div></section>`,
 });
 
 export const roadmapPage = (html) => layout({ path: '/roadmap', title: 'Roadmap | Flisk Learn', description: 'What Flisk Learn builds next, scored by impact, confidence and ease, with the evidence for each line.', body: `<section class="s"><div class="w"><article class="prose wide">${html}</article></div></section>` });

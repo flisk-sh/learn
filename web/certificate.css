@@ -13,6 +13,7 @@
 .csheet{margin:0 0 20px;border:1px solid var(--line);box-shadow:0 8px 24px #04120a26}.csheet svg{display:block;width:100%;height:auto}
 .cname{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 16px}.cname label{grid-column:1/-1;font-size:14px;font-weight:700}
 .cname input{min-height:44px;border:2px solid var(--line);border-radius:4px;padding:8px 12px;font:16px 'Flisk Sans',system-ui,sans-serif;background:#fff;color:var(--ink)}.cname input:focus{border-color:var(--link)}
+.clang{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 8px;padding:0;border:0}.clang legend{font-size:14px;font-weight:700;padding:0}.cname .clang label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:16px;font-weight:400;cursor:pointer}.cname .clang input{min-height:0;width:20px;height:20px;margin:0;accent-color:var(--gd)}
 .cname p{grid-column:1/-1;margin:0;font-size:14px;overflow-wrap:anywhere}.cname p:empty,.cfiles p:empty{display:none}
 .cfiles{border-top:1px solid var(--line);margin:24px 0;padding-top:16px}.cfiles h4{margin:0 0 8px}.cfiles .row+p{margin:12px 0 0}
 .cform+p{margin:12px 0 0}

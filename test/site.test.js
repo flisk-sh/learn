@@ -5,7 +5,9 @@ import { items as guideEntries, mapProducts, problems } from '../docs/handbook/p
 import { build } from '../scripts/build.mjs';
 import { labsData, labsJson } from '../scripts/labs-data.mjs';
 
-const { files, pages, courses, exam } = build();
+const { files, pages, ukrainian, courses, exam } = build();
+const ukPages = new Map([...ukrainian.pages].map(([path, html]) => [path === '/' ? '/uk' : `/uk${path}`, html]));
+const everyPage = new Map([...pages, ...ukPages]);
 const SITE = 'https://learn.flisk.si';
 const text = (f) => String(files.get(f));
 const items = courses.flatMap((c) => c.chapters.flatMap((ch) => ch.items));
@@ -44,28 +46,28 @@ describe('content', () => {
 describe('pages', () => {
   test('every link and file on this site exists', () => {
     const redirects = text('_redirects').split('\n').map((l) => l.split(' ')[0]);
-    for (const [path, html] of [...pages, ['/404', text('404.html')]]) {
+    for (const [path, html] of [...everyPage, ['/404', text('404.html')]]) {
       for (const [, to] of html.replace(/<pre>[\s\S]*?<\/pre>/g, '').matchAll(/(?:href|src)="(\/[^"/][^"]*|\/)"/g)) {
         const [clean, id] = to.split('?')[0].split('#');
         if (clean.startsWith('/auth/')) continue;
-        expect(pages.has(clean || '/') || files.has(clean.slice(1)) || redirects.includes(clean), `${path} links to ${to}`).toBe(true);
-        if (id && clean !== '/exam' && !id.startsWith('page=')) expect(pages.get(clean || path), `${path} links to ${to}`).toContain(`id="${id}"`);
+        expect(everyPage.has(clean || '/') || files.has(clean.slice(1)) || redirects.includes(clean), `${path} links to ${to}`).toBe(true);
+        if (id && !/^(\/uk)?\/exam$/.test(clean) && !id.startsWith('page=')) expect(everyPage.get(clean || path), `${path} links to ${to}`).toContain(`id="${id}"`);
       }
     }
   });
   test('each page has one h1, a title, a description and its own canonical address', () => {
     const titles = new Set();
-    for (const [path, html] of pages) {
+    for (const [path, html] of everyPage) {
       expect(html.match(/<h1[ >]/g), path).toHaveLength(1);
       expect(html).toContain(`<link rel="canonical" href="${SITE}${path}">`);
       expect(/<meta name="description" content="([^"]{20,})">/.test(html), path).toBe(true);
       expect(html).toContain('property="og:title"');
-      titles.add(/<title>(.*?)<\/title>/.exec(html)[1]);
+      titles.add(`${ukPages.has(path)} ${/<title>(.*?)<\/title>/.exec(html)[1]}`);
     }
-    expect(titles.size).toBe(pages.size);
+    expect(titles.size).toBe(everyPage.size);
   });
   test('each page loads the bar and Flisk Analytics, and has a skip link', () => {
-    for (const [, html] of pages) {
+    for (const [, html] of everyPage) {
       expect(html).toContain('<script defer data-domain="learn.flisk.si" src="https://flisk.sh/a.js"></script>');
       expect(html).toContain('src="https://flisk.si/assets/bar.js"');
       expect(html).toContain('<a class="skip" href="#main">');

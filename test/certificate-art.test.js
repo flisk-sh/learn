@@ -6,7 +6,7 @@ import { fontsFor, LOOK } from '../web/certificate.js';
 import { qrModules } from '../web/qr.js';
 
 const url = 'https://badges.flisk.si/learn/K7QF3M9XH2TD/';
-const facts = { login: 'ada-example', title: 'Node.js and React on Flisk', date: 'December 24, 2026', code: 'K7QF3M9XH2TD', url, qr: qrModules(url), ...LOOK['node-react'] };
+const facts = { login: 'ada-example', title: 'Node.js and React on Flisk', date: 'December 24, 2026', code: 'K7QF3M9XH2TD', url, qr: qrModules(url), ...LOOK['node-react'].en };
 const texts = (svg) => [...svg.matchAll(/<text [^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)].map(([, size, text]) => ({ size: Number(size), text }));
 const sizeOf = (svg, text) => texts(svg).find((t) => t.text === text)?.size;
 
@@ -27,7 +27,7 @@ describe('what stands on it', () => {
     for (const draw of [sheet, post]) for (const name of ['', undefined]) expect(texts(draw({ ...facts, name })).map((t) => t.text)).toContain('ada-example');
   });
   test('every certificate that Learn gives has its words', () => {
-    for (const kind of Object.keys(CERTIFICATES)) { expect(LOOK[kind].skills).toBeString(); expect(badge(LOOK[kind].badge)).toContain(LOOK[kind].badge.ribbon); }
+    for (const kind of Object.keys(CERTIFICATES)) for (const lang of ['en', 'uk']) { const look = LOOK[kind][lang]; expect(look.skills).toBeString(); expect(badge(look.badge)).toContain(look.badge.ribbon); }
   });
   test('text is text: nothing in it becomes a tag', () => {
     const bad = '"><script>&\'';
@@ -39,6 +39,20 @@ describe('what stands on it', () => {
   test('the sheet, the picture and the badge can stand on one page: no id is used twice', () => {
     const ids = [sheet(facts), post(facts), badge(facts.badge)].flatMap((svg) => [...svg.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('in Ukrainian (ADR 25)', () => {
+  const uk = { ...facts, ...LOOK['node-react'].uk, lang: 'uk', date: '24 грудня 2026 р.', name: 'Ада Приклад' };
+  test('only names, addresses and the names of tools stay in Latin letters', () => {
+    const names = /learn\.flisk\.si|github(?:\.com\/ada-example)?|badges\.flisk\.si\/learn\/\w+\/|K7QF3M9XH2TD|Node\.js|JS|Express|React|REST API|Flisk|Learn|flisk\.si/gi;
+    for (const draw of [sheet, post]) for (const { text } of texts(draw(uk))) expect(text.replace(names, '')).not.toMatch(/[A-Za-z]{2}/);
+  });
+  test('it has the same facts as the English one', () => {
+    for (const draw of [sheet, post]) { const all = texts(draw(uk)).map((t) => t.text).join('\n'); for (const must of [uk.name, 'github.com/ada-example', uk.title, uk.date, uk.code]) expect(all).toContain(must); }
+  });
+  test('a certificate without a language is the English one, so older callers get what they had', () => {
+    expect(sheet({ ...facts, lang: 'en' })).toBe(sheet(facts));
   });
 });
 
