@@ -27,12 +27,25 @@ describe('the picture of a shared course', () => {
   });
 });
 
-test('the steps from the course page to the certificate are counted', () => {
-  const html = pages.get('/courses/node-react'), app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
-  expect(html).toMatch(/<a [^>]*data-continue data-flisk-event="course_start"/);
-  for (const [path, page] of pages) for (const [a] of page.matchAll(/<a [^>]*data-signin[ >][^>]*/g)) expect(a, path).toContain('data-flisk-event="sign_in"');
-  // Each sign-in link that the browser adds is counted too, or the number would be too low.
-  expect(app.match(/dataset\.signin = ''/g).length).toBe(app.match(/dataset\.fliskEvent = 'sign_in'/g).length);
-  expect(app).toContain("dataset.fliskEvent = 'certificate_check'");
-  expect(app).toContain("window.flisk?.('certificate_passed')");
+describe('the steps from the course page to the certificate are counted', () => {
+  const app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+  const eventsOf = (html) => [...html.matchAll(/data-flisk-event="([^"]+)"/g)].map((m) => m[1]).filter((n) => n !== 'sign_in');
+  test('start, halfway and finish, once each, in both languages', () => {
+    for (const site of [pages, ukrainian.pages]) {
+      const found = [...site].flatMap(([path, html]) => eventsOf(html).map((name) => `${path} ${name}`));
+      expect(found.sort()).toEqual([
+        '/courses/node-react node-react.start',
+        '/courses/node-react/one-app node-react.halfway',
+        '/courses/node-react/your-certificate-and-your-portfolio node-react.finish',
+      ]);
+    }
+  });
+  test('every sign-in link', () => {
+    for (const [path, page] of pages) for (const [a] of page.matchAll(/<a [^>]*data-signin[ >][^>]*/g)) expect(a, path).toContain('data-flisk-event="sign_in"');
+    expect(app.match(/dataset\.signin = ''/g).length).toBe(app.match(/dataset\.fliskEvent = 'sign_in'/g).length);
+  });
+  test('the check of the app and its result', () => {
+    expect(app).toContain('dataset.fliskEvent = `${kind}.check`');
+    expect(app).toContain('window.flisk?.(`${kind}.passed`)');
+  });
 });

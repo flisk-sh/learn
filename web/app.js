@@ -73,7 +73,7 @@ void (async () => {
     if (go && items.length && items.some((a) => a.dataset.done)) {
       const next = items.find((a) => !a.dataset.done);
       go.textContent = next ? 'Continue' : 'Start again';
-      go.dataset.fliskEvent = 'course_continue'; // not a new start
+      if (go.dataset.fliskEvent) go.dataset.fliskEvent = go.dataset.fliskEvent.replace('.start', '.continue'); // not a new start
       if (next) go.href = next.getAttribute('href');
     }
   };
@@ -632,7 +632,7 @@ void (async () => {
     };
     const ready = (me) => {
       const say = el('p', 'm'), out = el('div'), form = el('form', 'cform'), input = el('input'), go = el('button', 'p', 'Check my app');
-      go.dataset.fliskEvent = 'certificate_check'; // Flisk Analytics counts the press, and nothing about the person
+      go.dataset.fliskEvent = `${kind}.check`; // Flisk Analytics counts the press, without the name or the repository
       say.setAttribute('role', 'status');
       const name = el('label', '', 'Your repository on GitHub'), field = el('span', 'crepo');
       input.name = 'repo'; input.id = 'certificate-repo'; name.htmlFor = input.id; input.value = cert.dataset.repo; input.required = true; input.maxLength = 100;
@@ -642,7 +642,7 @@ void (async () => {
         e.preventDefault(); go.disabled = true; out.replaceChildren(); say.textContent = 'Checking your app. This can take 30 seconds…';
         const r = await post('/api/certificate/check', { course: kind, repo: input.value.trim() });
         go.disabled = false;
-        if (r.certificate) { window.flisk?.('certificate_passed'); earned(r.certificate, r.checks); return; }
+        if (r.certificate) { window.flisk?.(`${kind}.passed`); earned(r.certificate, r.checks); return; }
         if (r.checks) out.append(list(r.checks));
         const good = (r.checks || []).filter((c) => c.state === 'ok').length;
         say.textContent = r.error ? `${r.error}${r.nextAt ? ` You can check again at ${new Date(r.nextAt).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' })}.` : ''}`

@@ -60,7 +60,16 @@ A merge to `main` deploys. `wrangler.toml` lists the address, the bindings to In
 
 ## Where learners stop
 
-Flisk Analytics counts these steps as totals, with nothing about the person: a view of the course page, `course_start` (`course_continue` for somebody who comes back), a view of each lesson, `sign_in`, `certificate_check` (the press) and `certificate_passed`. They are in the Events and Pages tabs of learn.flisk.si there.
+For a course with a certificate, Flisk Analytics counts these steps (Events tab of learn.flisk.si there), in both languages together:
+
+| Event | When |
+| --- | --- |
+| `node-react.start`, `node-react.continue` | The course button on the course page: the first time, or by somebody who comes back |
+| `node-react.halfway`, `node-react.finish` | "Done" on the last lesson of the first half of the chapters, and of the course |
+| `node-react.check`, `node-react.passed` | "Check my app" was pressed, and the app passed |
+| `sign_in` | A sign-in link was pressed, on any page of Learn |
+
+The Pages tab has the views of the course page and of each lesson and lab. It lists the ten busiest pages, so for the rest ask for one day at a time. An event has no GitHub name, repository or typed text. Like a page view, it has a visitor code that changes every day, so nobody can be followed from one day to the next, and the numbers are counts of steps, not of the same people.
 
 ## Limits to know
 

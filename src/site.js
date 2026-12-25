@@ -66,6 +66,10 @@ export const itemPath = (course, item) => (item.lab ? `/labs/${item.lab.id}` : `
 // What the browser keeps as finished: a lesson by its name, a lab by its number of passed steps.
 const itemKey = (course, item) => (item.lab ? `lab:${item.lab.id}:${item.lab.steps.length}` : `${course.id}/${item.slug}`);
 const itemsOf = (course) => course.chapters.flatMap((c) => c.items);
+// The steps that Flisk Analytics counts, only for a course with a certificate. Its list shows ten names, so there are few, and each says which course.
+const stepOf = (course, step) => (step && CERTIFICATES[course.id] ? ` data-flisk-event="${course.id}.${step}"` : '');
+const lastLesson = (chapters) => chapters.flatMap((c) => c.items).findLast((i) => !i.lab);
+const finishOf = ({ chapters }, item) => (item === lastLesson(chapters) ? 'finish' : item === lastLesson(chapters.slice(0, Math.ceil(chapters.length / 2))) ? 'halfway' : '');
 const facts = (course) => {
   const items = itemsOf(course), labs = items.filter((i) => i.lab).length, lessons = items.length - labs;
   return [course.level, time(items.reduce((n, i) => n + i.minutes, 0)), lessons ? count(lessons, 'lesson') : '', labs ? count(labs, 'lab') : ''].filter(Boolean);
@@ -117,7 +121,7 @@ export const coursePage = (course, track, note = '') => {
   const first = itemsOf(course)[0];
   return layout({
     path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text, ...(CERTIFICATES[course.id] && { picture: { file: `/og/${course.id}.png`, alt: CERTIFICATES[course.id].picture } }),
-    body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p>${coursePath(course, 'course')}<div class="go"><a class="b p" data-continue data-flisk-event="course_start" href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCard}</div></div>
+    body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p>${coursePath(course, 'course')}<div class="go"><a class="b p" data-continue${stepOf(course, 'start')} href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCard}</div></div>
 <section class="s"><div class="w two"><div>
 ${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you will learn</h3><ul>${course.learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
 <h2 style="font-size:24px;margin:8px 0 0">Course outline</h2>
@@ -164,7 +168,7 @@ export const lessonPage = (course, item) => {
     body: `<div class="w read${fleet ? ' with-box" data-lesson="' + esc(course.id) : ''}">${toc(course, item)}<article class="prose">${coursePath(course, 'course')}${item.icons.length ? `<div class="icons">${item.icons.map((n) => icon(n)).join('')}</div>` : ''}<h1>${esc(item.title)}</h1><p class="m">${item.minutes} min</p>${item.computer === 'own' ? OWN_LESSON : ''}${item.html}
 ${readInBook(item.book || [])}
 <p class="src">Source: ${AS_IS[0]}${item.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}${AS_IS[1]}</p>
-<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', folder: `~/lessons/${course.id}`, files: item.files, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
+<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}"${stepOf(course, finishOf(course, item))} href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', folder: `~/lessons/${course.id}`, files: item.files, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
   });
 };
 

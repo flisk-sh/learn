@@ -91,7 +91,7 @@ These things leave your browser:
 
 - flisk.si: the Flisk bar.
 - badges.flisk.si (GitHub Pages): when your badge or certificate is public, the exam page, or the course page with your certificate, asks whether its public page is live, so GitHub receives your IP address and the code.
-- flisk.sh and analytics.flisk.si: Flisk Analytics counts page views, link clicks, how far a page is scrolled, and these steps: starting or continuing a course, pressing sign in, checking an app and passing the check. It sets no cookies; it keeps a random visit id in `sessionStorage` until you close the tab. Open any page with `#flisk-ignore` at the end of its address to stop being counted.
+- flisk.sh and analytics.flisk.si: Flisk Analytics counts page views, link clicks, how far a page is scrolled, and these steps: starting, continuing, being halfway in and finishing a course, pressing sign in, checking an app and passing the check. They are counted without your GitHub name or your repository. It sets no cookies; it keeps a random visit id in `sessionStorage` until you close the tab. Open any page with `#flisk-ignore` at the end of its address to stop being counted.
 
 The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. A download of a certificate picture loads it from there again. Inter and Space Grotesk, the fonts of the Flisk bar, are served from this site. No page asks Google Fonts or cdnjs for anything.
 
