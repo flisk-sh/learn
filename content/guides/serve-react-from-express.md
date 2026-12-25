@@ -47,7 +47,7 @@ const server = app.listen(process.env.PORT || 3000, (error) => {
 });
 ```
 
-**The order decides everything.** Express takes the first route that fits. If the page came first, a question to `/api/hello` could get HTML back.
+**The order decides everything.** Express takes the first route that fits. If part 4 came first, a question to `/api/hello` would get your page back, as HTML.
 
 Leave out part 4 when your app has only one page. You need it when React Router shows addresses such as `/settings`, because there is no file with that name.
 
@@ -114,7 +114,7 @@ Commit `package-lock.json`, because `npm ci` stops without it. Do not commit `di
 | You see | Why, and what to do |
 | --- | --- |
 | `vite: not found` in the build | `NODE_ENV` is `production`, so npm left out the dev dependencies, and Vite is one of them. Install with `npm ci --include=dev` |
-| `Unexpected token '<'` in the browser | You asked the API and got your page, which starts with `<`. Put the API routes above `express.static`, and check the address |
+| `Unexpected token '<'` in the browser | You asked the API and got your page, which starts with `<`. Put part 4 below the API routes, keep part 2, and check the address |
 | `Missing parameter name` when the server starts | `app.get('*')` is from Express 4. Write `app.get('/{*path}')` |
 | `ENOENT` and `dist/index.html` | There is no build yet, or the path to it is wrong. Run `npm run build`, and make the path from `import.meta.url` as above |
 | A reload of `/settings` answers 404 | The server knows no such file. Add part 4 of the server |

@@ -14,7 +14,7 @@ Status: Proposed (2026-12-25). It counts when the owner puts the first page live
 ## Decision
 
 1. **The answer comes first and is whole.** Nobody has to open the course or sign in to use it.
-2. **Every file and command was run**, and the page says when. The errors in its table were made on purpose and seen, or come from the documentation it names.
+2. **Every file and command was run**, and the page says when. The errors in its table were made on purpose and seen.
 3. **A question only when a course answers it well.** The first one was picked because a whole lesson is about it, and the reader is somebody who builds with Node and React.
 4. **Both languages have the same code**, with the marks of [0024](0024-the-node-and-react-course-in-ukrainian.md).
 5. **The course page links to its guides**, so that readers and search engines find them.
