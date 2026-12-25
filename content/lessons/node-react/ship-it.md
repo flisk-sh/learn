@@ -72,7 +72,7 @@ In Ship, open the project and its tab **Secrets**. Save two:
 | Name | Value |
 | --- | --- |
 | `APP_PASSWORD` | The password from your password manager |
-| `LEARN_CODE` | Your code from [the page of this course](/courses/node-react), under the certificate. Sign in to see it |
+| `LEARN_CODE` | [Your code](/courses/node-react#learn-code), on the page of this course. Sign in to see it |
 
 Press **Redeploy with these secrets**. A program reads its settings when it starts, so a new value needs a new start. The log now has the line `write app secrets: APP_PASSWORD, LEARN_CODE`: the names, never the values.
 

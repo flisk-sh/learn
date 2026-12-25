@@ -35,9 +35,9 @@ void (async () => {
     const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.append(a);
   }
   // Sign-in returns to /labs. Go back to the page the learner left.
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#certificate' : '')); });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#learn-code' : '')); });
   const back = store.get('learn:back', '');
-  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^(\/uk)?\/(labs|courses|guides|exam)\/[a-z0-9/-]+(#certificate)?$/.test(back)) location.replace(back); }
+  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^(\/uk)?\/(labs|courses|guides|exam)\/[a-z0-9/-]+(#learn-code)?$/.test(back)) location.replace(back); }
 
   // ---- progress: { lab id: [passed steps] } and [finished lessons]
   // learn:done holds the steps that a command checked. learn:self holds the steps that the learner says they did on their own
@@ -606,8 +606,9 @@ void (async () => {
 
   // ---- the sample certificate on a course page (docs/adr/0022). Without it the page still says everything, so a failed load shows nothing.
   const samples = $$('[data-sample]');
+  let drawn; // done when the samples have their place, so nothing above the panel moves any more
   if (samples.length) {
-    import('/certificate.js').then((m) => samples.forEach((box, i) => {
+    drawn = import('/certificate.js').then((m) => samples.forEach((box, i) => {
       $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { lang: LANG, date: utcDay(Date.now()), url: `https://learn.flisk.si/courses/${box.dataset.sample}`, id: `sample${i}` });
       box.hidden = false;
     })).catch(() => {});
@@ -659,7 +660,12 @@ void (async () => {
       if (me.error) { state.replaceChildren(el('p', '', me.error)); return; }
       if (me.certificate) earned(me.certificate); else ready(me);
     };
-    const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); void start(); } }, { rootMargin: '300px' });
+    const open = async () => {
+      await start();
+      // The Ship lesson and the way back from the sign-in lead to the code. The browser went there before the sample above it had its place.
+      if (location.hash === '#learn-code') { await drawn; state.scrollIntoView(); }
+    };
+    const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); void open(); } }, { rootMargin: '300px' });
     seen.observe(cert);
   }
 

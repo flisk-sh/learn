@@ -113,7 +113,7 @@ const sampleSheet = (id) => `<figure class="csample" data-sample="${esc(id)}" hi
 const sampleCard = (id) => (CERTIFICATES[id] ? `<div class="c"><h3>Your certificate at the end</h3><a class="csample small" data-sample="${esc(id)}" href="#certificate" hidden><div role="img" aria-label="Sample certificate"></div></a><p style="margin:12px 0 0">Finish the project and get this. Free, for your CV and LinkedIn. <a href="#certificate">How to get it</a></p></div>` : '');
 const certificatePanel = (id, { title, repo } = CERTIFICATES[id] || {}) => (title ? `${CERTIFICATE_CSS}<section class="s" id="certificate"><div class="w slim"><div class="c cert" data-certificate="${esc(id)}" data-repo="${esc(repo)}" data-signin-href="${SIGN_IN}"><p class="k2">Certificate</p><h2>${esc(title)}</h2>
 <p>Finish the app, and Flisk Learn opens it like a visitor and checks it. When every line passes, you get a certificate for your LinkedIn profile. Free, and private until you share it.</p>
-${sampleSheet(id)}<noscript><p><b>The check needs JavaScript.</b></p></noscript><div data-certificate-state><p class="m">Loading…</p></div>
+${sampleSheet(id)}<noscript><p><b>The check needs JavaScript.</b></p></noscript><div id="learn-code" data-certificate-state><p class="m">Loading…</p></div>
 <details><summary>What it proves</summary><p>That you, the owner of this GitHub account, control a working app with a Node.js API, a React page, a password, and its own analytics, on the day of the check. Nobody watched you build it, and help from AI was allowed. The certificate says so.</p></details></div></div></section>` : '');
 // `note` is for the Ukrainian pages: which part of a page is still in English (docs/adr/0023).
 const noteOf = (note) => (note ? `<p class="own">${esc(note)}</p>` : '');
