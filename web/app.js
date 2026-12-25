@@ -674,7 +674,7 @@ void (async () => {
 
   // ---- the practice exam
   const examBox = $('[data-exam]');
-  const EXAM = examBox && await fetch('/exam.json').then((r) => r.json()).catch(() => null);
+  const EXAM = examBox && await fetch(document.documentElement.lang === 'uk' ? '/uk/exam.json' : '/exam.json').then((r) => r.json()).catch(() => null);
   if (examBox && !EXAM) examBox.append(el('p', '', 'The questions did not load. Check your connection, then open this page again.'));
   if (EXAM) {
     const mix = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

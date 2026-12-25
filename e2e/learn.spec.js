@@ -40,6 +40,20 @@ test('the practice exam explains an answer and gives a result', async ({ page })
   await expect(page.getByRole('heading', { level: 1, name: /%$/ })).toBeVisible();
 });
 
+test('the practice exam in Ukrainian: the right answers of the English one give 100%', async ({ page, request }) => {
+  const english = (await (await request.get('/exam.json')).json()).questions, uk = (await (await request.get('/uk/exam.json')).json()).questions;
+  await page.goto('/uk/exam');
+  await page.getByRole('button', { name: 'Почати', exact: false }).first().click();
+  for (let i = 0; i < english.length; i += 1) {
+    const heading = await page.locator('#question').textContent(), n = uk.findIndex((q) => q.q === heading);
+    for (let k = 0; k < english[n].answers; k += 1) await page.locator('label.opt').filter({ has: page.getByText(uk[n].options[k], { exact: true }) }).locator('input').check();
+    await page.getByRole('button', { name: 'Перевірити відповідь' }).click();
+    await expect(page.locator('.why')).toContainText('Правильно.');
+    await page.getByRole('button', { name: /Далі|Результат|Показати результат/ }).click();
+  }
+  await expect(page.getByRole('heading', { level: 1, name: '100%' })).toBeVisible();
+});
+
 test('checking a lab step signed out asks for GitHub sign-in, and nothing else', async ({ page }) => {
   await page.goto(`/labs/${LAB}`);
   for (const n of [1, 2, 3]) await expect(page.getByRole('button', { name: `Check step ${n}` })).toBeVisible();

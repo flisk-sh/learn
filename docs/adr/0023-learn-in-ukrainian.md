@@ -24,9 +24,9 @@ flisk-sh/chat already works this way: the English sentence is the key, and its U
 
 ## What stays English
 
-The lessons of the other courses, the questions of both exams, the answers of Ask the docs, the books, the roadmap, the page for a wrong address or a failed sign-in, and the Flisk bar with its product map, which comes from flisk.si. A list on a Ukrainian page marks such a link with "EN".
+The lessons of the other courses, the questions of the real exam, the answers of Ask the docs, the books, the roadmap, the page for a wrong address or a failed sign-in, and the Flisk bar with its product map, which comes from flisk.si. A list on a Ukrainian page marks such a link with "EN".
 
-The exam questions stay on purpose: a result must mean the same for everybody, and a translated question is a new question that has to be checked.
+The practice exam is in Ukrainian since [0027](0027-the-exams-in-ukrainian.md), which also lists what is left. The questions of the real exam stay on purpose: a result must mean the same for everybody, and a translated question is a new question that has to be checked.
 
 ## Considered options
 

@@ -11,7 +11,7 @@ import { SECURITY_HEADERS } from '../src/security-headers.js';
 import { checkBooks, resolveRefs } from '../src/books.js';
 import { lessonComputer } from '../src/lesson-computer.js';
 import * as site from '../src/site.js';
-import { ukGuide, ukLab, ukLesson, ukPages, ukWordsFile, withLanguages } from './uk.mjs';
+import { ukGuide, ukLab, ukLesson, ukPages, ukQuestions, ukWordsFile, withLanguages } from './uk.mjs';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const text = (path) => readFileSync(at(path), 'utf8');
@@ -132,7 +132,7 @@ function pagesOf({ tracks, paths, courses, books, areas }, exam, uk = false) {
   const pages = new Map([
     ['/', site.home({ tracks, paths, courses, lessonCount: items.filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
     ['/books', site.booksPage({ books, courses, exam, areas })], ...(uk ? [] : [['/roadmap', site.roadmapPage(roadmapHtml())]]), ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam)],
-    ['/exam', site.examPage(exam, uk ? NOTES.exam : '')], ['/exam/foundations', site.realExamPage(uk ? NOTES.exam : '')], ['/ask', site.askPage(uk ? NOTES.ask : '')],
+    ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage(uk ? NOTES.exam : '')], ['/ask', site.askPage(uk ? NOTES.ask : '')],
   ]);
   for (const p of paths) pages.set(`/paths/${p.id}`, site.pathPage(p));
   const answers = guides(courses, uk);
@@ -160,7 +160,9 @@ export function build() {
     ...[...ukrainian.pages].map(([path, html]) => [path === '/' ? 'uk.html' : `uk${path}.html`, html]),
     ['uk-words.js', ukWordsFile([...here.keys()])],
   ]);
-  files.set('exam.json', JSON.stringify({ domains: exam.domains.map((d) => ({ ...d, book: (areas[d.id] || []).map(({ label, page, href }) => ({ label, page, href })) })), questions: exam.questions }));
+  const domains = exam.domains.map((d) => ({ ...d, book: (areas[d.id] || []).map(({ label, page, href }) => ({ label, page, href })) }));
+  files.set('exam.json', JSON.stringify({ domains, questions: exam.questions }));
+  files.set('uk/exam.json', JSON.stringify({ domains, questions: ukQuestions(exam.questions) }));
   files.set('404.html', site.notFound());
   files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.keys(), ...[...here.keys()].map((p) => (p === '/' ? '/uk' : `/uk${p}`))].map((p) => `<url><loc>${site.SITE}${p}</loc></url>`).join('')}</urlset>\n`);
   files.set('robots.txt', `User-agent: *\nAllow: /llms.txt\nDisallow: /*?\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: ${site.SITE}/sitemap.xml\n`);
