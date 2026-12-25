@@ -4,10 +4,15 @@ import { badge, post, sheet } from './certificate-art.js';
 import { certificateName } from './certificate-name.js';
 import { qrModules } from './qr.js';
 
-// What stands on each kind. The title is in src/certificate-kinds.js and web/app.js; flisk-sh/badges has the same words in src/learn.mjs.
+// What stands on each kind, in each language of the certificate (docs/adr/0025). The English title is in src/certificate-kinds.js and
+// web/app.js too; flisk-sh/badges has the same words in src/learn.mjs.
 export const LOOK = {
-  'node-react': { skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics', badge: { lines: ['Node.js', 'and React'], ribbon: 'VERIFIED PROJECT' } },
+  'node-react': {
+    en: { title: 'Node.js and React on Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics', badge: { lines: ['Node.js', 'and React'], ribbon: 'VERIFIED PROJECT' } },
+    uk: { title: 'Node.js і React на Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Тестування  ·  Деплой  ·  Аналітика', badge: { lines: ['Node.js', 'і React'], ribbon: 'ПЕРЕВІРЕНИЙ ПРОЄКТ' } },
+  },
 };
+const LANGUAGES = [['en', 'English'], ['uk', 'Українська']];
 
 // ---- fonts inside a picture. A picture made from an SVG does not see the fonts of the page, so the picture gets the files it needs as
 // data. The files and their letters are those of flisk.si/assets/fonts/flisk-sans.css, at the same commit. raw.githubusercontent.com lets
@@ -92,12 +97,14 @@ export async function printSheet(svg, title) {
 
 // ---- the parts of the panel. web/app.js puts them where they belong, and tells `note` whether the public page is there.
 /**
- * `a` is the certificate, `about` its login, title, date and address. `save(name)` answers as the server does, and `saved()` is called
- * after it. `tools` are the small helpers of web/app.js.
+ * `a` is the certificate, `about` its login, date(lang) and address. `save(name)` answers as the server does, and `saved()` is called
+ * after it. `lang` is the language it starts in, and `chose(lang)` hears of another one. `tools` are the small helpers of web/app.js.
  */
-export function certificateParts(a, about, { save, saved, tools: { el, button } }) {
-  const look = LOOK[a.kind], modules = qrModules(about.url);
-  const all = (name) => ({ ...about, name, code: a.badge.code, qr: modules, ...look });
+export function certificateParts(a, about, { save, saved, lang: first, chose, tools: { el, button } }) {
+  const modules = qrModules(about.url);
+  let lang = LOOK[a.kind][first] ? first : 'en';
+  const look = () => LOOK[a.kind][lang], suffix = () => (lang === 'en' ? '' : `-${lang}`);
+  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look() });
   const preview = el('div', 'csheet'), draw = (name) => { preview.innerHTML = sheet(all(name)); };
   preview.translate = false;
   draw(a.name || '');
@@ -108,6 +115,18 @@ export function certificateParts(a, about, { save, saved, tools: { el, button } 
   help.textContent = `Type your name as on your CV. The certificate also shows github.com/${about.login}. Leave this empty to show only your GitHub name.`;
   say.setAttribute('role', 'status');
   form.append(label, input, go, help, say);
+
+  // The language of the sheet and the pictures. It is a choice of its own: a person who reads this page in Ukrainian may want to send an
+  // English certificate, and the other way round.
+  const pick = el('fieldset', 'clang');
+  pick.append(el('legend', '', 'Language of the certificate'));
+  for (const [code, text] of LANGUAGES) {
+    const row = el('label'), radio = el('input'), word = el('span', '', text);
+    radio.type = 'radio'; radio.name = `lang-${a.started}`; radio.value = code; radio.checked = code === lang; word.lang = code; word.translate = false;
+    radio.addEventListener('change', () => { lang = code; chose(code); draw(certificateName(input.value).name ?? a.name ?? ''); done.textContent = ''; });
+    row.append(radio, word); pick.append(row);
+  }
+  form.prepend(pick);
 
   const files = el('div', 'cfiles'), row = el('div', 'row left'), note = el('p', 'm'), done = el('p', 'm'), buttons = [];
   done.setAttribute('role', 'status');
@@ -121,21 +140,23 @@ export function certificateParts(a, about, { save, saved, tools: { el, button } 
   };
   const picture = async (svg, width, height, name, text) => { const { blob, ownFont } = await toPng(svg, width, height); download(blob, name); return `${text}${ownFont ? '' : " The Flisk typeface did not load, so the picture has your computer's own. Press the button again to retry."}`; };
   row.append(
-    work('Print or save as PDF', async () => { await printSheet(sheet(all(a.name || '')), `Certificate - ${a.name || about.login} - ${about.title}`); return SAFARI ? 'In the print window, choose A4 and landscape. To get a file, choose Save as PDF.' : 'To get a file, choose Save as PDF in the print window. The page is A4, landscape.'; }),
-    work('Download for LinkedIn', () => picture(post(all(a.name || '')), 2400, 1254, `flisk-certificate-${a.badge.code}.png`, 'Saved. 2400 x 1254 pixels, the shape LinkedIn uses for a picture in a post.')),
-    work('Download the badge', () => picture(badge(look.badge), 1320, 1320, `flisk-badge-${a.kind}.png`, 'Saved. 1320 x 1320 pixels, with nothing behind the badge.')),
+    work('Print or save as PDF', async () => { await printSheet(sheet(all(a.name || '')), `${lang === 'uk' ? 'Сертифікат' : 'Certificate'} - ${a.name || about.login} - ${look().title}`); return SAFARI ? 'In the print window, choose A4 and landscape. To get a file, choose Save as PDF.' : 'To get a file, choose Save as PDF in the print window. The page is A4, landscape.'; }),
+    work('Download for LinkedIn', () => picture(post(all(a.name || '')), 2400, 1254, `flisk-certificate-${a.badge.code}${suffix()}.png`, 'Saved. 2400 x 1254 pixels, the shape LinkedIn uses for a picture in a post.')),
+    work('Download the badge', () => picture(badge(look().badge), 1320, 1320, `flisk-badge-${a.kind}${suffix()}.png`, 'Saved. 1320 x 1320 pixels, with nothing behind the badge.')),
   );
   files.append(el('h4', '', 'Print it or share it'), note, row, done);
 
   // The print and the pictures always have the saved name, so they never differ from the public page.
   let wait;
   const typed = () => certificateName(input.value);
+  let isWaiting = false; // the line under the buttons asks to save the name first
   const state = () => {
     const { name, error } = typed(), changed = !error && name !== (a.name || '');
     go.disabled = !changed;
     buttons.forEach((b) => { b.disabled = changed || Boolean(error); });
     if (changed || error) done.textContent = 'Save the name first. Then print or download.';
-    else if (done.textContent.startsWith('Save the name')) done.textContent = '';
+    else if (isWaiting) done.textContent = '';
+    isWaiting = changed || Boolean(error);
   };
   input.addEventListener('input', () => {
     const { name, error } = typed();
@@ -151,7 +172,7 @@ export function certificateParts(a, about, { save, saved, tools: { el, button } 
     const r = await save(name);
     input.readOnly = false;
     if (r.error) {
-      say.className = 'bad'; say.textContent = `${r.error}${r.nextAt ? ` You can change it again at ${new Date(r.nextAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}.` : ''}`;
+      say.className = 'bad'; say.textContent = `${r.error}${r.nextAt ? ` You can change it again at ${new Date(r.nextAt).toLocaleTimeString(document.documentElement.lang || 'en', { hour: '2-digit', minute: '2-digit' })}.` : ''}`;
       go.disabled = false; return;
     }
     a.name = r.certificate.name || ''; input.value = a.name; clearTimeout(wait); draw(a.name);

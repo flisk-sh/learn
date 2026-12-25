@@ -17,6 +17,8 @@ Your progress stays in this browser (`localStorage`). It is not sent to us, and 
 | `learn:files` | The lab and lesson files that you save in the editor, so that they come back on a new computer. Never a `.env` file. They go to your own Fleet computer and nowhere else |
 | `learn:exam` | Your answers while an exam is open; removed when they are sent |
 | `learn:back` | The page to return to after you sign in; removed when you are back |
+| `learn:lang` | The language you chose for the site, `en` or `uk` |
+| `learn:certlang` | The language you chose for your certificate, `en` or `uk` |
 
 Practice exam answers are graded in the page. They are not saved or sent, and they are gone when you close or reload it.
 
