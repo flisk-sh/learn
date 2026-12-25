@@ -64,11 +64,17 @@ describe('the site never passes a step it did not run', () => {
   const env = { PUBLIC_ORIGIN: 'https://learn.flisk.si', SESSION_SECRET: 'test-secret', [`FS1_KEY_${KID}`]: key, FLEET_URL: 'https://fleet.test' };
   const cookie = async () => (await fliskSession({ slug: 'learn', days: 7 }).cookie(env, { login: 'ada', id: 7 }, Date.now())).split(';')[0];
   const check = async (lab, step, answer) => {
-    const calls = [];
-    const fetchImpl = async (url, init) => { calls.push(`${init.method} ${new URL(url).pathname}`); return new Response(JSON.stringify(answer), { status: 200, headers: { 'content-type': 'application/json' } }); };
+    const calls = [], limits = [];
+    const fetchImpl = async (url, init) => { calls.push(`${init.method} ${new URL(url).pathname}`); limits.push(JSON.parse(init.body).timeout); return new Response(JSON.stringify(answer), { status: 200, headers: { 'content-type': 'application/json' } }); };
     const res = await handle(new Request('https://learn.flisk.si/api/check', { method: 'POST', headers: { origin: 'https://learn.flisk.si', cookie: await cookie(), 'content-type': 'application/json' }, body: JSON.stringify({ computer: 'pod-1', lab, step }) }), env, { fetchImpl, cache: undefined });
-    return { status: res.status, body: await res.json(), calls };
+    return { status: res.status, body: await res.json(), calls, limits };
   };
+  test('a step of a lab with a model may run for four minutes, any other for one', async () => {
+    expect((await check('40-evals-judge', 'judge', { exitCode: 0, stdout: 'ok' })).limits).toEqual([240]);
+    expect((await check('01-installed', 'version', { exitCode: 0, stdout: 'ok' })).limits).toEqual([60]);
+    expect(pages.get('/labs/40-evals-judge')).toContain('one step can then take 4 minutes');
+    expect(pages.get('/labs/01-installed')).toContain('for up to 60 seconds');
+  });
   test('a check on an own step is refused, and nothing runs on the computer', async () => {
     const r = await check('20-embeddings', 'db', { exitCode: 0, stdout: 'ok' });
     expect(r.status).toBe(409);
@@ -96,7 +102,9 @@ describe('hints after a failed check', () => {
   const hint = (id, step, result) => hintFor(lab(id), lab(id).steps.find((s) => s.id === step), result).join(' | ');
   test('a timeout says to press Check again', () => {
     expect(hint('10-local-model', 'pull', { exitCode: 124, output: '' })).toContain('press Check again');
-    expect(hint('10-local-model', 'pull', { exitCode: 137, output: '' })).toContain('60 seconds');
+    expect(hint('10-local-model', 'pull', { exitCode: 137, output: '' })).toContain('4 minutes');
+    expect(hint('01-installed', 'version', { exitCode: 124, output: '' })).toContain('60 seconds');
+    expect(hint('40-evals-judge', 'judge', { exitCode: 124, output: '', seconds: 120 })).toMatch(/2 minutes.*hosted model/);
   });
   test('a missing program names the labs to finish first', () => {
     expect(hint('22-rag-evals', 'measure', { exitCode: 127, output: 'uv: command not found' })).toContain('lab 21');

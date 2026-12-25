@@ -76,7 +76,7 @@ The Pages tab has the views of the course page and of each lesson and lab. It li
 
 - A written answer is capped at 60 a day for everyone and 12 a day per visitor (`LEARN_AI_PER_DAY`).
 - "Check my app": 10 times an hour for each person, and about 300 a day for everyone.
-- A command on a computer may run for 60 seconds at most (Fleet's limit).
+- A command on a computer may run for 60 seconds, and for 4 minutes in a lab with a model (`secondsFor` in `src/lab-steps.js`). Some providers allow less; then theirs counts.
 - Each command is a new shell. In a lab, a `.env` file in the lab's folder is loaded before every command. In a lesson, the folder you went to with `cd` is kept.
 - Finished lessons and passed steps are kept in the learner's browser, not on the server.
 

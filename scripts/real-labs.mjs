@@ -1,13 +1,13 @@
 // Presses Check on every step of every lab on a real Fleet computer, with the lab's worked solution as the learner's files.
-// It sends the same commands as the site (inLabDir, 60 seconds each). test-labs.mjs runs them on a GitHub runner, which is larger,
+// It sends the same commands as the site (inLabDir, with the site's own time limit: secondsFor). test-labs.mjs runs them on a GitHub runner, which is larger,
 // has more programs on it and gives a step 15 minutes. scripts/real-check.mjs does the same for the lessons.
 //   FLEET_GRANT_FILE=<file> bun scripts/real-labs.mjs [lab id ...]     (or FLEET_KEY=<a key of Fleet>)
 // The file holds a grant token that a person approved with one click: https://fleet.flisk.si/SKILL.md.
 // A lab that asks for a model key is given a small model on the computer itself, so no key is needed. It is slower than a hosted one,
-// so those labs get 5 minutes a step.
+// so those labs get four minutes a step on the site and here.
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { inLabDir, isSelfStep, labDir } from '../src/labs.js';
+import { inLabDir, isSelfStep, labDir, secondsFor } from '../src/labs.js';
 import { labsData } from './labs-data.mjs';
 
 const FLEET = process.env.FLEET_URL || 'https://fleet.flisk.si';
@@ -66,7 +66,7 @@ async function testLab(lab) {
     };
     for (const step of steps) {
       const before = await hook('before', step), t = Date.now();
-      const r = await run(inLabDir(lab, step.cmd), lab.env ? 300 : 60), ms = Date.now() - t;
+      const r = await run(inLabDir(lab, step.cmd), secondsFor(lab)), ms = Date.now() - t;
       await put('labs/output', textOf(r) || '\n');
       const after = r.exitCode === 0 ? await hook('after', step) : { exitCode: 0 };
       const ok = [before, r, after].every((x) => x.exitCode === 0);

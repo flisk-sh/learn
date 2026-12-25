@@ -118,6 +118,21 @@ test('a new computer gets the files of the days before, and never a key', async 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learn:files'))['74-salon-receptionist'])).toEqual({ 'receptionist.mjs': 'answer' });
 });
 
+test('a slow check shows that it still runs, and how long it may take', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
+  await page.route('**/api/*', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/check') { await new Promise((r) => setTimeout(r, 8000)); return route.fulfill({ json: { ok: true, exitCode: 0, command: 'judge', output: 'done', expect: '' } }); }
+    return route.fulfill({ json: path === '/api/computer' ? { id: 'new-1', provider: 'e2b' } : { exitCode: 0, output: '' } });
+  });
+  await page.goto('/labs/40-evals-judge');
+  const step = page.locator('[data-step="judge"]');
+  await step.locator('[data-check]').click();
+  await expect(step.getByText(/Still running: \d+ seconds\. This lab gives a step up to 4 minutes/)).toBeVisible({ timeout: 8000 });
+  await expect(step.getByText('Step passed.')).toBeVisible({ timeout: 8000 });
+  await expect(step.locator('[data-out]')).toContainText('done');
+});
+
 test('a key in .env is not kept in the browser', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
   await page.route('**/api/*', (route) => route.fulfill({ json: route.request().url().endsWith('/api/computer') ? { id: 'new-1' } : { content: '', fresh: true, ok: true } }));

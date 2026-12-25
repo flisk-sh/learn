@@ -1,7 +1,7 @@
 // The pages of learn.flisk.si, built once into static files (scripts/build.mjs). Nothing here runs in the Worker, so
 // reading, the labs and the practice exam stay up when the shared daily request limit is used up. What depends on the
 // visitor (sign-in, progress, the computer) is added in the browser by web/app.js.
-import { isSelfStep } from './lab-steps.js';
+import { MODEL_SECONDS, isSelfStep, secondsFor, spoken } from './lab-steps.js';
 import { CERTIFICATES } from './certificate-kinds.js';
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const SITE = 'https://learn.flisk.si';
@@ -202,13 +202,13 @@ export const labPage = (course, item) => {
   const everyStepOwn = lab.steps.every(isSelfStep);
   return layout({
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
-    body: `<div class="w read${everyStepOwn ? '' : ' with-box'}" data-lab="${esc(lab.id)}"${lab.history?.length ? ` data-history="${esc(lab.history.join(' '))}"` : ''}>
+    body: `<div class="w read${everyStepOwn ? '' : ' with-box'}" data-lab="${esc(lab.id)}" data-most="${spoken(secondsFor(lab))}"${lab.history?.length ? ` data-history="${esc(lab.history.join(' '))}"` : ''}>
 ${toc(course, item)}<div class="do"><p class="m"><a href="/courses/${course.id}">${esc(course.title)}</a> · Lab · ${esc(level(lab.level))} · ${lab.minutes} min</p><h1 style="font-size:clamp(30px,4vw,40px)">${esc(lab.title)}</h1><p>${esc(lab.goal)}</p>
 ${lab.platform ? `<div class="c safe" data-safe hidden><b>Try it safely</b><p>Get to know Flisk Platform with projects of your own that are not real, before you work on your client's. Nothing you do there is deployed, public or paid, and it ends by itself. You start it on Platform.</p><a class="b p" href="${PRACTICE_URL}">Try it safely</a></div>` : ''}
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
 ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
 ${lab.project ? `<p style="margin-top:12px"><b>Work in the folder</b> <code>${esc(lab.project)}</code>, the repository that you made in the first lesson. Run every command there.</p>` : lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id) => `<a href="/labs/${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(' and ')}:</p><div class="codebox"><pre><code>${esc(lab.continues.map((id) => `cp -r ../${id}/. .`).join(' && '))}</code></pre></div>` : ''}
-${lab.env?.length ? `<div class="c keys"><b>Keys for this lab</b><p>This lab calls a model with your key. The key lives in a .env file in this lab's folder on the computer, and nowhere else. Each lab has its own folder, so each lab needs its own .env.</p><button type="button" class="sm" data-file=".env" data-template="${esc(lab.env.map((n) => `${n}=`).join('\n'))}\n">Edit .env</button></div>` : ''}
+${lab.env?.length ? `<div class="c keys"><b>Keys for this lab</b><p>This lab calls a model with your key. The key lives in a .env file in this lab's folder on the computer, and nowhere else. Each lab has its own folder, so each lab needs its own .env. Use a hosted model: free ones are enough. A model on the computer itself works too, but one step can then take ${spoken(MODEL_SECONDS)}.</p><button type="button" class="sm" data-file=".env" data-template="${esc(lab.env.map((n) => `${n}=`).join('\n'))}\n">Edit .env</button></div>` : ''}
 ${lab.after?.length || lab.continues?.length ? `<p class="before"><b>Do these first:</b> ${[...new Set([...(lab.continues || []), ...(lab.after || [])])].map((id) => `<a href="/labs/${esc(id)}" data-requires="${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(', ')}${lab.project ? '. You continue with the same files.' : '. This lab uses their files or what they started on the same computer.'}</p>` : ''}
 ${everyStepOwn ? `<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>${lab.project ? 'Your repository is there, and so is the browser that shows your page.' : `It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that a Fleet computer does not have.`} Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
 ${lab.steps.some((s) => s.product) ? '<p class="m" data-notice>Stuck on a step? Skip it and keep building. When a step that uses a Flisk product does not work, or you skip it, Flisk gets the product, the lab, the step, the exit code or the button you pressed, and the version of Learn. Never your name, your files or the output. <a href="https://flisk.si/privacy/">Privacy</a></p>\n' : ''}<ol class="steps">${lab.steps.map((s, i) => `
@@ -222,7 +222,7 @@ ${s.product ? `<div class="prod" data-product><span>This step uses <b>${esc(s.pr
 </ol>
 <p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when". A step that only a Fleet computer can check stays unchecked until you open one.</p>
 <div class="pager"><a class="b" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : 'Back to the course'}</a></div></div>
-${computerPanel({ what: 'lab', folder: `~/labs/${lab.id}`, hidden: everyStepOwn, note: `Commands run in <code>labs/${esc(lab.id)}</code> for up to 60 seconds. Each one starts a new shell, so put keys in a <code>.env</code> file there.` })}</div>`,
+${computerPanel({ what: 'lab', folder: `~/labs/${lab.id}`, hidden: everyStepOwn, note: `Commands run in <code>labs/${esc(lab.id)}</code> for up to ${spoken(secondsFor(lab))}. Each one starts a new shell, so put keys in a <code>.env</code> file there.` })}</div>`,
   });
 };
 
