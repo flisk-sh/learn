@@ -45,7 +45,7 @@ steps:
   - id: secrets
     task: "Save APP_PASSWORD and LEARN_CODE, and deploy again"
     product: "Ship"
-    explain: "The password is in your password manager. The code is on the page of this course, under the certificate, when you are signed in. Save both in the tab Secrets, then press Redeploy with these secrets."
+    explain: "The password is in your password manager. The code is at learn.flisk.si/courses/node-react#learn-code when you are signed in. Save both in the tab Secrets, then press Redeploy with these secrets."
     cmd: "echo Open https://ship.flisk.si in your browser"
     expect: "The new log names both secrets, and shows no value."
     check: hand
