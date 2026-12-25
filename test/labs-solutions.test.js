@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { labsData } from '../scripts/labs-data.mjs';
+import { isSelfStep } from '../src/lab-steps.js';
 import { isDown, report } from '../scripts/test-labs.mjs';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
@@ -36,4 +37,14 @@ test('the monthly run names the product, the lab and the step, and only when the
   expect(await report('72-salon-build', step, 22, { env: {}, fetchImpl })).toBe(false); // a pull request or a laptop
   expect(sent).toHaveLength(1);
   expect(await report('72-salon-build', step, 22, { env, fetchImpl: async () => { throw new Error('down'); } })).toBe(false);
+});
+
+test('a lab whose files read a model key on the computer says so, or the page has no "Edit .env" for it', () => {
+  const missing = [];
+  for (const lab of Object.values(labs)) {
+    const files = lab.steps.filter((s) => !isSelfStep(s)).flatMap((s) => s.files).filter((f) => !f.endsWith('/'));
+    const reads = files.some((f) => { const path = at(`solutions/${lab.id}/${f}`); return existsSync(path) && readFileSync(path, 'utf8').includes('environ["OPENROUTER_API_KEY"]'); });
+    if (reads && !lab.env?.includes('OPENROUTER_API_KEY')) missing.push(lab.id);
+  }
+  expect(missing).toEqual([]);
 });

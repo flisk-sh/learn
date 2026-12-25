@@ -7,6 +7,7 @@ mode: guide
 goal: Put the course together into one assistant for Parcel Desk and hand it to someone else to run.
 build: An assistant that reads a claim email, checks policy, decides, asks a person for large amounts, pays once, and comes with a runbook.
 continues: [14-structured-output]
+env: [OPENROUTER_API_KEY, MODEL]
 needs:
   - Labs 14, 21, 30, 40, 43, 51 and 53 done
 docs:
