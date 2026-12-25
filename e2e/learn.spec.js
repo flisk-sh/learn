@@ -44,7 +44,7 @@ test('checking a lab step signed out asks for GitHub sign-in, and nothing else',
   await page.goto(`/labs/${LAB}`);
   for (const n of [1, 2, 3]) await expect(page.getByRole('button', { name: `Check step ${n}` })).toBeVisible();
   await page.getByRole('button', { name: 'Check step 1' }).click();
-  await expect(page.getByText('Sign in first: the check runs on your computer.')).toBeVisible();
+  await expect(page.getByText('Sign in first: the check runs on a computer that you open here.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Start free with GitHub' })).toBeVisible();
 });
 
@@ -52,6 +52,21 @@ test('steps finished on practice.flisk.si arrive with the learner', async ({ pag
   await page.goto('/labs/01-installed#done=01-installed:version,doctor');
   await expect(page.locator('[data-step="version"]')).toHaveAttribute('data-done', '1');
   expect(new URL(page.url()).hash).toBe('');
+  // Anybody can write such a link, so its steps never look checked.
+  await expect(page.locator('[data-step="version"]')).toHaveAttribute('data-byself', '1');
+  expect(await page.evaluate(() => localStorage.getItem('learn:done'))).toBeNull();
+});
+
+test('a learner who is not signed in marks the steps, and the lab shows as finished by them', async ({ page }) => {
+  await page.goto('/labs/01-installed');
+  for (const id of ['version', 'doctor']) {
+    const step = page.locator(`[data-step="${id}"]`);
+    await step.getByRole('button', { name: 'I did this on my computer' }).click();
+    await expect(step.getByText('Marked done by you. The site did not check this step.')).toBeVisible();
+  }
+  await expect(page.locator('[data-item^="lab:01-installed"]').first()).toHaveAttribute('data-done', '1');
+  await page.locator('[data-step="doctor"]').getByRole('button', { name: 'Done by you. Undo' }).click();
+  await expect(page.locator('[data-step="doctor"]')).toHaveAttribute('data-done', '');
 });
 
 test('no page is wider than a phone', async ({ page }) => {

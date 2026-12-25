@@ -37,7 +37,7 @@ steps:
       - extract.py
   - id: retry
     task: On a validation error, send the error back to the model once, then give up loudly
-    cmd: uv run --with openai --with pydantic extract.py samples/; echo "exit $?"
-    expect: Exit 0 when all ten validate. Break one on purpose (ask for a fourth reason value) and the exit code is not 0.
+    cmd: uv run --with openai --with pydantic extract.py samples/
+    expect: The step passes only when all ten validate. Break one on purpose (ask for a fourth reason value) and it fails.
     files:
       - extract.py
