@@ -117,7 +117,7 @@ ${sampleSheet(id)}<noscript><p><b>The check needs JavaScript.</b></p></noscript>
 <details><summary>What it proves</summary><p>That you, the owner of this GitHub account, control a working app with a Node.js API, a React page, a password, and its own analytics, on the day of the check. Nobody watched you build it, and help from AI was allowed. The certificate says so.</p></details></div></div></section>` : '');
 // `note` is for the Ukrainian pages: which part of a page is still in English (docs/adr/0023).
 const noteOf = (note) => (note ? `<p class="own">${esc(note)}</p>` : '');
-export const coursePage = (course, track, note = '') => {
+export const coursePage = (course, track, note = '', guides = []) => {
   const first = itemsOf(course)[0];
   return layout({
     path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text, ...(CERTIFICATES[course.id] && { picture: { file: `/og/${course.id}.png`, alt: CERTIFICATES[course.id].picture } }),
@@ -129,6 +129,7 @@ ${noteOf(note)}${course.chapters.map((ch, i) => `<div class="c"><h3><span class=
 </div><div>
 ${sampleCard(course.id)}${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
 ${course.book?.length ? `<div class="c"><h3>Read in the handbook</h3><p style="margin:8px 0 0">${refLinks(course.book).split(' · ').join('<br>')}</p><p class="m" style="margin:8px 0 0">The page number is the one printed on the page. <a href="/books">About the books</a></p></div>` : ''}
+${guides.length ? `<div class="c"><h3>Short answers</h3><p style="margin:8px 0 0">${guides.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join('<br>')}</p></div>` : ''}
 ${course.area ? `<div class="c"><h3>Check yourself</h3><p style="margin:8px 0 12px">Answer the practice questions for this course.</p><a class="b sm" href="/exam#${course.area}">Try the questions</a></div>` : ''}
 </div></div></section>${certificatePanel(course.id)}`,
   });
@@ -171,6 +172,15 @@ ${readInBook(item.book || [])}
 <div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}"${stepOf(course, finishOf(course, item))} href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', folder: `~/lessons/${course.id}`, files: item.files, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
   });
 };
+
+// ---- one question that people search for, answered on one page (docs/adr/0026)
+export const guidePage = (guide) => layout({
+  path: `/guides/${guide.slug}`, title: `${guide.title} | Flisk Learn`, description: guide.description,
+  body: `<div class="w"><article class="prose" style="margin:32px auto">
+<h1>${esc(guide.title)}</h1>${guide.html}
+<p class="src">Source: ${AS_IS[0]}${guide.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}${AS_IS[1]}</p>
+<div class="c"><h3>Build a whole app this way</h3><p style="margin:8px 0 12px">The free course <a href="/courses/${guide.course.id}">${esc(guide.course.title)}</a> goes from an empty repository to a public address, with a password, tests and a certificate.</p><a class="b p" href="/courses/${guide.course.id}">See the course</a></div></article></div>`,
+});
 
 // ---- labs
 export const labsPage = (courses) => layout({

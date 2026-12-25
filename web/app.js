@@ -37,7 +37,7 @@ void (async () => {
   // Sign-in returns to /labs. Go back to the page the learner left.
   document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#certificate' : '')); });
   const back = store.get('learn:back', '');
-  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^(\/uk)?\/(labs|courses|exam)\/[a-z0-9/-]+(#certificate)?$/.test(back)) location.replace(back); }
+  if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^(\/uk)?\/(labs|courses|guides|exam)\/[a-z0-9/-]+(#certificate)?$/.test(back)) location.replace(back); }
 
   // ---- progress: { lab id: [passed steps] } and [finished lessons]
   // learn:done holds the steps that a command checked. learn:self holds the steps that the learner says they did on their own
