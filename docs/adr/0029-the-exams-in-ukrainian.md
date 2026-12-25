@@ -38,6 +38,8 @@ Looked at on 2026-12-25, before items 1 to 5 were done: every page of the build,
 | 9 | The Flisk bar with its product map, which comes from flisk.si | 4 | 6 | 4 | 4.7 |
 | 10 | The other courses (Platform, business, tools and clouds, AI engineering), the roadmap and the three PDF books | 4 | 4 | 2 | 3.3 |
 
+Not scored, found while item 2 was made: the advice on Platform that comes from the check services when a page opens ("Fix first: …") is probably still English. Those services write it, so it has to be translated there or explained on Platform, as in item 2.
+
 Names of products, commands and code stay in English on purpose.
 
 ## Considered options
