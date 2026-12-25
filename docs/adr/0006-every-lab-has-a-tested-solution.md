@@ -19,7 +19,7 @@ So 25 labs have never been checked, and we should expect more of them to be brok
 ## Decision
 
 1. **A solution for each lab** in `solutions/<lab id>`, with exactly the files that the lab asks for.
-2. **The test uses the lab's own commands.** `bun scripts/test-labs.mjs` reads them from `content/labs`, so the two cannot differ. A step passes when its command ends without an error and the files it names exist.
+2. **The test uses the lab's own commands.** `bun scripts/test-labs.mjs` reads them from `content/labs`, so the two cannot differ. A step passes when its command ends without an error and the files it names exist. `bun scripts/real-labs.mjs` sends the same commands to a real Fleet computer, as the page does, with its 60 seconds a step. It needs one click of a person, so it is run by hand.
 3. **It runs on a GitHub runner,** which has Docker, so the seven Docker labs are tested too. It runs when a lab or a solution changes, for those labs only, and for all of them once a month.
 4. **No keys.** Labs that call a model use a small local one in the test. The test proves that the commands work, not that the model answers well.
 5. **What a runner cannot do is checked by hand,** and the lab's file says when: lab 24 (needs a Mac or a GPU), lab 31 (needs your own coding agent) and the inspector steps of lab 32.
