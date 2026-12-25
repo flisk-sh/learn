@@ -36,7 +36,7 @@ steps:
       - lefthook.yml
   - id: prove
     task: Try to commit a file with an unused import
-    cmd: git add -A; git commit -m "should fail"; echo "exit $?"
-    expect: The commit is refused and the exit code is not 0. Add the three commands to AGENTS.md so the agent runs them itself.
+    cmd: git add -A; ! git commit -m "should fail" && echo "The commit was refused"
+    expect: The commit is refused. Add the three commands to AGENTS.md so the agent runs them itself.
     files:
       - AGENTS.md
