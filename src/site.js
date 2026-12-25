@@ -28,7 +28,7 @@ export const shownCommand = (cmd) => (/\bexit \d/.test(cmd) ? `(${cmd})` : cmd);
 export const AS_IS = ['<!--as-is-->', '<!--/as-is-->'];
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export function layout({ path, title, description, body, nav = '', robots = '' }) {
+export function layout({ path, title, description, body, nav = '', robots = '', picture = { file: '/og.png', alt: 'Flisk Learn: courses, labs and an exam' } }) {
   const url = `${SITE}${path === '/' ? '/' : path}`;
   return `<!doctype html>
 <html lang="en">
@@ -39,7 +39,7 @@ export function layout({ path, title, description, body, nav = '', robots = '' }
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" href="${esc(url)}">
-<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(description)}"><meta property="og:site_name" content="Flisk Learn"><meta property="og:image" content="${SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Flisk Learn: courses, labs and an exam"><meta name="twitter:card" content="summary_large_image">`}
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(description)}"><meta property="og:site_name" content="Flisk Learn"><meta property="og:image" content="${SITE}${picture.file}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(picture.alt)}"><meta name="twitter:card" content="summary_large_image">`}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
@@ -59,7 +59,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 `;
 }
 
-const signCard = `<div class="sign" data-signcard><h3><a href="${SIGN_IN}" data-signin>Get a computer for the labs</a></h3><a class="b p" href="${SIGN_IN}" data-signin>Start free with GitHub</a><p>No card. Free to start. You can read, and take the practice exam, without signing in.</p></div>`;
+const signCard = `<div class="sign" data-signcard><h3><a href="${SIGN_IN}" data-signin data-flisk-event="sign_in">Get a computer for the labs</a></h3><a class="b p" href="${SIGN_IN}" data-signin data-flisk-event="sign_in">Start free with GitHub</a><p>No card. Free to start. You can read, and take the practice exam, without signing in.</p></div>`;
 
 // ---- one course
 export const itemPath = (course, item) => (item.lab ? `/labs/${item.lab.id}` : `/courses/${course.id}/${item.slug}`);
@@ -116,8 +116,8 @@ const noteOf = (note) => (note ? `<p class="own">${esc(note)}</p>` : '');
 export const coursePage = (course, track, note = '') => {
   const first = itemsOf(course)[0];
   return layout({
-    path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text,
-    body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p>${coursePath(course, 'course')}<div class="go"><a class="b p" data-continue href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCard}</div></div>
+    path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text, ...(CERTIFICATES[course.id] && { picture: { file: `/og/${course.id}.png`, alt: CERTIFICATES[course.id].picture } }),
+    body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p>${coursePath(course, 'course')}<div class="go"><a class="b p" data-continue data-flisk-event="course_start" href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCard}</div></div>
 <section class="s"><div class="w two"><div>
 ${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you will learn</h3><ul>${course.learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
 <h2 style="font-size:24px;margin:8px 0 0">Course outline</h2>
@@ -141,7 +141,7 @@ const computerPanel = ({ what, note, folder, hidden = false, files = [] }) => `<
 <div class="hello" data-hello><p class="ps" aria-hidden="true"><i>~</i> <b>$</b> <span class="caret"></span></p>
 <p class="lead">A Linux computer, on this page</p>
 <p>Run this ${what} on it. It is yours, from the provider you connect to Fleet, and it cannot harm your own.</p>
-<div class="row left"><button type="button" class="p" data-open>Open a computer</button><a class="b p" href="${SIGN_IN}" data-signin hidden>Start free with GitHub</a></div>${files.length ? `<div class="row left">${editButtons(files)}</div>` : ''}</div>
+<div class="row left"><button type="button" class="p" data-open>Open a computer</button><a class="b p" href="${SIGN_IN}" data-signin data-flisk-event="sign_in" hidden>Start free with GitHub</a></div>${files.length ? `<div class="row left">${editButtons(files)}</div>` : ''}</div>
 <form class="hello" data-connect hidden><p class="lead">One key, and it starts</p><p>Your computer runs at a provider that you choose. Fleet keeps the key; this site does not.</p>
 <label class="field">1. Provider<select name="provider">${PROVIDERS.map((p) => `<option value="${p.id}" data-url="${p.url}">${esc(p.label)} · ${esc(p.note)}</option>`).join('')}</select></label>
 <label class="field">2. Key<input name="key" type="password" autocomplete="off" required minlength="8" placeholder="paste it here"></label>

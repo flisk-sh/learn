@@ -74,7 +74,7 @@ describe('pages', () => {
     }
   });
   test('sign-in uses the standard words and tags', () => {
-    expect(pages.get('/')).toContain('href="/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key" data-signin>Start free with GitHub</a>');
+    expect(pages.get('/')).toContain('href="/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key" data-signin data-flisk-event="sign_in">Start free with GitHub</a>');
     expect(pages.get('/')).toContain('No card. Free to start.');
   });
   test('a lab shows each step with its command, its check and what passes', () => {
@@ -178,9 +178,9 @@ describe('sign-in card', () => {
     const cards = [...pages.values()].map(String).filter((html) => html.includes('data-signcard'));
     expect(cards.length).toBeGreaterThan(0);
     for (const html of cards) {
-      const href = html.match(/data-signcard><h3><a href="([^"]+)" data-signin>Get a computer for the labs<\/a><\/h3>/)?.[1];
+      const href = html.match(/data-signcard><h3><a href="([^"]+)" data-signin data-flisk-event="sign_in">Get a computer for the labs<\/a><\/h3>/)?.[1];
       expect(href).toBeTruthy();
-      expect(html).toContain(`<a class="b p" href="${href}" data-signin>`);
+      expect(html).toContain(`<a class="b p" href="${href}" data-signin data-flisk-event="sign_in">`);
     }
   });
 });

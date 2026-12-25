@@ -32,7 +32,7 @@ void (async () => {
     for (const box of $$('[data-safe]')) box.hidden = false;
     for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab, or a lesson with commands, to start your computer.'));
   } else {
-    const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.append(a);
+    const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.append(a);
   }
   // Sign-in returns to /labs. Go back to the page the learner left.
   document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#certificate' : '')); });
@@ -73,6 +73,7 @@ void (async () => {
     if (go && items.length && items.some((a) => a.dataset.done)) {
       const next = items.find((a) => !a.dataset.done);
       go.textContent = next ? 'Continue' : 'Start again';
+      go.dataset.fliskEvent = 'course_continue'; // not a new start
       if (next) go.href = next.getAttribute('href');
     }
   };
@@ -179,7 +180,7 @@ void (async () => {
       if (r.signIn) {
         // The name in the header comes from a cookie of its own, which can outlive the session. Without this the page says both.
         document.cookie = 'learn_name=; Path=/; Secure; SameSite=Lax; Max-Age=0';
-        const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; account.replaceChildren(a);
+        const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.replaceChildren(a);
         state('off'); $('[data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
       return false;
     };
@@ -496,7 +497,7 @@ void (async () => {
     const home = (data, note) => {
       clearInterval(tick);
       const out = note ? [line(note)] : [];
-      if (data.signIn) { const a = link(real.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; out.push(a); }
+      if (data.signIn) { const a = link(real.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; out.push(a); }
       else if (data.error && !data.attempts) out.push(line(data.error));
       else if (data.nextAt) out.push(line(`You can start your next exam on ${moment(data.nextAt)}.`));
       else out.push(button('Start the exam', 'p', start));
@@ -631,6 +632,7 @@ void (async () => {
     };
     const ready = (me) => {
       const say = el('p', 'm'), out = el('div'), form = el('form', 'cform'), input = el('input'), go = el('button', 'p', 'Check my app');
+      go.dataset.fliskEvent = 'certificate_check'; // Flisk Analytics counts the press, and nothing about the person
       say.setAttribute('role', 'status');
       const name = el('label', '', 'Your repository on GitHub'), field = el('span', 'crepo');
       input.name = 'repo'; input.id = 'certificate-repo'; name.htmlFor = input.id; input.value = cert.dataset.repo; input.required = true; input.maxLength = 100;
@@ -640,7 +642,7 @@ void (async () => {
         e.preventDefault(); go.disabled = true; out.replaceChildren(); say.textContent = 'Checking your app. This can take 30 seconds…';
         const r = await post('/api/certificate/check', { course: kind, repo: input.value.trim() });
         go.disabled = false;
-        if (r.certificate) { earned(r.certificate, r.checks); return; }
+        if (r.certificate) { window.flisk?.('certificate_passed'); earned(r.certificate, r.checks); return; }
         if (r.checks) out.append(list(r.checks));
         const good = (r.checks || []).filter((c) => c.state === 'ok').length;
         say.textContent = r.error ? `${r.error}${r.nextAt ? ` You can check again at ${new Date(r.nextAt).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' })}.` : ''}`
@@ -650,10 +652,10 @@ void (async () => {
         copyRow('LEARN_CODE', me.code, (t) => { say.textContent = t; }), el('h3', '', '2. Check your live app'), form, say, out);
     };
     const start = async () => {
-      if (!who) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; state.replaceChildren(a); return; }
+      if (!who) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       const res = await fetch(`/api/certificate?course=${encodeURIComponent(kind)}`).catch(() => null);
       const me = res ? await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Open this page again.' })) : { error: 'No connection. Open this page again when you are online.' };
-      if (me.signIn) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; state.replaceChildren(a); return; }
+      if (me.signIn) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       if (me.error) { state.replaceChildren(el('p', '', me.error)); return; }
       if (me.certificate) earned(me.certificate); else ready(me);
     };
