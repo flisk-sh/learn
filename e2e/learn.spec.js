@@ -54,6 +54,20 @@ test('the practice exam in Ukrainian: the right answers of the English one give 
   await expect(page.getByRole('heading', { level: 1, name: '100%' })).toBeVisible();
 });
 
+test('a sign-in that failed and a wrong address speak the chosen language', async ({ page }) => {
+  await page.goto('/auth/done');
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign-in did not finish' })).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('learn:lang', '"uk"'));
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Вхід не завершено' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Спробуй ще раз' })).toHaveAttribute('href', '/auth/login');
+  await expect(page).toHaveTitle('Вхід не завершено | Flisk Learn');
+  expect((await page.goto('/uk/no-such-page')).status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1, name: 'Сторінку не знайдено' })).toBeVisible();
+  await page.getByRole('link', { name: 'Усі курси' }).click();
+  await expect(page).toHaveURL(/\/uk$/);
+});
+
 test('checking a lab step signed out asks for GitHub sign-in, and nothing else', async ({ page }) => {
   await page.goto(`/labs/${LAB}`);
   for (const n of [1, 2, 3]) await expect(page.getByRole('button', { name: `Check step ${n}` })).toBeVisible();

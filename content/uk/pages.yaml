@@ -550,3 +550,10 @@
 "The free course": "Безкоштовний курс"
 "goes from an empty repository to a public address, with a password, tests and a certificate.": "веде від порожнього репозиторію до публічної адреси, з паролем, тестами й сертифікатом."
 "See the course": "Переглянути курс"
+
+# The page for a wrong address
+"Page not found | Flisk Learn": "Сторінку не знайдено | Flisk Learn"
+"This page does not exist.": "Такої сторінки немає."
+"Page not found": "Сторінку не знайдено"
+"The address may be old, or mistyped.": "Адреса могла застаріти, або в ній помилка."
+"See all courses": "Усі курси"

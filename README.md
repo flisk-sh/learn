@@ -43,7 +43,7 @@ bun test test
 | The picture of a shared course link | `scripts/render-course-pictures.mjs`, for each course with a certificate | `bun scripts/render-course-pictures.mjs` |
 | The Ukrainian of a page | `content/uk/pages.yaml`, or `content/uk/live.yaml` for text that appears later. The English text is the key ([ADR 23](docs/adr/0023-learn-in-ukrainian.md)). `bun test test/uk.test.js` names what is missing | |
 | The Ukrainian of a lesson or a lab | `content/uk/lessons/<course>/<lesson>.md` (`<<1>>` stands for the first block of code) and `content/uk/labs/<lab>.yaml`. When the English changes, change this too, then put the new mark in `of` ([ADR 24](docs/adr/0024-the-node-and-react-course-in-ukrainian.md)) | |
-| The Ukrainian of a practice question | `content/uk/exam/foundations-practice-1.yaml`: the words only, with the options in the order of the English file. Then put the new mark in `of` ([ADR 27](docs/adr/0027-the-exams-in-ukrainian.md)) | |
+| The Ukrainian of a practice question | `content/uk/exam/foundations-practice-1.yaml`: the words only, with the options in the order of the English file. Then put the new mark in `of` ([ADR 29](docs/adr/0029-the-exams-in-ukrainian.md)) | |
 | A page's layout | `src/site.js`, `web/app.css`, `web/app.js` | `bun scripts/render-next-cta.mjs` |
 
 Some content belongs to other repositories. Change it there, then bring it in:

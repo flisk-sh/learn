@@ -108,10 +108,10 @@ env.SHIP = {
 function staticFile(path) {
   const { files } = build();
   const name = path === '/' ? 'index.html' : path.slice(1);
-  const found = files.has(name) ? name : files.has(`${name}.html`) ? `${name}.html` : '404.html';
+  const found = files.has(name) ? name : files.has(`${name}.html`) ? `${name}.html` : path.startsWith('/uk/') ? 'uk/404.html' : '404.html';
   const headers = new Headers({ 'content-type': Bun.file(found).type });
   if (env.DEV_LOGIN) headers.append('set-cookie', nameCookie(env.DEV_LOGIN).replace(' Secure;', ''));
-  return new Response(files.get(found), { status: found === '404.html' ? 404 : 200, headers });
+  return new Response(files.get(found), { status: found.endsWith('404.html') ? 404 : 200, headers });
 }
 
 Bun.serve({

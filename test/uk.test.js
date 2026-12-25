@@ -86,7 +86,7 @@ describe('the course in Ukrainian follows the English one', () => {
   });
 });
 
-describe('the practice exam in Ukrainian asks the same and has the same answers (docs/adr/0027)', () => {
+describe('the practice exam in Ukrainian asks the same and has the same answers (docs/adr/0029)', () => {
   const english = JSON.parse(String(files.get('exam.json'))), uk = JSON.parse(String(files.get('uk/exam.json')));
   test('it was made from the English questions of today', () => {
     expect(Bun.YAML.parse(read('content/uk/exam/foundations-practice-1.yaml')).of, 'the new mark').toBe(mark('content/exam/foundations-practice-1.json'));
@@ -131,6 +131,16 @@ describe('two languages, one site', () => {
       expect(ukrainian.pages.has((/data-lang="uk"[^>]* href="\/uk([^"]*)"/.exec(html)[1]) || '/')).toBe(true);
       expect(html).not.toContain('rel="alternate" hreflang');
     }
+  });
+  test('a wrong address is answered in the language of its part of the site', () => {
+    const en = String(files.get('404.html')), uk = String(files.get('uk/404.html'));
+    expect(uk).toContain('<html lang="uk">');
+    expect(uk).toContain('<h1>Сторінку не знайдено</h1>');
+    expect(uk).toContain('href="/uk">Усі курси</a>');
+    expect(uk).toContain('hreflang="en" href="/" onclick=');
+    expect(en).toContain('hreflang="uk" href="/uk" onclick=');
+    for (const html of [en, uk]) { expect(html).toContain('name="robots" content="noindex"'); expect(html).not.toContain('rel="alternate" hreflang'); }
+    expect(ukrainian.pages.has('/404')).toBe(false);
   });
   test('only the first page chooses a language by itself', () => {
     for (const [path, html] of pages) expect(html.includes('location.replace('), path).toBe(path === '/');

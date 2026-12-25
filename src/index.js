@@ -24,10 +24,14 @@ const MAX_OUTPUT = 12_000;
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
-const message = (title, text, status) => html(`<!doctype html>
+// A page of its own for a sign-in that failed. The Worker does not know the reader's language, so both are in it, and the browser shows the
+// one that was chosen on the site (docs/adr/0023). English without JavaScript.
+const message = (en, uk, status) => html(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${title} | Flisk Learn</title><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/app.css"><script src="https://flisk.si/assets/bar.js" defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head>
-<body><main class="w slim"><h1>${title}</h1><p>${text}</p><a class="b p" href="/">See all courses</a></main></body></html>`, status);
+<meta name="robots" content="noindex"><title>${en[0]} | Flisk Learn</title><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/app.css"><script src="https://flisk.si/assets/bar.js" defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head>
+<body><main class="w slim"><h1>${en[0]}</h1><p>${en[1]}</p><a class="b p" href="/">See all courses</a></main>
+<template><h1>${uk[0]}</h1><p>${uk[1]}</p><a class="b p" href="/uk">Усі курси</a></template>
+<script>{let l;try{l=JSON.parse(localStorage.getItem('learn:lang'))}catch{}if(l==='uk'||(!l&&/^uk/i.test(navigator.language))){document.documentElement.lang='uk';document.title='${uk[0]} | Flisk Learn';document.querySelector('main').replaceChildren(document.querySelector('template').content)}}</script></body></html>`, status);
 // Signing in sets the session, and the GitHub name in a cookie the static pages can read to say who is signed in.
 const signedIn = async (site, login, id) => {
   const res = await auth.finish(site, { login, id }, '/labs');
@@ -210,13 +214,13 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     if (path === '/healthz') return new Response('ok');
     if (path === '/auth/login') {
       // One Flisk sign-in for every site (login.flisk.si): no GitHub app or secret of our own, only its public key.
-      if (!auth.ready(env)) return message('Sign-in is not set up', 'You can still read the courses and take the practice exam.', 503);
+      if (!auth.ready(env)) return message(['Sign-in is not set up', 'You can still read the courses and take the practice exam.'], ['Вхід ще не налаштовано', 'Читати курси й складати пробний іспит можна й без нього.'], 503);
       return auth.start(request, site, { next: '/labs' });
     }
     if (path === '/auth/done') {
       const { user } = await auth.done(request, site);
       if (!user) {
-        const failed = message('Sign-in did not finish', 'Nothing was changed. <a href="/auth/login">Try again</a>.', 400);
+        const failed = message(['Sign-in did not finish', 'Nothing was changed. <a href="/auth/login">Try again</a>.'], ['Вхід не завершено', 'Нічого не змінилося. <a href="/auth/login">Спробуй ще раз</a>.'], 400);
         failed.headers.append('set-cookie', auth.clearState(site));
         return failed;
       }
@@ -243,7 +247,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
       return person ? json(...await certificate('status', env, person, url.searchParams.get('course'), null, { fetchImpl, cache })) : json(401, CERTIFICATE_SIGN_IN);
     }
 
-    return message('Page not found', 'The address may be old, or mistyped.', 404);
+    return message(['Page not found', 'The address may be old, or mistyped.'], ['Сторінку не знайдено', 'Адреса могла застаріти, або в ній помилка.'], 404);
   }
 
   if (request.method !== 'POST') return json(405, { error: 'GET or POST' });

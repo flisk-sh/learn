@@ -1,4 +1,4 @@
-# 0027. The exams in Ukrainian, and what else is still in English
+# 0029. The exams in Ukrainian, and what else is still in English
 
 Status: Proposed (2026-12-25). Part 1 is built with this ADR. Parts 2 and 3 wait for the owner. It changes the part of [0023](0023-learn-in-ukrainian.md) that kept all questions in English.
 

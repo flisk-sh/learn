@@ -1,4 +1,4 @@
-# The practice exam in Ukrainian (docs/adr/0027). Which answers are right is only in the English file: this one has the words of the
+# The practice exam in Ukrainian (docs/adr/0029). Which answers are right is only in the English file: this one has the words of the
 # options in the same order, and the build stops when a question or an option is missing. test/uk.test.js checks the names and commands.
 of: "6c0e191ce49a"
 questions:
