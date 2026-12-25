@@ -90,8 +90,8 @@ describe('a lesson\'s commands, in a real shell', () => {
     writeFileSync(join(sh(lessonFolder('first-code')).out, 'price.js'), program);
     expect(sh(inLessonDir('first-code', 'node price.js 4 2.5')).out).toBe('Total: 10');
   });
-  test('a computer with an old Node gets a newer one before flisk, and one with a new Node does not', () => {
-    for (const [version, exit] of [['20.9.0', 1], ['22.11.0', 1], ['22.12.0', 0], ['24.1.0', 0]]) {
+  test('a computer whose Node is older than 20.9 gets a newer one before flisk, and the others do not', () => {
+    for (const [version, exit] of [['18.20.8', 1], ['20.8.1', 1], ['20.9.0', 0], ['22.0.0', 0], ['24.1.0', 0]]) {
       const check = /node -e "([^"]+)"/.exec(NODE)[1].replace('process.versions.node', `'${version}'`);
       expect(Bun.spawnSync(['node', '-e', check]).exitCode, version).toBe(exit);
     }
