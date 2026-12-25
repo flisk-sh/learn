@@ -325,6 +325,18 @@ test('a course with a certificate shows a sample of it, marked as a sample, in b
   await expect(page.locator('[data-sample]')).toHaveCount(0);
 });
 
+// The Ship lesson links to the code. The sample certificate above it is drawn later, and must not push the code off the screen.
+test('the link to LEARN_CODE in the Ship lesson ends at the code, in both languages', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'the code on the live site belongs to a person');
+  for (const lang of ['', '/uk']) {
+    await page.goto(`http://localhost:8899${lang}/courses/node-react/ship-it`);
+    await page.locator('a[href$="/courses/node-react#learn-code"]').click();
+    await expect(page).toHaveURL(new RegExp(`:8899${lang}/courses/node-react#learn-code$`));
+    await expect(page.locator('#certificate [data-sample]')).toBeVisible();
+    await expect(page.locator('#learn-code').getByRole('textbox', { name: 'LEARN_CODE' })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 // docs/adr/0022: the end of a course with a certificate. The local run has a pretend app: "broken" in the name does not pass.
 test('the certificate: the code for Ship, a check that says what to fix, a pass, and the way to LinkedIn', async ({ page }) => {
   test.skip(Boolean(process.env.BASE_URL), 'a certificate on the live site belongs to a person');
