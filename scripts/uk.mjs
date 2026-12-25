@@ -82,6 +82,7 @@ function ukPage(html, path, { translate, here, missing }) {
   return out
     .replace('<html lang="en">', '<html lang="uk">')
     .replace(/(<link rel="canonical" href="|<meta property="og:url" content=")[^"]*"/g, (_, start) => `${start}${SITE}${ukPath(path)}"`)
+    .replace(/(<meta property="og:image" content="[^"]*\/og\/[a-z0-9-]+)\.png"/, '$1-uk.png"')
     .replace('<script src="/app.js" defer></script>', '<script type="module" src="/uk.js"></script>\n<script src="/app.js" defer></script>');
 }
 

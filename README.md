@@ -39,6 +39,7 @@ bun test test
 | The Product Guide | `docs/handbook/products/products.js`. Every product on the map needs an entry, with its source | `sh docs/handbook/products/build.sh` |
 | What "Check my app" looks at | `src/app-check.js`; which course has a certificate: `src/certificate-kinds.js`. badges.flisk.si needs a page for each kind | |
 | How a certificate looks | `web/certificate-art.js` and `web/qr.js`. Copy both to `src/` in flisk-sh/badges, unchanged. The words on each kind, in both languages: `LOOK` in `web/certificate.js` | |
+| The picture of a shared course link | `scripts/render-course-pictures.mjs`, for each course with a certificate | `bun scripts/render-course-pictures.mjs` |
 | The Ukrainian of a page | `content/uk/pages.yaml`, or `content/uk/live.yaml` for text that appears later. The English text is the key ([ADR 23](docs/adr/0023-learn-in-ukrainian.md)). `bun test test/uk.test.js` names what is missing | |
 | The Ukrainian of a lesson or a lab | `content/uk/lessons/<course>/<lesson>.md` (`<<1>>` stands for the first block of code) and `content/uk/labs/<lab>.yaml`. When the English changes, change this too, then put the new mark in `of` ([ADR 24](docs/adr/0024-the-node-and-react-course-in-ukrainian.md)) | |
 | A page's layout | `src/site.js`, `web/app.css`, `web/app.js` | `bun scripts/render-next-cta.mjs` |
@@ -56,6 +57,19 @@ That covers the Flisk 101 lessons (`content/101`), the docs behind Ask, the prod
 `scripts/build.mjs` turns the content into static files in `dist/`. Static files do not use Flisk's shared limit of 100,000 Worker requests a day, so reading and the practice exam should keep working when it is used up. The Worker (`src/index.js`) runs only for `/api/*`, `/auth/*` and `/healthz`.
 
 A merge to `main` deploys. `wrangler.toml` lists the address, the bindings to Inference and Ship, and the secrets. Calls to Fleet are signed with `FS1_KEY_<time>`, which flisk-sh/secrets makes and replaces.
+
+## Where learners stop
+
+For a course with a certificate, Flisk Analytics counts these steps (Events tab of learn.flisk.si there), in both languages together:
+
+| Event | When |
+| --- | --- |
+| `node-react.start`, `node-react.continue` | The course button on the course page: the first time, or by somebody who comes back |
+| `node-react.halfway`, `node-react.finish` | "Done" on the last lesson of the first half of the chapters, and of the course |
+| `node-react.check`, `node-react.passed` | "Check my app" was pressed, and the app passed |
+| `sign_in` | A sign-in link was pressed, on any page of Learn |
+
+The Pages tab has the views of the course page and of each lesson and lab. It lists the ten busiest pages, so for the rest ask for one day at a time. An event has no GitHub name, repository or typed text. Like a page view, it has a visitor code that changes every day, so nobody can be followed from one day to the next, and the numbers are counts of steps, not of the same people.
 
 ## Limits to know
 
