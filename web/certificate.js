@@ -14,6 +14,17 @@ export const LOOK = {
 };
 const LANGUAGES = [['en', 'English'], ['uk', 'Українська']];
 
+/**
+ * The sheet with made-up values, for a person who does not have one yet. "SAMPLE" is no possible code (codes have no L), and the word
+ * across the sheet stays readable in a screenshot. `id` keeps the drawings of one page apart.
+ */
+export function sampleSheet(kind, { lang, date, url, id }) {
+  const language = LOOK[kind][lang] ? lang : 'en', [name, word] = { en: ['Your Name', 'SAMPLE'], uk: ['Твоє Ім’я', 'ЗРАЗОК'] }[language];
+  return sheet({ ...LOOK[kind][language], lang: language, name, login: 'your-github-name', date, code: 'SAMPLE', url, qr: qrModules(url) })
+    .replace(/ id="/g, ` id="${id}-`).replace(/url\(#/g, `url(#${id}-`)
+    .replace(/<\/svg>$/, `<text transform="translate(1915 1330) rotate(-24)" text-anchor="middle" font-size="430" font-weight="800" letter-spacing="20" fill="#b3261e" fill-opacity=".16" font-family="'Flisk Sans',Arial,sans-serif">${word}</text></svg>`);
+}
+
 // ---- fonts inside a picture. A picture made from an SVG does not see the fonts of the page, so the picture gets the files it needs as
 // data. The files and their letters are those of flisk.si/assets/fonts/flisk-sans.css, at the same commit. raw.githubusercontent.com lets
 // every site read them.

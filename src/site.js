@@ -104,9 +104,12 @@ const coursePath = (course, current) => {
 };
 // The end of a course that has a certificate (docs/adr/0022). web/app.js fills it in.
 const CERTIFICATE_CSS = '<link rel="stylesheet" href="/certificate.css">';
+// What the certificate looks like, before anybody has one. web/certificate.js draws it, so it is always the sheet that people really get.
+const sampleSheet = (id) => `<figure class="csample" data-sample="${esc(id)}" hidden><div role="img" aria-label="Sample certificate"></div><figcaption class="m">A sample. Yours has your name, your date and its own number. When you make it public, its QR code opens a page that confirms it.</figcaption></figure>`;
+const sampleCard = (id) => (CERTIFICATES[id] ? `<div class="c"><h3>Your certificate at the end</h3><a class="csample small" data-sample="${esc(id)}" href="#certificate" hidden><div role="img" aria-label="Sample certificate"></div></a><p style="margin:12px 0 0">Finish the project and get this. Free, for your CV and LinkedIn. <a href="#certificate">How to get it</a></p></div>` : '');
 const certificatePanel = (id, { title, repo } = CERTIFICATES[id] || {}) => (title ? `${CERTIFICATE_CSS}<section class="s" id="certificate"><div class="w slim"><div class="c cert" data-certificate="${esc(id)}" data-repo="${esc(repo)}" data-signin-href="${SIGN_IN}"><p class="k2">Certificate</p><h2>${esc(title)}</h2>
 <p>Finish the app, and Flisk Learn opens it like a visitor and checks it. When every line passes, you get a certificate for your LinkedIn profile. Free, and private until you share it.</p>
-<noscript><p><b>The check needs JavaScript.</b></p></noscript><div data-certificate-state><p class="m">Loading…</p></div>
+${sampleSheet(id)}<noscript><p><b>The check needs JavaScript.</b></p></noscript><div data-certificate-state><p class="m">Loading…</p></div>
 <details><summary>What it proves</summary><p>That you, the owner of this GitHub account, control a working app with a Node.js API, a React page, a password, and its own analytics, on the day of the check. Nobody watched you build it, and help from AI was allowed. The certificate says so.</p></details></div></div></section>` : '');
 // `note` is for the Ukrainian pages: which part of a page is still in English (docs/adr/0023).
 const noteOf = (note) => (note ? `<p class="own">${esc(note)}</p>` : '');
@@ -120,14 +123,14 @@ ${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you
 <h2 style="font-size:24px;margin:8px 0 0">Course outline</h2>
 ${noteOf(note)}${course.chapters.map((ch, i) => `<div class="c"><h3><span class="n">${i + 1}</span>${esc(ch.title)}</h3><ul class="items">${ch.items.map((it) => row(course, it)).join('')}</ul></div>`).join('\n')}
 </div><div>
-${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
+${sampleCard(course.id)}${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
 ${course.book?.length ? `<div class="c"><h3>Read in the handbook</h3><p style="margin:8px 0 0">${refLinks(course.book).split(' · ').join('<br>')}</p><p class="m" style="margin:8px 0 0">The page number is the one printed on the page. <a href="/books">About the books</a></p></div>` : ''}
 ${course.area ? `<div class="c"><h3>Check yourself</h3><p style="margin:8px 0 12px">Answer the practice questions for this course.</p><a class="b sm" href="/exam#${course.area}">Try the questions</a></div>` : ''}
 </div></div></section>${certificatePanel(course.id)}`,
   });
 };
 
-const toc = (course, current) => `<aside class="toc"><a href="/courses/${course.id}" style="display:block;font-weight:700">${esc(course.title)}</a><nav aria-label="Course outline">${course.chapters.map((ch) => `<h3>${esc(ch.title)}</h3>${ch.items.map((it) => `<a href="${itemPath(course, it)}" data-item="${esc(itemKey(course, it))}"${it === current ? ' aria-current="page"' : ''}><span class="tick" style="width:16px;height:16px;margin-top:4px"></span><span>${it.lab ? 'Lab: ' : ''}${esc(it.title)}</span></a>`).join('')}`).join('')}</nav></aside>`;
+const toc = (course, current) => `<aside class="toc"><a href="/courses/${course.id}" class="toc-course">${esc(course.title)}</a><button type="button" class="sm" data-outline aria-expanded="false">Course outline</button><nav aria-label="Course outline">${course.chapters.map((ch) => `<h3>${esc(ch.title)}</h3>${ch.items.map((it) => `<a href="${itemPath(course, it)}" data-item="${esc(itemKey(course, it))}"${it === current ? ' aria-current="page"' : ''}><span class="tick" style="width:16px;height:16px;margin-top:4px"></span><span>${it.lab ? 'Lab: ' : ''}${esc(it.title)}</span></a>`).join('')}`).join('')}</nav></aside>`;
 const nextOf = (course, item) => { const all = itemsOf(course); return all[all.indexOf(item) + 1]; };
 
 // The learner's Fleet computer: the terminal and the editor beside a lab or a lesson. web/app.js makes it work.
@@ -185,8 +188,8 @@ export const labPage = (course, item) => {
   const everyStepOwn = lab.steps.every(isSelfStep);
   return layout({
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
-    body: `<div class="lab" data-lab="${esc(lab.id)}"${lab.history?.length ? ` data-history="${esc(lab.history.join(' '))}"` : ''}>
-<div class="do"><p class="m"><a href="/courses/${course.id}">${esc(course.title)}</a> · Lab · ${esc(level(lab.level))} · ${lab.minutes} min</p><h1 style="font-size:clamp(30px,4vw,40px)">${esc(lab.title)}</h1><p>${esc(lab.goal)}</p>
+    body: `<div class="w read${everyStepOwn ? '' : ' with-box'}" data-lab="${esc(lab.id)}"${lab.history?.length ? ` data-history="${esc(lab.history.join(' '))}"` : ''}>
+${toc(course, item)}<div class="do"><p class="m"><a href="/courses/${course.id}">${esc(course.title)}</a> · Lab · ${esc(level(lab.level))} · ${lab.minutes} min</p><h1 style="font-size:clamp(30px,4vw,40px)">${esc(lab.title)}</h1><p>${esc(lab.goal)}</p>
 ${lab.platform ? `<div class="c safe" data-safe hidden><b>Try it safely</b><p>Get to know Flisk Platform with projects of your own that are not real, before you work on your client's. Nothing you do there is deployed, public or paid, and it ends by itself. You start it on Platform.</p><a class="b p" href="${PRACTICE_URL}">Try it safely</a></div>` : ''}
 ${lab.build ? `<p><b>You build:</b> ${esc(lab.build)}</p>` : ''}
 ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}

@@ -87,8 +87,8 @@ pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
 .src{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px;margin-top:28px}
 .pager{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:28px}
 
-.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.lab>.do{padding:28px clamp(16px,3vw,40px) 64px}
+.toc .toc-course{display:block;font-weight:700}.toc button{display:none}
+.do{max-width:880px}
 .field{display:grid;gap:4px;font-size:14px}
 .stack{display:grid;gap:12px}
 .steps{list-style:none;padding:0;display:grid;gap:16px;margin:24px 0 0}
@@ -114,7 +114,7 @@ pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
 .nomap{display:none}
 .book{display:grid;grid-template-columns:190px minmax(0,1fr);gap:32px;align-items:center}.book+.book{margin-top:24px}.book img{width:100%;height:auto;box-shadow:0 8px 24px #04120a40}
 footer{background:var(--ink);color:#d5e0d9;padding:28px 0;font-size:15px}footer .w{display:flex;flex-wrap:wrap;gap:8px 24px}footer a{color:#fff;padding:8px 0}
-@media(max-width:900px){.nav{position:static}.hero .w,.two,.lab,.read,.book{grid-template-columns:minmax(0,1fr)}.read{gap:24px}.toc{position:static;max-height:none}.toc nav{display:none}.box .in{position:static;max-height:none}.nav .w{gap:0 16px;font-size:15px;padding-top:6px;padding-bottom:4px}.nav .r{margin-left:0}.book img{max-width:190px}}
+@media(max-width:900px){.nav{position:static}.hero .w,.two,.read,.book{grid-template-columns:minmax(0,1fr)}.read{gap:24px;padding-top:16px}.box .in{position:static;max-height:none}.nav .w{gap:0 16px;font-size:15px;padding-top:6px;padding-bottom:4px}.nav .r{margin-left:0}.book img{max-width:190px}}
 @media(max-width:820px){.map{display:none}.nomap{display:block}}
 .numbers{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.numbers button{min-width:54px}
 .rules li{margin:0 0 10px}
@@ -177,9 +177,6 @@ footer{background:var(--ink);color:#d5e0d9;padding:28px 0;font-size:15px}footer 
 /* The Fleet computer beside a lab or a lesson (docs/adr/0020): one window, with the prompt inside the screen and files as tabs. */
 .codebox .copy.run{right:68px;background:var(--g);color:var(--ink);font-weight:700}.codebox:has(.run) pre{padding-right:132px}
 .box{--win:#0a1b11;--edge:#24392d;--dim:#a9b8af;color:#e4ede7}
-.lab>.box{padding:28px clamp(16px,2.5vw,32px) 28px 0}
-/* A lab with no step for the Fleet computer: the steps take the whole page, and long commands stay readable. */
-.lab:has(>.box[hidden]){grid-template-columns:minmax(0,880px);justify-content:center}
 .win{position:sticky;top:88px;display:flex;flex-direction:column;max-height:calc(100vh - 112px);background:var(--win);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px #04120a33,0 16px 40px -12px #04120a59}
 .box[data-state=running] .win{height:min(620px,calc(100vh - 112px))}
 .box p{margin:0}.box a:not(.b){color:#a7d8ff}
@@ -217,7 +214,10 @@ footer{background:var(--ink);color:#d5e0d9;padding:28px 0;font-size:15px}footer 
 .w.with-box{max-width:1440px;grid-template-columns:210px minmax(0,1fr) minmax(380px,500px);gap:36px}
 .with-box>.box{align-self:stretch}
 body:has(.with-box) .nav .w{max-width:1440px}
-@media(max-width:1180px){.w.with-box{grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:28px}.with-box>.toc{display:none}}
+@media(max-width:1180px){.w.with-box{grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:16px 28px}.with-box>.toc{grid-column:1/-1}}
+/* No room beside the text: the outline is one line above it, and its button opens the list. */
+@media(max-width:900px){.toc{position:static;max-height:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}.toc button{display:inline-flex}.toc nav{display:none;flex-basis:100%}.toc[data-open] nav{display:block}}
+@media(max-width:1180px){.with-box>.toc{position:static;max-height:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}.with-box>.toc button{display:inline-flex}.with-box>.toc nav{display:none;flex-basis:100%}.with-box>.toc[data-open] nav{display:block}}
 /* On a phone the computer comes before the steps: below them, nobody finds it. */
-@media(max-width:900px){.w.with-box{grid-template-columns:minmax(0,1fr)}.with-box>.toc{display:block;order:-2}.lab>.box,.with-box>.box{order:-1}.lab>.box{padding:16px 16px 0}.win{position:static}.box[data-state=running] .win{height:min(440px,70vh)}.hello .ps,.box[data-state=off] .about{display:none}.hello{padding:20px 18px;gap:12px}.hello .lead{font-size:20px}}
+@media(max-width:900px){.w.with-box{grid-template-columns:minmax(0,1fr)}.with-box>.toc{order:-2}.with-box>.box{order:-1}.win{position:static}.box[data-state=running] .win{height:min(440px,70vh)}.hello .ps,.box[data-state=off] .about{display:none}.hello{padding:20px 18px;gap:12px}.hello .lead{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.caret,.box[data-busy="1"] .line{animation:none}}

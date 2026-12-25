@@ -11,6 +11,7 @@
 .mark{align-self:start;font-size:13px;font-weight:700;text-align:center;padding:3px 0;border-radius:4px;background:#eef1ef;color:var(--mute)}
 [data-state=ok]>.mark{background:#dcf6e5;color:#0d5c2a}[data-state=bad]>.mark{background:#fde8e6;color:var(--bad)}[data-state=wait]>.mark{background:#fff1c2;color:#5c3d00}
 .csheet{margin:0 0 20px;border:1px solid var(--line);box-shadow:0 8px 24px #04120a26}.csheet svg{display:block;width:100%;height:auto}
+.csample{display:block;margin:20px 0}.csample.small{margin:12px 0 0}.csample svg{display:block;width:100%;height:auto;border:1px solid var(--line);box-shadow:0 8px 24px #04120a26}.csample figcaption{margin-top:12px}
 .cname{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 16px}.cname label{grid-column:1/-1;font-size:14px;font-weight:700}
 .cname input{min-height:44px;border:2px solid var(--line);border-radius:4px;padding:8px 12px;font:16px 'Flisk Sans',system-ui,sans-serif;background:#fff;color:var(--ink)}.cname input:focus{border-color:var(--link)}
 .clang{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 8px;padding:0;border:0}.clang legend{font-size:14px;font-weight:700;padding:0}.cname .clang label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:16px;font-weight:400;cursor:pointer}.cname .clang input{min-height:0;width:20px;height:20px;margin:0;accent-color:var(--gd)}

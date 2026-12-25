@@ -77,6 +77,14 @@ void (async () => {
     }
   };
   paint();
+  // ---- the course outline beside a lesson or a lab. Where there is no room beside the text, a button opens it.
+  const outline = $('[data-outline]');
+  if (outline) {
+    const aside = outline.closest('.toc'), current = $('[aria-current]', aside);
+    outline.addEventListener('click', () => outline.setAttribute('aria-expanded', String(aside.toggleAttribute('data-open'))));
+    // A long course: start at this page when it is below the fold of the outline.
+    if (current && current.offsetTop + current.offsetHeight > aside.clientHeight) aside.scrollTop = current.offsetTop - aside.clientHeight / 2;
+  }
   const finish = $('[data-finish]');
   if (finish) finish.addEventListener('click', () => { const r = readSet(); r.add(finish.dataset.finish); store.set('learn:read', [...r]); });
 
@@ -595,11 +603,21 @@ void (async () => {
     if (now.open) take(now.open); else home(now);
   }
 
+  // ---- the sample certificate on a course page (docs/adr/0022). Without it the page still says everything, so a failed load shows nothing.
+  const samples = $$('[data-sample]');
+  if (samples.length) {
+    import('/certificate.js').then((m) => samples.forEach((box, i) => {
+      $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { lang: LANG, date: utcDay(Date.now()), url: `https://learn.flisk.si/courses/${box.dataset.sample}`, id: `sample${i}` });
+      box.hidden = false;
+    })).catch(() => {});
+  }
+
   // ---- "Check my app" on a course page (ADR 22). Asked for only when the panel comes into view, so reading the course costs no request.
   const cert = $('[data-certificate]');
   if (cert) {
     const state = $('[data-certificate-state]', cert), kind = cert.dataset.certificate;
     const earned = (c, checks) => {
+      $('[data-sample]', cert)?.remove(); // the real one takes its place
       const title = el('h3', '', checks?.length ? 'Your app passed every check' : 'You have this certificate'); title.tabIndex = -1;
       const more = el('p', 'm', 'It is also with your results on the '); more.append(link('/exam/foundations', 'exam page'), '. Delete my results there deletes it too.');
       state.replaceChildren(title, ...(checks?.length ? [list(checks)] : []), badgePanel(c), more);
