@@ -233,9 +233,9 @@ export const certPage = (exam) => layout({
 <section class="s"><div class="w slim"><h2>What is in it</h2><div class="c">${exam.domains.map((d) => `<div class="row"><a href="/courses/${d.id}"><b>${esc(d.title)}</b></a><span>${d.weight}%</span></div><div class="bar"><i style="width:${Math.round(d.weight / 30 * 100)}%"></i></div>`).join('')}</div></div></section>`,
 });
 
-export const examPage = (exam, note = '') => layout({
+export const examPage = (exam) => layout({
   path: '/exam', nav: '/certification', title: 'Practice exam 1 | Flisk Learn', description: `${exam.questions.length} practice questions on the Flisk ecosystem. Every answer is explained.`,
-  body: `<section class="s"><div class="w slim" data-exam><h1>Practice exam 1</h1>${pathStrip('exam')}<p>${exam.questions.length} questions across five areas. No sign-in, and your answers stay in this browser.</p>${noteOf(note)}<noscript><p><b>The practice exam needs JavaScript.</b></p></noscript><div class="grid" style="margin:24px 0"><article class="c"><h3>Review</h3><p>See why after each answer. No clock.</p><button class="p" data-mode="review">Start review</button></article><article class="c"><h3>Timed</h3><p>30 minutes. Answers are explained at the end.</p><button data-mode="timed">Start timed</button></article></div><h3>Or one area, in review mode</h3><div class="tabs" style="margin-top:12px">${exam.domains.map((d) => `<button class="sm" data-mode="${d.id}">${esc(d.title)}</button>`).join('')}</div></div></section>`,
+  body: `<section class="s"><div class="w slim" data-exam><h1>Practice exam 1</h1>${pathStrip('exam')}<p>${exam.questions.length} questions across five areas. No sign-in, and your answers stay in this browser.</p><noscript><p><b>The practice exam needs JavaScript.</b></p></noscript><div class="grid" style="margin:24px 0"><article class="c"><h3>Review</h3><p>See why after each answer. No clock.</p><button class="p" data-mode="review">Start review</button></article><article class="c"><h3>Timed</h3><p>30 minutes. Answers are explained at the end.</p><button data-mode="timed">Start timed</button></article></div><h3>Or one area, in review mode</h3><div class="tabs" style="margin-top:12px">${exam.domains.map((d) => `<button class="sm" data-mode="${d.id}">${esc(d.title)}</button>`).join('')}</div></div></section>`,
 });
 
 const RULE_LIST = [

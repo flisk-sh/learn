@@ -45,6 +45,18 @@ export function ukLab(lab) {
   return { ...lab, title: uk.title, goal: uk.goal, build: uk.build, needs: uk.needs, steps: lab.steps.map((s) => ({ ...s, ...uk.steps[s.id] })) };
 }
 
+/** The questions of an exam in Ukrainian. Only words come from content/uk/exam: which options are right, and how many, stays with the English one. */
+export function ukQuestions(questions, file = 'foundations-practice-1') {
+  const path = `content/uk/exam/${file}.yaml`, uk = yaml(path).questions;
+  if (Object.keys(uk).join() !== questions.map((q) => q.id).join()) throw new Error(`${path} must have the questions of the English exam, in the same order`);
+  return questions.map((one) => {
+    const { q, options, why, ...more } = uk[one.id];
+    if (Object.keys(more).length) throw new Error(`${path}: ${one.id} may only have q, options and why, not ${Object.keys(more).join()}`);
+    if (!q || !why || options?.length !== one.options.length || new Set(options).size !== options.length) throw new Error(`${path}: ${one.id} must have q, why and ${one.options.length} different options`);
+    return { ...one, q, options, why };
+  });
+}
+
 const PLAIN = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
 const plain = (s) => s.replace(/&(?:amp|lt|gt|quot|#39);/g, (c) => PLAIN[c]);
 const SKIP = new Set(['script', 'style', 'pre', 'code', 'svg', 'textarea']);

@@ -2,7 +2,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 import { build } from '../scripts/build.mjs';
-import { allWords, liveWords, mark, withCode } from '../scripts/uk.mjs';
+import { allWords, liveWords, mark, ukQuestions, withCode } from '../scripts/uk.mjs';
+import { itemPath } from '../src/site.js';
 import { hasLatin, translator } from '../web/translate.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -62,20 +63,20 @@ describe('what the page says later is translated too', () => {
 });
 
 describe('the course in Ukrainian follows the English one', () => {
-  const lessons = readdirSync(new URL('../content/uk/lessons/node-react', import.meta.url)), labs = readdirSync(new URL('../content/uk/labs', import.meta.url));
-  test('the whole course is translated: every lesson and every lab', () => {
-    const items = courses.find((c) => c.id === 'node-react').chapters.flatMap((c) => c.items);
-    expect(lessons.length + labs.length).toBe(items.length);
-    for (const i of items) expect([...ukrainian.pages.keys()].some((p) => p.endsWith(i.lab ? `/${i.lab.id}` : `/${i.ref}`)), i.title).toBe(true);
+  const lessons = readdirSync(new URL('../content/uk/lessons', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.md')), labs = readdirSync(new URL('../content/uk/labs', import.meta.url));
+  test.each(['node-react', 'first-code'])('the whole course %s is translated: every lesson and every lab', (id) => {
+    const course = courses.find((c) => c.id === id);
+    for (const i of course.chapters.flatMap((c) => c.items)) expect(ukrainian.pages.has(itemPath(course, i)), i.title).toBe(true);
+    expect(ukrainian.pages.get(`/courses/${id}`)).not.toContain('позначені EN');
   });
   // A failing name here means: the English text changed. Read what changed, change the Ukrainian, then write the new mark in `of`.
-  test.each([...lessons.map((f) => `lessons/node-react/${f}`), ...labs.map((f) => `labs/${f}`)])('%s was made from the English text of today', (f) => {
+  test.each([...lessons.map((f) => `lessons/${f}`), ...labs.map((f) => `labs/${f}`)])('%s was made from the English text of today', (f) => {
     expect(/^of: "?(\w+)"?$/m.exec(read(`content/uk/${f}`))[1], 'the new mark').toBe(mark(`content/${f}`));
   });
   test('the code to save and the commands are the same in both languages', () => {
     const code = (html) => html.match(/(?<=<pre[^>]*>)[\s\S]*?(?=<\/pre>)/g) || [];
     for (const f of [...lessons, ...labs]) {
-      const [path] = [...ukrainian.pages.keys()].filter((p) => p.endsWith(`/${f.replace(/\.\w+$/, '')}`));
+      const [path] = [...ukrainian.pages.keys()].filter((p) => p.endsWith(`/${f.split('/').pop().replace(/\.\w+$/, '')}`));
       expect(code(ukrainian.pages.get(path)), path).toEqual(code(pages.get(path)));
     }
   });
@@ -83,6 +84,33 @@ describe('the course in Ukrainian follows the English one', () => {
     const english = 'a\n```sh\none\n```\nb\n```sh\ntwo\n```\n';
     expect(withCode('а\n<<1>>\nб\n<<2>>\n', english, 'x')).toBe('а\n```sh\none\n```\nб\n```sh\ntwo\n```\n');
     for (const bad of ['<<1>>', '<<2>>\n<<1>>', '<<1>>\n<<1>>\n<<2>>']) expect(() => withCode(bad, english, 'x')).toThrow('once each, in order');
+  });
+});
+
+describe('the practice exam in Ukrainian asks the same and has the same answers (docs/adr/0029)', () => {
+  const english = JSON.parse(String(files.get('exam.json'))), uk = JSON.parse(String(files.get('uk/exam.json')));
+  test('it was made from the English questions of today', () => {
+    expect(Bun.YAML.parse(read('content/uk/exam/foundations-practice-1.yaml')).of, 'the new mark').toBe(mark('content/exam/foundations-practice-1.json'));
+  });
+  test('the right answers, their number, the area and the source are those of the English question', () => {
+    const facts = (exam) => exam.questions.map(({ id, domain, answers, source, options }) => ({ id, domain, answers, source, options: options.length }));
+    expect(facts(uk)).toEqual(facts(english));
+    expect(uk.domains).toEqual(english.domains);
+  });
+  // An option that was swapped, or lost its command, shows here: the names, commands, files and numbers of each text stay in their place.
+  const names = (text) => (text.match(/(?<!\w)--?[a-z][a-z-]+|[\w./-]*[./_][\w./-]*\w\/?|\b\d+\b|\b(?:Docker|Tiltfile|Fleet|Ship|Pages|Citable|GPTBot|OpenAI|GEL|NATS|Cloudflare|Discord|OAuth|Python|Doctor|Fix|flisk [a-z]+)\b|\b(?:open|claimed|submitted|accepted)(?=,|$)/g) || []).sort();
+  test.each(english.questions.map((q, i) => [q.id, q, uk.questions[i]]))('%s', (_, from, to) => {
+    expect(names(to.q)).toEqual(names(from.q));
+    from.options.forEach((option, i) => expect(names(to.options[i]), option).toEqual(names(option)));
+    for (const text of [to.q, to.why]) expect(text).toMatch(/\p{Script=Cyrillic}/u);
+    expect(/\(Обери два\.\)$/.test(to.q), 'says how many to choose').toBe(from.answers === 2);
+    for (const text of [to.q, to.why, ...to.options]) expect(text).not.toMatch(/(?<!\p{L})[Тт]и (?:не )?\p{L}+(?:в|ла|вся|лася)(?!\p{L})|—/u);
+  });
+  test('a translation cannot say which answer is right, or lose an option', () => {
+    const one = english.questions.slice(0, 1);
+    expect(() => ukQuestions(one)).toThrow('must have the questions');
+    const changed = english.questions.map((q, i) => (i ? q : { ...q, options: q.options.slice(1) }));
+    expect(() => ukQuestions(changed)).toThrow('3 different options');
   });
 });
 
@@ -104,6 +132,16 @@ describe('two languages, one site', () => {
       expect(ukrainian.pages.has((/data-lang="uk"[^>]* href="\/uk([^"]*)"/.exec(html)[1]) || '/')).toBe(true);
       expect(html).not.toContain('rel="alternate" hreflang');
     }
+  });
+  test('a wrong address is answered in the language of its part of the site', () => {
+    const en = String(files.get('404.html')), uk = String(files.get('uk/404.html'));
+    expect(uk).toContain('<html lang="uk">');
+    expect(uk).toContain('<h1>Сторінку не знайдено</h1>');
+    expect(uk).toContain('href="/uk">Усі курси</a>');
+    expect(uk).toContain('hreflang="en" href="/" onclick=');
+    expect(en).toContain('hreflang="uk" href="/uk" onclick=');
+    for (const html of [en, uk]) { expect(html).toContain('name="robots" content="noindex"'); expect(html).not.toContain('rel="alternate" hreflang'); }
+    expect(ukrainian.pages.has('/404')).toBe(false);
   });
   test('only the first page chooses a language by itself', () => {
     for (const [path, html] of pages) expect(html.includes('location.replace('), path).toBe(path === '/');
