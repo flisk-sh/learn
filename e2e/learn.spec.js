@@ -299,6 +299,32 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   await patient(page.getByText('Your results are deleted.')).toBeVisible();
 });
 
+// The outline of the course is beside every lesson and lab. Where there is no room for it, a button opens it.
+test('a lab and a lesson show the outline of their course, at every width', async ({ page }) => {
+  for (const path of ['/labs/80-first-program', '/labs/90-tracker-api', '/courses/first-code/the-terminal']) {
+    for (const width of [1440, 1181, 1100, 901, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      await page.goto(path);
+      const list = page.getByRole('navigation', { name: 'Course outline' }), open = page.getByRole('button', { name: 'Course outline' }), where = `${path} at ${width}`;
+      if (await open.isVisible()) { expect(width, where).toBeLessThan(1181); await expect(list, where).toBeHidden(); await open.click(); await expect(open).toHaveAttribute('aria-expanded', 'true'); }
+      await expect(list, where).toBeVisible();
+      await expect(list.locator('[aria-current=page]'), where).toHaveAttribute('href', path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), where).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
+test('a course with a certificate shows a sample of it, marked as a sample, in both languages', async ({ page }) => {
+  for (const [path, name, word, person] of [['/courses/node-react', 'Sample certificate', 'SAMPLE', 'Your Name'], ['/uk/courses/node-react', 'Зразок сертифіката', 'ЗРАЗОК', 'Твоє Ім’я']]) {
+    await page.goto(path);
+    const samples = page.getByRole('img', { name });
+    await expect(samples).toHaveCount(2);
+    for (const one of await samples.all()) { await expect(one).toBeVisible(); await expect(one).toContainText(word); await expect(one).toContainText(person); }
+  }
+  await page.goto('/courses/first-code');
+  await expect(page.locator('[data-sample]')).toHaveCount(0);
+});
+
 // docs/adr/0022: the end of a course with a certificate. The local run has a pretend app: "broken" in the name does not pass.
 test('the certificate: the code for Ship, a check that says what to fix, a pass, and the way to LinkedIn', async ({ page }) => {
   test.skip(Boolean(process.env.BASE_URL), 'a certificate on the live site belongs to a person');
@@ -316,6 +342,7 @@ test('the certificate: the code for Ship, a check that says what to fix, a pass,
   await check.click();
   await expect(panel.getByRole('heading', { name: 'Your app passed every check' })).toBeVisible();
   await expect(panel.locator('[data-state="ok"]')).toHaveCount(6);
+  await expect(panel.locator('[data-sample]')).toHaveCount(0); // the real one takes the place of the sample
   await expect(panel.getByRole('img', { name: /^Certificate: dev-learner, Node\.js and React on Flisk/ })).toBeVisible();
   await expect(panel.getByText('Private. Only you can see it here.')).toBeVisible();
   await panel.getByRole('button', { name: 'Make public' }).click();
