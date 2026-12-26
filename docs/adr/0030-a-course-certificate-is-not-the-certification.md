@@ -1,6 +1,6 @@
 # 0030. A course certificate is not the certification
 
-Status: Proposed (2026-12-26). The owner asked for a clear difference between a course and the real exam, and for certificates in every course. The details below wait for the owner's yes. Changes [0003](0003-flisk-certification.md), [0014](0014-badges-people-can-share.md) and [0022](0022-a-certificate-for-a-working-app.md) where the table under "What changes" says so.
+Status: Accepted (2026-12-26). The owner asked for a clear difference between a course and the real exam, and for certificates in every course. Changes [0003](0003-flisk-certification.md), [0014](0014-badges-people-can-share.md) and [0022](0022-a-certificate-for-a-working-app.md) where the table under "What changes" says so.
 
 ## In short
 

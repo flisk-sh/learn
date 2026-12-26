@@ -1,4 +1,4 @@
-// Draws the picture of a shared link for each course with a certificate: web/og/<course>.png, and <course>-uk.png in Ukrainian.
+// Draws the picture of a shared link for each course that has one (`picture` in src/certificate-kinds.js): web/og/<course>.png, and <course>-uk.png in Ukrainian.
 // The certificate on it is the sample of the course page (web/certificate.js), so the two never differ. Needs Chrome.
 // Run after a change of the title or of the certificate: bun scripts/render-course-pictures.mjs
 import { mkdirSync } from 'node:fs';
@@ -33,7 +33,7 @@ const out = new URL('../web/og/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 const tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-for (const kind of Object.keys(CERTIFICATES)) for (const lang of ['en', 'uk']) {
+for (const kind of Object.keys(CERTIFICATES).filter((k) => CERTIFICATES[k].picture)) for (const lang of ['en', 'uk']) {
   await tab.setContent(page(kind, lang), { waitUntil: 'load' });
   await tab.evaluate(() => document.fonts.ready);
   const path = new URL(`${kind}${lang === 'uk' ? '-uk' : ''}.png`, out).pathname;

@@ -9,7 +9,7 @@ const image = (html) => /<meta property="og:image" content="https:\/\/learn\.fli
 const alt = (html) => /<meta property="og:image:alt" content="([^"]+)">/.exec(html)[1];
 
 describe('the picture of a shared course', () => {
-  for (const id of Object.keys(CERTIFICATES)) test(id, () => {
+  for (const id of Object.keys(CERTIFICATES).filter((k) => CERTIFICATES[k].picture)) test(id, () => {
     const path = `/courses/${id}`, en = pages.get(path), uk = ukrainian.pages.get(path);
     expect(image(en)).toBe(`og/${id}.png`);
     expect(image(uk)).toBe(`og/${id}-uk.png`);
@@ -22,7 +22,7 @@ describe('the picture of a shared course', () => {
     }
   });
   test('every other page keeps the picture of the site', () => {
-    for (const [path, html] of [...pages, ...ukrainian.pages]) if (!CERTIFICATES[path.split('/')[2]] || path.split('/')[3]) expect(image(html), path).toBe('og.png');
+    for (const [path, html] of [...pages, ...ukrainian.pages]) if (!CERTIFICATES[path.split('/')[2]]?.picture || path.split('/')[3]) expect(image(html), path).toBe('og.png');
     expect(existsSync(new URL('../web/og.png', import.meta.url))).toBe(true);
   });
 });

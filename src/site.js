@@ -66,13 +66,13 @@ export const itemPath = (course, item) => (item.lab ? `/labs/${item.lab.id}` : `
 // What the browser keeps as finished: a lesson by its name, a lab by its number of passed steps.
 const itemKey = (course, item) => (item.lab ? `lab:${item.lab.id}:${item.lab.steps.length}` : `${course.id}/${item.slug}`);
 const itemsOf = (course) => course.chapters.flatMap((c) => c.items);
-// The steps that Flisk Analytics counts, only for a course with a certificate. Its list shows ten names, so there are few, and each says which course.
-const stepOf = (course, step) => (step && CERTIFICATES[course.id] ? ` data-flisk-event="${course.id}.${step}"` : '');
+// The steps that Flisk Analytics counts, only for a course that ends in an app of the learner's own. Its list shows ten names, so there are few, and each says which course.
+const stepOf = (course, step) => (step && CERTIFICATES[course.id]?.work === 'app' ? ` data-flisk-event="${course.id}.${step}"` : '');
 const lastLesson = (chapters) => chapters.flatMap((c) => c.items).findLast((i) => !i.lab);
 const finishOf = ({ chapters }, item) => (item === lastLesson(chapters) ? 'finish' : item === lastLesson(chapters.slice(0, Math.ceil(chapters.length / 2))) ? 'halfway' : '');
 const facts = (course) => {
   const items = itemsOf(course), labs = items.filter((i) => i.lab).length, lessons = items.length - labs;
-  return [course.level, time(items.reduce((n, i) => n + i.minutes, 0)), lessons ? count(lessons, 'lesson') : '', labs ? count(labs, 'lab') : ''].filter(Boolean);
+  return [course.level, time(items.reduce((n, i) => n + i.minutes, 0)), lessons ? count(lessons, 'lesson') : '', labs ? count(labs, 'lab') : '', CERTIFICATES[course.id] ? 'course certificate' : ''].filter(Boolean);
 };
 const card = (course) => `<a class="c tone-${course.track}" href="/courses/${course.id}" data-progress="${esc(itemsOf(course).map((i) => itemKey(course, i)).join(' '))}"><span class="cover">${icon(course.icon, 'art')}<span class="lvl">${esc(course.level)}</span></span><h3>${esc(course.title)}</h3><div class="m">${facts(course).slice(1).join(' · ')}</div><p>${esc(course.text)}</p><div class="meter" hidden><i></i></div><span class="m" data-count hidden></span></a>`;
 const row = (course, item) => `<li><a href="${itemPath(course, item)}" data-item="${esc(itemKey(course, item))}"><span class="tick"></span><b>${esc(item.title)}</b><span class="kind${item.lab ? ' is-lab' : ''}">${item.lab ? 'Lab · ' : ''}${item.minutes} min</span></a></li>`;
@@ -106,32 +106,51 @@ const coursePath = (course, current) => {
   const lab = itemsOf(course).find((i) => i.lab);
   return pathStrip(current, { course: `/courses/${course.id}`, lab: lab ? itemPath(course, lab) : '', exam: course.area ? `/exam#${course.area}` : '/certification', book: course.book?.[0]?.href || '/books' });
 };
-// The end of a course that has a certificate (docs/adr/0022). web/app.js fills it in.
+// The end of a course that has a certificate (docs/adr/0022 and 0031). web/app.js fills it in.
 const CERTIFICATE_CSS = '<link rel="stylesheet" href="/certificate.css">';
 // What the certificate looks like, before anybody has one. web/certificate.js draws it, so it is always the sheet that people really get.
-const sampleSheet = (id) => `<figure class="csample" data-sample="${esc(id)}" hidden><div role="img" aria-label="Sample certificate"></div><figcaption class="m">A sample. Yours has your name, your date and its own number. When you make it public, its QR code opens a page that confirms it.</figcaption></figure>`;
-const sampleCard = (id) => (CERTIFICATES[id] ? `<div class="c"><h3>Your certificate at the end</h3><a class="csample small" data-sample="${esc(id)}" href="#certificate" hidden><div role="img" aria-label="Sample certificate"></div></a><p style="margin:12px 0 0">Finish the project and get this. Free, for your CV and LinkedIn. <a href="#certificate">How to get it</a></p></div>` : '');
-const certificatePanel = (id, { title, repo } = CERTIFICATES[id] || {}) => (title ? `${CERTIFICATE_CSS}<section class="s" id="certificate"><div class="w slim"><div class="c cert" data-certificate="${esc(id)}" data-repo="${esc(repo)}" data-signin-href="${SIGN_IN}"><p class="k2">Certificate</p><h2>${esc(title)}</h2>
-<p>Finish the app, and Flisk Learn opens it like a visitor and checks it. When every line passes, you get a certificate for your LinkedIn profile. Free, and private until you share it.</p>
-${sampleSheet(id)}<noscript><p><b>The check needs JavaScript.</b></p></noscript><div id="learn-code" data-certificate-state><p class="m">Loading…</p></div>
-<details><summary>What it proves</summary><p>That you, the owner of this GitHub account, control a working app with a Node.js API, a React page, a password, and its own analytics, on the day of the check. Nobody watched you build it, and help from AI was allowed. The certificate says so.</p></details></div></div></section>` : '');
+// `steps` are the lab steps of a certificate for labs (docs/adr/0031): how many Learn checks, and how many it cannot see.
+const stepsOf = (course) => {
+  const all = CERTIFICATES[course.id]?.work === 'labs' ? itemsOf(course).flatMap((i) => i.lab?.steps || []) : [], own = all.filter(isSelfStep).length;
+  return { checked: all.length - own, own };
+};
+const sampleData = (course, { checked, own } = stepsOf(course)) => `data-sample="${esc(course.id)}"${checked ? ` data-checked="${checked}" data-own="${own}"` : ''}`;
+const sampleSheet = (course) => `<figure class="csample" ${sampleData(course)} hidden><div role="img" aria-label="Sample certificate"></div><figcaption class="m">A sample. Yours has your name, your date and its own number. When you make it public, its QR code opens a page that confirms it.</figcaption></figure>`;
+const sampleCard = (course) => (CERTIFICATES[course.id] ? `<div class="c"><h3>Your certificate at the end</h3><a class="csample small" ${sampleData(course)} href="#certificate" hidden><div role="img" aria-label="Sample certificate"></div></a><p style="margin:12px 0 0">${CERTIFICATES[course.id].work === 'app' ? 'Finish the project and get this.' : 'Pass the labs and get this.'} Free, for your CV and LinkedIn. <a href="#certificate">How to get it</a></p></div>` : '');
+// What a certificate asks for, and what it proves.
+const APP_TEXT = {
+  ask: 'Finish the app, and Flisk Learn opens it like a visitor and checks it. When every line passes, you get a certificate for your LinkedIn profile. Free, and private until you share it.',
+  proves: 'That you, the owner of this GitHub account, control a working app with a Node.js API, a React page, a password, and its own analytics, on the day of the check. Nobody watched you build it, and help from AI was allowed. The certificate says so.',
+};
+const labsText = ({ checked, own }) => ({
+  ask: `Pass the ${checked} lab steps that Flisk Learn checks on your Fleet computer, and you get a certificate for your LinkedIn profile. Free, and private until you share it.${own ? ` ${count(own, 'more step')} of the labs cannot be checked here. You do not need ${own === 1 ? 'it' : 'them'} for the certificate, and it says how many were not checked.` : ''}`,
+  proves: `That ${checked} lab steps passed for the owner of this GitHub account, each checked by a command. Nobody watched, and help from AI was allowed. The certificate says that the work was not supervised.`,
+});
+const certificatePanel = (course, { title, repo = '', work } = CERTIFICATES[course.id] || {}) => {
+  if (!title) return '';
+  const { ask, proves } = work === 'app' ? APP_TEXT : labsText(stepsOf(course));
+  return `${CERTIFICATE_CSS}<section class="s" id="certificate"><div class="w slim"><div class="c cert" data-certificate="${esc(course.id)}" data-work="${work}" data-repo="${esc(repo)}" data-signin-href="${SIGN_IN}"><p class="k2">Course certificate</p><h2>${esc(title)}</h2>
+<p>${ask}</p>
+${sampleSheet(course)}<noscript><p><b>The check needs JavaScript.</b></p></noscript><div id="learn-code" data-certificate-state><p class="m">Loading…</p></div>
+<details><summary>What it proves</summary><p>${proves}</p><p>It is a course certificate. The Flisk certification is a separate exam, <a href="/certification">Flisk Foundations</a>.</p></details></div></div></section>`;
+};
 // `note` is for the Ukrainian pages: which part of a page is still in English (docs/adr/0023).
 const noteOf = (note) => (note ? `<p class="own">${esc(note)}</p>` : '');
 export const coursePage = (course, track, note = '', guides = []) => {
   const first = itemsOf(course)[0];
   return layout({
-    path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text, ...(CERTIFICATES[course.id] && { picture: { file: `/og/${course.id}.png`, alt: CERTIFICATES[course.id].picture } }),
+    path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text, ...(CERTIFICATES[course.id]?.picture && { picture: { file: `/og/${course.id}.png`, alt: CERTIFICATES[course.id].picture } }),
     body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p>${coursePath(course, 'course')}<div class="go"><a class="b p" data-continue${stepOf(course, 'start')} href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCard}</div></div>
 <section class="s"><div class="w two"><div>
 ${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you will learn</h3><ul>${course.learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
 <h2 style="font-size:24px;margin:8px 0 0">Course outline</h2>
 ${noteOf(note)}${course.chapters.map((ch, i) => `<div class="c"><h3><span class="n">${i + 1}</span>${esc(ch.title)}</h3><ul class="items">${ch.items.map((it) => row(course, it)).join('')}</ul></div>`).join('\n')}
 </div><div>
-${sampleCard(course.id)}${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
+${sampleCard(course)}${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
 ${course.book?.length ? `<div class="c"><h3>Read in the handbook</h3><p style="margin:8px 0 0">${refLinks(course.book).split(' · ').join('<br>')}</p><p class="m" style="margin:8px 0 0">The page number is the one printed on the page. <a href="/books">About the books</a></p></div>` : ''}
 ${guides.length ? `<div class="c"><h3>Short answers</h3><p style="margin:8px 0 0">${guides.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join('<br>')}</p></div>` : ''}
 ${course.area ? `<div class="c"><h3>Check yourself</h3><p style="margin:8px 0 12px">Answer the practice questions for this course.</p><a class="b sm" href="/exam#${course.area}">Try the questions</a></div>` : ''}
-</div></div></section>${certificatePanel(course.id)}`,
+</div></div></section>${certificatePanel(course)}`,
   });
 };
 
