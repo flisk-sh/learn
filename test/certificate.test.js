@@ -299,7 +299,7 @@ describe('public, private and delete, as for an exam pass', () => {
     const r = await press(me);
     expect([r.status, r.body.certificate]).toEqual([409, undefined]);
     expect(r.body.error).toMatch(/deleted your results during the check/);
-    expect([...s.object('github:7').data.keys()]).toEqual(['checks']);
+    expect([...s.object('github:7').data.keys()]).toEqual(['checks', 'deleted']);
     s.app.answers = {};
     expect((await press(me)).body.certificate.kind).toBe('node-react');
   });
@@ -307,7 +307,7 @@ describe('public, private and delete, as for an exam pass', () => {
     const s = site(), me = s.person('ada', 7), o = s.object('github:7');
     await press(me);
     await me('POST', '/api/exam/delete', {});
-    expect([...o.data.keys()]).toEqual(['checks']);
+    expect([...o.data.keys()]).toEqual(['checks', 'deleted']);
     expect(o.alarm.at).toBeGreaterThan(0);
     const { certificate: c } = (await press(me)).body;
     s.wait(HOUR + 1);
@@ -315,6 +315,7 @@ describe('public, private and delete, as for an exam pass', () => {
     expect([...o.data.keys()]).toEqual(['certificates']);
     expect((await mine(me)).body.certificate).toEqual(c);
     await me('POST', '/api/exam/delete', {});
+    await o.record.alarm();
     expect([...o.data.keys()]).toEqual([]);
   });
   // PRIVACY.md: after a delete the times of the checks are gone in 3 days at most. A new exam stops the clock that would do it.
@@ -423,7 +424,7 @@ describe('the name on the certificate', () => {
     await me('POST', '/api/exam/publish', { started: c.started });
     await me('POST', '/api/exam/delete', {});
     for (const name of ['github:7', 'public']) expect(JSON.stringify([...s.object(name).data])).not.toContain('Ada Example');
-    expect([...s.object('github:7').data.keys()]).toEqual(['checks']);
+    expect([...s.object('github:7').data.keys()]).toEqual(['checks', 'deleted']);
   });
 });
 
@@ -432,14 +433,14 @@ describe('the pages', () => {
   test('a course with a certificate has the panel at its end, and no other course has', () => {
     const html = coursePage(course('node-react'), { id: 't', title: 'T' });
     expect(html).toContain('id="certificate"');
-    expect(html).toContain('data-certificate="node-react" data-repo="job-tracker"');
+    expect(html).toContain('data-certificate="node-react" data-work="app" data-repo="job-tracker"');
     expect(html.indexOf('Course outline')).toBeLessThan(html.indexOf('id="certificate"'));
     expect(html).toContain('Nobody watched you build it, and help from AI was allowed.');
-    for (const id of ['run', 'constructor', '__proto__']) expect(coursePage(course(id), { id: 't', title: 'T' })).not.toContain('data-certificate');
+    for (const id of ['docker', 'constructor', '__proto__']) expect(coursePage(course(id), { id: 't', title: 'T' })).not.toContain('data-certificate');
   });
   test('the browser knows the same names, and the Worker can reach Ship', () => {
     const app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
-    for (const [id, { title }] of Object.entries(CERTIFICATES)) expect(app).toContain(`'${id}': '${title}'`);
+    for (const [id, { title }] of Object.entries(CERTIFICATES)) expect(app).toMatch(new RegExp(`[ ']${id}'?: '${title}'`));
     expect(readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8')).toMatch(/binding = "SHIP"\nservice = "flisk-ship"/);
   });
 });

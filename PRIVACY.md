@@ -1,6 +1,6 @@
 # Privacy
 
-What learn.flisk.si keeps, where it keeps it, and who it talks to. You can read every course and take the practice exam without signing in. The Flisk Foundations exam and the certificate for a finished app need a sign-in, and their results are kept.
+What learn.flisk.si keeps, where it keeps it, and who it talks to. You can read every course and take the practice exam without signing in. The Flisk Foundations exam and the course certificates need a sign-in, and their results are kept.
 
 A person wrote this page. `test/privacy.test.js` fails when the code uses a cookie or a browser storage key that is not named here.
 
@@ -63,11 +63,24 @@ Your `LEARN_CODE` is worked out from your GitHub number each time and is not sto
 
 **Delete my results** on the [exam page](https://learn.flisk.si/exam/foundations) deletes the certificate too.
 
+## The certificate for the labs of a course
+
+When you press **Check** on a lab step while you are signed in, and the step passes, Learn keeps that on a server at Cloudflare, under your GitHub number. It counts toward the certificate of that course. A step that does not pass, or that you marked as done yourself, is not kept there.
+
+| What | How long |
+| --- | --- |
+| Which lab steps passed, and when | Until you delete your results |
+| When every step of a course that Learn can check has passed: your GitHub name, the course, the date, how many steps were checked and how many were not, the version of the check and a certificate code | Until you delete your results |
+| The name you type for the certificate. You can leave it empty | Until you empty it, or until you delete your results |
+| The time you pressed Delete my results, so that a check that is running at that moment is not kept | 10 minutes, or as long as the date of your last exam (at most 3 days) |
+
+It does not keep your files, your commands or their output.
+
 ## The public badge and certificate
 
 A pass and a certificate are private. Each becomes public only when you press **Make public**, and you can press **Make private** at any time. Nothing is published for you.
 
-A public certificate shows these things, and only these: your GitHub name and number, the name you typed for it, the certificate name, the date your app was checked, the name of your repository, the address of your app, the version of the check and the certificate code. It has no end date. If you change the name while the certificate is public, the list below has the new one at once. The public page says that you wrote the name yourself. It says that the check was not supervised and that help from AI was allowed. Everything below is the same for a certificate.
+A public certificate shows these things, and only these: your GitHub name and number, the name you typed for it, the certificate name, the date your app was checked, the name of your repository, the address of your app, the version of the check and the certificate code. A certificate for labs shows how many lab steps were checked and how many were not, in place of the repository and the app. It has no end date. If you change the name while the certificate is public, the list below has the new one at once. The public page says that you wrote the name yourself. It says that the check was not supervised and that help from AI was allowed. Everything below is the same for a certificate.
 
 When a badge is public, anyone can see these things, and only these: your GitHub name and number, the badge name (Flisk Foundations), the date you passed, the date it is valid until (12 months later), the version of the questions, and the badge code. Learn lists them at `learn.flisk.si/api/badges/public.json`, and answers "is this badge still valid?" for each code at `learn.flisk.si/api/badge/<code>`. The page `badges.flisk.si/learn/<code>/` is built from that list. It never shows a score, an answer or a question. It says the exam is open book and not supervised.
 

@@ -44,7 +44,12 @@ export function labsData() {
   for (const id of Object.keys(labs)) if (labs[id].continues) labs[id].history = history(id);
   const parts = yaml('content/parts.yaml').map((t) => ({ id: t.id, course: t.course || 'flisk', title: t.title, description: t.description || '', labs: t.labs }));
   const courses = [...new Set(parts.map((p) => p.course))].map((id) => ({ id, title: TITLES[id] || id }));
-  return { courses, parts, labs };
+  // The labs of each course of the site, for its certificate (docs/adr/0031).
+  const courseLabs = Object.fromEntries([
+    ...yaml('content/courses.yaml').courses.map((c) => [c.id, c.chapters.flatMap((ch) => ch.items).filter((ref) => ref.startsWith('lab:')).map((ref) => ref.slice(4))]),
+    ...parts.filter((p) => p.course === 'ai').map((p) => [p.id, p.labs]),
+  ].filter(([, list]) => list.length));
+  return { courses, parts, labs, courseLabs };
 }
 export const labsJson = () => `${JSON.stringify(labsData())}\n`;
 

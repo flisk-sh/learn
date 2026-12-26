@@ -1,4 +1,4 @@
-// The certificate in the browser (docs/adr/0022, part 7): the preview, the name on it, the print and the two pictures. Everything is drawn
+// The certificate in the browser (docs/adr/0022, part 7, and 0031): the preview, the name on it, the print and the two pictures. Everything is drawn
 // here and sent nowhere, except the name when the person saves it. web/app.js loads this file only when there is a certificate to show.
 import { badge, post, sheet } from './certificate-art.js';
 import { certificateName } from './certificate-name.js';
@@ -8,19 +8,55 @@ import { qrModules } from './qr.js';
 // web/app.js too; flisk-sh/badges has the same words in src/learn.mjs.
 export const LOOK = {
   'node-react': {
-    en: { title: 'Node.js and React on Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics', badge: { lines: ['Node.js', 'and React'], ribbon: 'VERIFIED PROJECT' } },
-    uk: { title: 'Node.js і React на Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Тестування  ·  Деплой  ·  Аналітика', badge: { lines: ['Node.js', 'і React'], ribbon: 'ПЕРЕВІРЕНИЙ ПРОЄКТ' } },
+    en: { title: 'Node.js and React on Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics', badge: { lines: ['Node.js', 'and React'], ribbon: 'PROJECT CHECKED' } },
+    uk: { title: 'Node.js і React на Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Тестування  ·  Деплой  ·  Аналітика', badge: { lines: ['Node.js', 'і React'], ribbon: 'ПРОЄКТ ПЕРЕВІРЕНО' } },
+  },
+  'first-code': {
+    en: { title: 'First Program in JavaScript', skills: 'Terminal  ·  JavaScript  ·  Web page  ·  Checking AI answers', badge: { lines: ['First', 'program'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Перша програма на JavaScript', skills: 'Термінал  ·  JavaScript  ·  Вебсторінка  ·  Перевірка відповідей AI', badge: { lines: ['Перша', 'програма'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+  },
+  run: {
+    en: { title: 'Run an App with Flisk', skills: 'Flisk CLI  ·  Project setup  ·  Services  ·  Logs  ·  Restarts', badge: { lines: ['Run an app', 'with Flisk'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Запуск застосунку з Flisk', skills: 'Flisk CLI  ·  Створення проєкту  ·  Сервіси  ·  Логи  ·  Перезапуск', badge: { lines: ['Запуск', 'з Flisk'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+  },
+  platform: {
+    en: { title: 'A Client Website on Flisk', skills: 'Website  ·  Node.js  ·  AI receptionist  ·  Deployment  ·  Launch', badge: { lines: ['Client', 'website'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Сайт для клієнта на Flisk', skills: 'Вебсайт  ·  Node.js  ·  AI-адміністратор  ·  Деплой  ·  Запуск', badge: { lines: ['Сайт для', 'клієнта'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+  },
+  sandboxes: {
+    en: { title: 'Sandboxes for Agents', skills: 'Sandboxes  ·  E2B  ·  Fleet providers  ·  Host', badge: { lines: ['Agent', 'sandboxes'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Пісочниці для агентів', skills: 'Пісочниці  ·  E2B  ·  Провайдери Fleet  ·  Host', badge: { lines: ['Пісочниці', 'для агентів'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+  },
+  models: {
+    en: { title: 'Working with AI Models', skills: 'Local models  ·  Chat API  ·  Model comparison  ·  Tool calls  ·  Structured output', badge: { lines: ['AI', 'models'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Робота з моделями AI', skills: 'Локальні моделі  ·  Chat API  ·  Порівняння моделей  ·  Виклик інструментів  ·  Структуровані відповіді', badge: { lines: ['Моделі', 'AI'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+  },
+  knowledge: {
+    en: { title: 'Knowledge for AI Assistants', skills: 'Embeddings  ·  RAG  ·  Evals  ·  Datasets  ·  Fine-tuning', badge: { lines: ['AI', 'knowledge'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Знання для AI-асистентів', skills: 'Ембединги  ·  RAG  ·  Оцінювання  ·  Набори даних  ·  Донавчання', badge: { lines: ['Знання', 'для AI'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+  },
+  harness: {
+    en: { title: 'The Agent Harness', skills: 'Permissions  ·  Budgets  ·  MCP servers  ·  Hardening  ·  Open-weight models', badge: { lines: ['Agent', 'harness'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Обв’язка для агента', skills: 'Дозволи  ·  Бюджети  ·  Сервери MCP  ·  Захист  ·  Відкриті моделі', badge: { lines: ['Обв’язка', 'агента'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+  },
+  reliable: {
+    en: { title: 'Reliable AI Systems', skills: 'LLM judges  ·  Tracing  ·  Memory  ·  Durable flows  ·  Parallel work', badge: { lines: ['Reliable', 'AI'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Надійні AI-системи', skills: 'LLM-судді  ·  Трасування  ·  Пам’ять  ·  Стійкі процеси  ·  Паралельна робота', badge: { lines: ['Надійний', 'AI'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+  },
+  deliver: {
+    en: { title: 'AI for a Customer', skills: 'Discovery  ·  Security  ·  Tool policy  ·  Deployment  ·  Handover', badge: { lines: ['AI for a', 'customer'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'AI для замовника', skills: 'Аналіз потреб  ·  Безпека  ·  Правила для інструментів  ·  Деплой  ·  Передача', badge: { lines: ['AI для', 'замовника'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
   },
 };
 const LANGUAGES = [['en', 'English'], ['uk', 'Українська']];
 
 /**
  * The sheet with made-up values, for a person who does not have one yet. "SAMPLE" is no possible code (codes have no L), and the word
- * across the sheet stays readable in a screenshot. `id` keeps the drawings of one page apart.
+ * across the sheet stays readable in a screenshot. `id` keeps the drawings of one page apart. For labs, `steps` is { work, checked, own }.
  */
-export function sampleSheet(kind, { lang, date, url, id }) {
+export function sampleSheet(kind, { lang, date, url, id, ...steps }) {
   const language = LOOK[kind][lang] ? lang : 'en', [name, word] = { en: ['Your Name', 'SAMPLE'], uk: ['Твоє Ім’я', 'ЗРАЗОК'] }[language];
-  return sheet({ ...LOOK[kind][language], lang: language, name, login: 'your-github-name', date, code: 'SAMPLE', url, qr: qrModules(url) })
+  return sheet({ ...LOOK[kind][language], ...steps, lang: language, name, login: 'your-github-name', date, code: 'SAMPLE', url, qr: qrModules(url) })
     .replace(/ id="/g, ` id="${id}-`).replace(/url\(#/g, `url(#${id}-`)
     .replace(/<\/svg>$/, `<text transform="translate(1915 1330) rotate(-24)" text-anchor="middle" font-size="430" font-weight="800" letter-spacing="20" fill="#b3261e" fill-opacity=".16" font-family="'Flisk Sans',Arial,sans-serif">${word}</text></svg>`);
 }
@@ -115,7 +151,7 @@ export function certificateParts(a, about, { save, saved, lang: first, chose, to
   const modules = qrModules(about.url);
   let lang = LOOK[a.kind][first] ? first : 'en';
   const look = () => LOOK[a.kind][lang], suffix = () => (lang === 'en' ? '' : `-${lang}`);
-  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look() });
+  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look(), ...(a.checked && { work: 'labs', checked: a.checked, own: a.own }) });
   const preview = el('div', 'csheet'), draw = (name) => { preview.innerHTML = sheet(all(name)); };
   preview.translate = false;
   draw(a.name || '');
@@ -151,7 +187,7 @@ export function certificateParts(a, about, { save, saved, lang: first, chose, to
   };
   const picture = async (svg, width, height, name, text) => { const { blob, ownFont } = await toPng(svg, width, height); download(blob, name); return `${text}${ownFont ? '' : " The Flisk typeface did not load, so the picture has your computer's own. Press the button again to retry."}`; };
   row.append(
-    work('Print or save as PDF', async () => { await printSheet(sheet(all(a.name || '')), `${lang === 'uk' ? 'Сертифікат' : 'Certificate'} - ${a.name || about.login} - ${look().title}`); return SAFARI ? 'In the print window, choose A4 and landscape. To get a file, choose Save as PDF.' : 'To get a file, choose Save as PDF in the print window. The page is A4, landscape.'; }),
+    work('Print or save as PDF', async () => { await printSheet(sheet(all(a.name || '')), `${lang === 'uk' ? 'Сертифікат курсу' : 'Course certificate'} - ${a.name || about.login} - ${look().title}`); return SAFARI ? 'In the print window, choose A4 and landscape. To get a file, choose Save as PDF.' : 'To get a file, choose Save as PDF in the print window. The page is A4, landscape.'; }),
     work('Download for LinkedIn', () => picture(post(all(a.name || '')), 2400, 1254, `flisk-certificate-${a.badge.code}${suffix()}.png`, 'Saved. 2400 x 1254 pixels, the shape LinkedIn uses for a picture in a post.')),
     work('Download the badge', () => picture(badge(look().badge), 1320, 1320, `flisk-badge-${a.kind}${suffix()}.png`, 'Saved. 1320 x 1320 pixels, with nothing behind the badge.')),
   );
