@@ -14,20 +14,35 @@ describe('what stands on it', () => {
   test('the sheet: the name, the account, the date, the code, the address, and how it was checked', () => {
     const all = texts(sheet({ ...facts, name: 'Ada Example' })).map((t) => t.text);
     for (const must of ['Ada Example', 'github.com/ada-example', facts.title, `Course topics: ${facts.skills}`, facts.date, facts.code, 'Verify: badges.flisk.si/learn/K7QF3M9XH2TD/',
-      'Checked automatically on the live app. The work was not supervised.', 'VERIFIED PROJECT']) expect(all).toContain(must);
+      'Checked automatically on the live app. The work was not supervised.', 'PROJECT CHECKED', 'COURSE CERTIFICATE', 'This is a course certificate. The Flisk certification is a separate exam, Flisk Foundations.']) expect(all).toContain(must);
   });
   test('the picture for a post has the account under every name too', () => {
     const all = texts(post({ ...facts, name: 'Ada Example' })).map((t) => t.text);
     for (const must of ['Ada Example', 'github.com/ada-example', facts.title, facts.date, facts.code]) expect(all).toContain(must);
   });
   test('a screen reader gets the account with the name, because nobody checked the name', () => {
-    for (const draw of [sheet, post]) expect(draw({ ...facts, name: 'Ada Example' })).toContain('role="img" aria-label="Certificate: Ada Example, Node.js and React on Flisk, December 24, 2026, code K7QF3M9XH2TD, github.com/ada-example"');
+    for (const draw of [sheet, post]) expect(draw({ ...facts, name: 'Ada Example' })).toContain('role="img" aria-label="Course certificate: Ada Example, Node.js and React on Flisk, December 24, 2026, code K7QF3M9XH2TD, github.com/ada-example"');
   });
   test('without a name the GitHub login stands there', () => {
     for (const draw of [sheet, post]) for (const name of ['', undefined]) expect(texts(draw({ ...facts, name })).map((t) => t.text)).toContain('ada-example');
   });
   test('every certificate that Learn gives has its words', () => {
     for (const kind of Object.keys(CERTIFICATES)) for (const lang of ['en', 'uk']) { const look = LOOK[kind][lang]; expect(look.skills).toBeString(); expect(badge(look.badge)).toContain(look.badge.ribbon); }
+  });
+  test('a certificate for labs says how many steps were checked, and how many were not (ADR 31)', () => {
+    const labs = { ...facts, ...LOOK.knowledge.en, name: 'Ada Example', work: 'labs' }, words = (draw, c) => texts(draw(c)).map((t) => t.text);
+    expect(words(sheet, { ...labs, checked: 10, own: 10 })).toContain('10 of 20 lab steps were checked by a command. The other 10 were not checked. The work was not supervised.');
+    expect(words(sheet, { ...labs, checked: 19, own: 0 })).toContain('All 19 lab steps were checked by a command. The work was not supervised.');
+    expect(words(post, { ...labs, checked: 10, own: 10 })).toContain('passed 10 of 20 lab steps, each checked by a command');
+    expect(words(sheet, { ...labs, ...LOOK.knowledge.uk, lang: 'uk', checked: 10, own: 10 })).toContain('Кроків лаб перевірено командою: 10 з 20. Не перевірено: 10. Робота виконувалася без нагляду.');
+    for (const draw of [sheet, post]) expect(words(draw, { ...labs, checked: 10, own: 10 }).join()).not.toMatch(/live app|full-stack/);
+  });
+  test('no certificate of a course uses the words of the exam, or its gold (ADR 30)', () => {
+    for (const kind of Object.keys(CERTIFICATES)) for (const lang of ['en', 'uk']) for (const draw of [sheet, post]) {
+      const svg = draw({ ...facts, ...LOOK[kind][lang], lang, name: 'Ada', ...(CERTIFICATES[kind].work === 'labs' && { work: 'labs', checked: 3, own: 3 }) });
+      expect(texts(svg).filter((t) => !/^(This is a course certificate|Це сертифікат курсу)/.test(t.text)).map((t) => t.text).join('\n')).not.toMatch(/\bexams?\b|certifi(ed|cation)|іспит|сертифікаці/i);
+      expect(svg).not.toMatch(/#c9a14a|#f0d692/);
+    }
   });
   test('text is text: nothing in it becomes a tag', () => {
     const bad = '"><script>&\'';
@@ -45,7 +60,7 @@ describe('what stands on it', () => {
 describe('in Ukrainian (ADR 25)', () => {
   const uk = { ...facts, ...LOOK['node-react'].uk, lang: 'uk', date: '24 грудня 2026 р.', name: 'Ада Приклад' };
   test('only names, addresses and the names of tools stay in Latin letters', () => {
-    const names = /learn\.flisk\.si|github(?:\.com\/ada-example)?|badges\.flisk\.si\/learn\/\w+\/|K7QF3M9XH2TD|Node\.js|JS|Express|React|REST API|Flisk|Learn|flisk\.si/gi;
+    const names = /learn\.flisk\.si|github(?:\.com\/ada-example)?|badges\.flisk\.si\/learn\/\w+\/|K7QF3M9XH2TD|Node\.js|JS|Express|React|REST API|Flisk|Learn|Foundations|flisk\.si/gi;
     for (const draw of [sheet, post]) for (const { text } of texts(draw(uk))) expect(text.replace(names, '')).not.toMatch(/[A-Za-z]{2}/);
   });
   test('it has the same facts as the English one', () => {

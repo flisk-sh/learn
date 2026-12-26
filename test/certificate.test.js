@@ -432,14 +432,14 @@ describe('the pages', () => {
   test('a course with a certificate has the panel at its end, and no other course has', () => {
     const html = coursePage(course('node-react'), { id: 't', title: 'T' });
     expect(html).toContain('id="certificate"');
-    expect(html).toContain('data-certificate="node-react" data-repo="job-tracker"');
+    expect(html).toContain('data-certificate="node-react" data-work="app" data-repo="job-tracker"');
     expect(html.indexOf('Course outline')).toBeLessThan(html.indexOf('id="certificate"'));
     expect(html).toContain('Nobody watched you build it, and help from AI was allowed.');
-    for (const id of ['run', 'constructor', '__proto__']) expect(coursePage(course(id), { id: 't', title: 'T' })).not.toContain('data-certificate');
+    for (const id of ['docker', 'constructor', '__proto__']) expect(coursePage(course(id), { id: 't', title: 'T' })).not.toContain('data-certificate');
   });
   test('the browser knows the same names, and the Worker can reach Ship', () => {
     const app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
-    for (const [id, { title }] of Object.entries(CERTIFICATES)) expect(app).toContain(`'${id}': '${title}'`);
+    for (const [id, { title }] of Object.entries(CERTIFICATES)) expect(app).toMatch(new RegExp(`[ ']${id}'?: '${title}'`));
     expect(readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8')).toMatch(/binding = "SHIP"\nservice = "flisk-ship"/);
   });
 });

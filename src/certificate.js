@@ -1,10 +1,11 @@
-// The certificate for a finished project (docs/adr/0022). Learn checks the person's live app itself, and keeps a pass in the same
+// The certificate for a finished project (docs/adr/0022), and for the labs of a course (docs/adr/0031). Learn checks the person's live app itself, and keeps a pass in the same
 // Durable Object as an exam pass, so making it public, making it private and deleting it are the routes of src/exam.js.
 import { certificateName } from '../web/certificate-name.js';
 import { takeToday } from './answer.js';
 import { checkApp, repoName } from './app-check.js';
 import { CERTIFICATES } from './certificate-kinds.js';
 import { callRecord, followName, RULES } from './exam.js';
+import { labProgress, labRule, rulesFor } from './lab-certificates.js';
 import { logError } from './log.js';
 
 export const CHECKS_PER_DAY = 300; // for everyone together. A check is one request here and up to 4 to Ship, from the limit all Flisk sites share
@@ -26,14 +27,23 @@ export async function learnCode(env, kind, id) {
 export async function certificate(action, env, person, kind, body, { fetchImpl, cache }) {
   if (!Object.hasOwn(CERTIFICATES, String(kind))) return [404, { error: 'There is no such certificate.' }];
   if (!env.EXAM || !env.SESSION_SECRET) return [503, OFF];
+  const rule = labRule(kind);
   try {
     if (action === 'status') {
       const { status, data } = await callRecord(env, person, 'status');
       if (status !== 200) return [503, OFF];
       await followName(env, person, data).catch((err) => logError('[certificate] name:', err));
+      if (rule) return [200, { login: person.login, labs: labProgress(rule, data.steps), certificate: data.certificates.find((c) => c.kind === kind) || null }];
       return [200, { login: person.login, code: await learnCode(env, kind, person.id), certificate: data.certificates.find((c) => c.kind === kind) || null }];
     }
     if (action === 'name') return await saveName(env, person, kind, body?.name);
+    if (rule) {
+      // Every step is there, but the certificate is not: a step was taken out of a lab since the last check. A look at the store is enough.
+      const { status, data } = await callRecord(env, person, 'step', { login: person.login, rules: [rule] });
+      if (status !== 200) return [503, OFF];
+      const have = data.certificates.find((c) => c.kind === kind);
+      return have ? [200, { certificate: have }] : [409, { error: 'Some lab steps have not passed yet.' }];
+    }
     const repo = repoName(body?.repo);
     if (!repo) return [400, { error: 'Type only the name of your repository, without your GitHub name, such as job-tracker.' }];
     if (!env.SHIP) return [503, OFF];
@@ -52,6 +62,22 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
   } catch (err) {
     logError('[certificate]', err);
     return [503, OFF];
+  }
+}
+
+/**
+ * A lab step passed on the learner's computer (docs/adr/0031). Returns { saved, earned }: `earned` are the courses whose certificate is now
+ * complete, and `saved` is false when the store did not take the step, so that the page can ask for another press. null: no certificate has this lab.
+ */
+export async function labStepPassed(env, person, labId, stepId) {
+  const rules = rulesFor(labId);
+  if (!rules.length || !env.EXAM) return null;
+  try {
+    const { status, data } = await callRecord(env, person, 'step', { step: `${labId}:${stepId}`, login: person.login, rules });
+    return status === 200 ? { saved: true, earned: data.earned } : { saved: false, earned: [] };
+  } catch (err) {
+    logError('[certificate] step:', err);
+    return { saved: false, earned: [] };
   }
 }
 

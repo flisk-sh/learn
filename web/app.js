@@ -319,6 +319,8 @@ void (async () => {
         verdict.textContent = r.ok ? 'Step passed.' : `Not yet (exit ${r.exitCode}). You pass when: ${r.expect}`;
         const hints = $('[data-hints]', li);
         hints.replaceChildren(...(r.ok ? [] : (r.hints || []).map((h) => el('li', '', h)))); hints.hidden = r.ok || !r.hints?.length;
+        if (r.saved === false) verdict.textContent = 'Step passed, but we could not save it for your certificate. Press Check again.';
+        for (const id of r.earned || []) if (PROJECTS[id]) verdict.append(' You have earned a certificate. ', link(`/courses/${id}#certificate`, `See your certificate: ${PROJECTS[id]}`));
         mark(check.dataset.check, r.ok);
       }
     });
@@ -373,23 +375,39 @@ void (async () => {
     try { const r = await fetch(`${BADGES}/learn/${encodeURIComponent(safe)}/`, { method: 'HEAD', cache: 'no-store', credentials: 'omit' }); return r.status === 200 ? 'live' : r.status === 404 ? 'waiting' : 'unsure'; } catch { return 'unsure'; }
   };
   // What the panel says about each kind.
-  const PROJECTS = { 'node-react': 'Node.js and React on Flisk' };
+  const PROJECTS = {
+    'node-react': 'Node.js and React on Flisk',
+    'first-code': 'First Program in JavaScript', run: 'Run an App with Flisk', platform: 'A Client Website on Flisk', sandboxes: 'Sandboxes for Agents', models: 'Working with AI Models', knowledge: 'Knowledge for AI Assistants', harness: 'The Agent Harness', reliable: 'Reliable AI Systems', deliver: 'AI for a Customer',
+  };
   const COURSE = 'https://learn.flisk.si/courses/';
   const aboutExam = (a) => ({
-    word: 'badge', name: 'Flisk Foundations',
+    word: 'badge', name: 'Flisk Foundations', entry: 'Flisk Foundations Certification',
     shows: () => ['your GitHub name and number', 'the badge name, Flisk Foundations', `the date you passed, ${utcDay(a.started)}`, `the date it is valid until, ${utcDay(a.validUntil)}`, 'the badge code, a random 12-character code', 'the words "open book, not supervised"'],
     never: 'Never your score, your answers or the questions.',
-    posts: (url) => [['Suggested post', `I passed the Flisk Foundations exam. It is open book, not supervised. My badge: ${url}`, { rows: 4 }]],
+    posts: (url) => [['Suggested post', `I passed the exam for the Flisk Foundations Certification. The pass mark is 70%. It is open book, not supervised. My badge: ${url}`, { rows: 4 }]],
   });
   const aboutProject = (a) => {
     const code = `https://github.com/${who || a.login}/${a.repo}`;
     return {
-      word: 'certificate', name: PROJECTS[a.kind],
+      word: 'certificate', name: PROJECTS[a.kind], entry: `Course: ${PROJECTS[a.kind]}`,
       shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', `the certificate name, ${PROJECTS[a.kind]}`, `the date your app passed, ${utcDay(a.started)}`, `your repository, ${a.repo}, and the address of your app, ${a.host}`, 'the certificate code, a random 12-character code', 'what we checked, and the words "not supervised"'],
       never: 'Never your password, your keys or the other settings of your app.',
       posts: (url) => [
-        ['Post in English', `I built and deployed a job application tracker with Node.js and React. It has an API that takes changes only with a password, a React page, and analytics that I set up myself.\n\nThe code: ${code}\n\nI made it in a free course by Flisk, an open-source project: ${COURSE}${a.kind}\nMy certificate (Flisk Learn checked the live app; it is not a supervised exam): ${url}`, { rows: 10, edit: true }],
-        ['Post in Ukrainian', `Мій новий проєкт: трекер відгуків на вакансії на Node.js і React. У ньому є API, який приймає зміни лише з паролем, сторінка на React і аналітика відвідувань, налаштована власноруч. Застосунок працює в інтернеті.\n\nКод: ${code}\n\nПроєкт зроблено в безкоштовному курсі Flisk, це проєкт з відкритим кодом: ${COURSE}${a.kind}\nСертифікат (Flisk Learn перевірив живий застосунок; це не іспит під наглядом): ${url}`, { rows: 10, edit: true }],
+        ['Post in English', `I built and deployed a job application tracker with Node.js and React. It has an API that takes changes only with a password, a React page, and analytics that I set up myself.\n\nThe code: ${code}\n\nI made it in a free course by Flisk, an open-source project: ${COURSE}${a.kind}\nMy course certificate (Flisk Learn checked the live app): ${url}`, { rows: 10, edit: true }],
+        ['Post in Ukrainian', `Мій новий проєкт: трекер відгуків на вакансії на Node.js і React. У ньому є API, який приймає зміни лише з паролем, сторінка на React і аналітика відвідувань, налаштована власноруч. Застосунок працює в інтернеті.\n\nКод: ${code}\n\nПроєкт зроблено в безкоштовному курсі Flisk, це проєкт з відкритим кодом: ${COURSE}${a.kind}\nСертифікат курсу (Flisk Learn перевірив живий застосунок): ${url}`, { rows: 10, edit: true }],
+      ],
+    };
+  };
+  // A certificate for the labs of a course (docs/adr/0031).
+  const aboutLabs = (a) => {
+    const all = a.checked + a.own;
+    return {
+      word: 'certificate', name: PROJECTS[a.kind], entry: `Course: ${PROJECTS[a.kind]}`,
+      shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', `the certificate name, ${PROJECTS[a.kind]}`, `the date your last lab step passed, ${utcDay(a.started)}`, `how many lab steps we checked, ${a.checked} of ${all}`, 'the certificate code, a random 12-character code', 'what we checked, and the words "not supervised"'],
+      never: 'Never your files, your commands or your keys.',
+      posts: (url) => [
+        ['Post in English', `I passed the labs of a free course by Flisk, an open-source project: ${PROJECTS[a.kind]}. A command checked ${a.checked} of the ${all} lab steps.\n\nThe course: ${COURSE}${a.kind}\nMy course certificate: ${url}`, { rows: 7, edit: true }],
+        ['Post in Ukrainian', `Лаби безкоштовного курсу Flisk пройдено: ${PROJECTS[a.kind]}. Flisk це проєкт з відкритим кодом. Кроків лаб, перевірених командою: ${a.checked} з ${all}.\n\nКурс: ${COURSE}${a.kind}\nСертифікат курсу: ${url}`, { rows: 7, edit: true }],
       ],
     };
   };
@@ -410,7 +428,7 @@ void (async () => {
     return parts;
   };
   const badgePanel = (a) => {
-    const about = a.kind ? aboutProject(a) : aboutExam(a);
+    const about = a.checked ? aboutLabs(a) : a.kind ? aboutProject(a) : aboutExam(a);
     const box = el('div', 'bpanel'), status = el('p', 'm'), asOf = () => Date.now();
     box.setAttribute('aria-live', 'off');
     status.setAttribute('role', 'status');
@@ -436,7 +454,7 @@ void (async () => {
     };
     const draw = (keepFocus) => {
       const had = box.contains(document.activeElement) && document.activeElement.id;
-      const code = a.badge.code, url = `${BADGES}/learn/${code}/`, kids = [el('h3', '', `Your ${about.word}: ${about.name}`), ...(pic ? [pic.preview, pic.form] : [])];
+      const code = a.badge.code, url = `${BADGES}/learn/${code}/`, kids = [el('h3', '', `Your ${about.word === 'badge' ? 'certification' : 'course certificate'}: ${about.name}`), ...(pic ? [pic.preview, pic.form] : [])];
       pic?.note(!a.badge.public ? 'The QR code and the web address on it do not work yet. They work after you press Make public and your page is built, which takes a few hours. So press Make public first if other people will check it.'
         : live === 'live' ? 'The QR code and the web address on it open your public page.' : 'The QR code and the web address on it work when your page is live. That takes a few hours. You can print it and download it now.');
       if (expired()) {
@@ -462,11 +480,11 @@ void (async () => {
         }
         kids.push(wait, ...(pic ? [pic.files] : []));
         const share = el('div', 'bshare'), on = new Date(a.started), end = a.validUntil && new Date(a.validUntil);
-        const add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(about.name)}&organizationName=Flisk&issueYear=${on.getUTCFullYear()}&issueMonth=${on.getUTCMonth() + 1}${end ? `&expirationYear=${end.getUTCFullYear()}&expirationMonth=${end.getUTCMonth() + 1}` : ''}&certUrl=${encodeURIComponent(url)}&certId=${code}`;
+        const add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(about.entry)}&organizationName=Flisk&issueYear=${on.getUTCFullYear()}&issueMonth=${on.getUTCMonth() + 1}${end ? `&expirationYear=${end.getUTCFullYear()}&expirationMonth=${end.getUTCMonth() + 1}` : ''}&certUrl=${encodeURIComponent(url)}&certId=${code}`;
         const addLink = outside(add, 'Add to LinkedIn profile'); addLink.className = 'b p'; addLink.id = `add-${a.started}`;
         share.append(el('h4', '', 'Add it to your LinkedIn profile'), addLink,
           el('p', 'm', `LinkedIn may open an empty form and ignore what we send. If it does, copy each field below into the form. Dates are in UTC, as on the public page, and LinkedIn asks for month and year.${end ? '' : ' This certificate has no expiration date, so leave that field empty.'}`));
-        for (const [l, v] of [['Name', about.name], ['Issuing organization', 'Flisk'], ['Issue date', utcMonth(a.started)], ...(end ? [['Expiration date', utcMonth(a.validUntil)]] : []), ['Credential ID', code], ['Credential URL', url]]) share.append(copyRow(l, v, say));
+        for (const [l, v] of [['Name', about.entry], ['Issuing organization', 'Flisk'], ['Issue date', utcMonth(a.started)], ...(end ? [['Expiration date', utcMonth(a.validUntil)]] : []), ['Credential ID', code], ['Credential URL', url]]) share.append(copyRow(l, v, say));
         const postLink = outside(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, 'Post on LinkedIn'); postLink.className = 'b';
         share.append(el('h4', '', 'Post about it on LinkedIn'), postLink,
           el('p', 'm', pic ? `${live === 'live' ? 'The button shows a preview without your name.' : 'The button needs your page to be live.'} To show your own certificate${live === 'live' ? '' : ' now'}, start a post on LinkedIn, add the picture above and paste one of these texts, in your own words.${live === 'live' ? '' : ' The link in it opens when your page is live.'}`
@@ -507,8 +525,8 @@ void (async () => {
       else if (data.error && !data.attempts) out.push(line(data.error));
       else if (data.nextAt) out.push(line(`You can start your next exam on ${moment(data.nextAt)}.`));
       else out.push(button('Start the exam', 'p', start));
-      const projects = data.certificates || [];
-      if (data.attempts?.length || projects.length) {
+      const projects = data.certificates || [], steps = data.steps?.length || 0;
+      if (data.attempts?.length || projects.length || steps) {
         const box = el('div', 'c'); box.style.marginTop = '24px'; box.append(el('h2', '', 'Your results'));
         for (const a of [...(data.attempts || [])].reverse()) {
           const row = el('div', 'row'); row.append(el('b', '', a.passed ? 'Passed' : 'Not passed'), el('span', '', `${a.right} of ${a.of} · ${day(a.started)}${a.validUntil ? ` · valid until ${day(a.validUntil)}` : ''}`)); box.append(row);
@@ -516,10 +534,11 @@ void (async () => {
         }
         for (const c of projects) {
           const row = el('div', 'row'), course = link(`/courses/${c.kind}`, PROJECTS[c.kind]); course.style.fontWeight = '700';
-          row.append(course, el('span', '', `Your app passed on ${utcDay(c.started)}`)); box.append(row, badgePanel(c));
+          row.append(course, el('span', '', `${c.checked ? 'Your labs' : 'Your app'} passed on ${utcDay(c.started)}`)); box.append(row, badgePanel(c));
         }
+        if (steps) { const row = el('div', 'row'); row.append(el('b', '', 'Lab steps that we saw pass'), el('span', '', String(steps))); box.append(row); }
         const del = button('Delete my results', 'sm', async () => {
-          if (!confirm(projects.length ? 'Delete all your exam results and your certificate? This cannot be undone.' : 'Delete all your exam results? This cannot be undone.')) return;
+          if (!confirm(projects.length || steps ? 'Delete all your exam results, your certificates and the lab steps that count for them? This cannot be undone.' : 'Delete all your exam results? This cannot be undone.')) return;
           del.disabled = true;
           const r = await post('/api/exam/delete', {});
           // A failed delete deletes nothing: the results and this button stay, and the error shows next to the button.
@@ -617,7 +636,7 @@ void (async () => {
   let drawn; // done when the samples have their place, so nothing above the panel moves any more
   if (samples.length) {
     drawn = import('/certificate.js').then((m) => samples.forEach((box, i) => {
-      $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { lang: LANG, date: utcDay(Date.now()), url: `https://learn.flisk.si/courses/${box.dataset.sample}`, id: `sample${i}` });
+      $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { ...(box.dataset.checked && { work: 'labs', checked: Number(box.dataset.checked), own: Number(box.dataset.own) }), lang: LANG, date: utcDay(Date.now()), url: `https://learn.flisk.si/courses/${box.dataset.sample}`, id: `sample${i}` });
       box.hidden = false;
     })).catch(() => {});
   }
@@ -660,13 +679,29 @@ void (async () => {
       state.replaceChildren(el('h3', '', '1. Save your code in Ship'), el('p', '', 'Add it in the Secrets tab of your project as LEARN_CODE. It shows that the app and its settings are yours. It is not a password: your app shows it to everyone, and it works only for you.'),
         copyRow('LEARN_CODE', me.code, (t) => { say.textContent = t; }), el('h3', '', '2. Check your live app'), form, say, out);
     };
+    // The labs of the course, with what the server saw (docs/adr/0031).
+    const labsReady = (me) => {
+      const ul = el('ul', 'checks'), all = me.labs.every((l) => l.passed >= l.of), say = el('p', 'm');
+      say.setAttribute('role', 'status');
+      for (const l of me.labs) {
+        const li = el('li'), text = el('div'), name = el('b'); li.dataset.state = l.passed >= l.of ? 'ok' : 'skip';
+        name.append(link(`/labs/${l.id}`, l.title)); text.append(name, el('p', '', `${l.passed} of ${l.of} steps passed`)); li.append(el('span', 'mark', l.passed >= l.of ? 'Done' : 'Not yet'), text); ul.append(li);
+      }
+      const get = button('Get my certificate', 'p', async () => {
+        get.disabled = true;
+        const r = await post('/api/certificate/check', { course: kind });
+        if (r.certificate) { earned(r.certificate); return; }
+        get.disabled = false; say.textContent = r.error || 'That did not work. Try again.';
+      });
+      state.replaceChildren(el('h3', '', 'Your lab steps'), ul, el('p', 'm', 'Press Check on each step while you are signed in. A step counts from 26 December 2026 on, so one that you passed before needs one more Check.'), ...(all ? [get, say] : []));
+    };
     const start = async () => {
       if (!who) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       const res = await fetch(`/api/certificate?course=${encodeURIComponent(kind)}`).catch(() => null);
       const me = res ? await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Open this page again.' })) : { error: 'No connection. Open this page again when you are online.' };
       if (me.signIn) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       if (me.error) { state.replaceChildren(el('p', '', me.error)); return; }
-      if (me.certificate) earned(me.certificate); else ready(me);
+      if (me.certificate) earned(me.certificate); else if (me.labs) labsReady(me); else ready(me);
     };
     const open = async () => {
       await start();

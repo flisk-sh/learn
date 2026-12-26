@@ -73,9 +73,9 @@ export const BADGE_CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => CROCKFORD[n & 31]).join(''); // 256 is a multiple of 32: no bias
 /** What is public about a badge, and nothing else: never a score, an answer or a question id. A certificate for a project (ADR 22) has no end. */
 export const badgeRow = (id, login, a) => (a.kind
-  ? { id, login, badge: a.kind, passed: new Date(a.started).toISOString(), version: a.version, repo: a.repo, host: a.host, ...(a.name && { name: a.name }) }
+  ? { id, login, badge: a.kind, passed: new Date(a.started).toISOString(), version: a.version, ...(a.host ? { repo: a.repo, host: a.host } : { checked: a.checked, own: a.own }), ...(a.name && { name: a.name }) }
   : { id, login, badge: 'foundations', passed: new Date(a.started).toISOString(), validUntil: new Date(a.validUntil).toISOString(), version: a.version });
-const PUBLIC_FIELDS = ['id', 'login', 'badge', 'passed', 'validUntil', 'version', 'repo', 'host', 'name'];
+const PUBLIC_FIELDS = ['id', 'login', 'badge', 'passed', 'validUntil', 'version', 'repo', 'host', 'checked', 'own', 'name'];
 const onlyPublic = (row) => Object.fromEntries(PUBLIC_FIELDS.filter((k) => row[k] !== undefined).map((k) => [k, row[k]]));
 
 // Whether the public list has the login and the name of now.
@@ -92,6 +92,7 @@ const shown = ({ started, questions }) => ({
  * One person's exams. Storage: `open` (the exam under way, with its answers), `last` (when the last one started), `seen` (ids of
  * the questions they had) and `attempts` (GitHub name, date, version, score per area). For a finished project (ADR 22): `certificates`
  * and `checks` (when the person pressed "Check my app" in the last hour) and `names` (when they changed the name on it in the last hour).
+ * For the labs (ADR 31): `labs`, the steps that Learn saw pass and when, { '<lab>:<step>': time }.
  * The object with the name "count" holds only two numbers: exams finished and exams passed.
  */
 export class ExamRecord {
@@ -107,6 +108,7 @@ export class ExamRecord {
     if (action === 'check') return this.check(body);
     if (action === 'earn') return this.earn(body);
     if (action === 'name') return this.name(body);
+    if (action === 'step') return this.step(body);
     if (['prepare', 'lookup', 'mark'].includes(action)) return this.badge(action, body);
     if (['put', 'remove', 'get', 'list'].includes(action)) return this.publicBadges(action, body);
     return reply(200, await this.status());
@@ -118,9 +120,9 @@ export class ExamRecord {
   }
 
   async status() {
-    const [open, last, attempts, certificates] = [await this.openExam(), await this.storage.get('last'), await this.storage.get('attempts'), await this.storage.get('certificates')];
+    const [open, last, attempts, certificates] = [await this.openExam(), await this.storage.get('last'), await this.storage.get('attempts'), await this.storage.get('certificates')], labs = (await this.storage.get('labs')) || {};
     const nextAt = last ? last + RULES.waitDays * DAY : 0;
-    return { open: open ? shown(open) : null, nextAt: nextAt > this.now() ? nextAt : null, attempts: attempts || [], certificates: certificates || [] };
+    return { open: open ? shown(open) : null, nextAt: nextAt > this.now() ? nextAt : null, attempts: attempts || [], certificates: certificates || [], steps: Object.keys(labs) };
   }
 
   async start({ login, bank }) {
@@ -171,10 +173,28 @@ export class ExamRecord {
     const have = certificates.find((c) => c.kind === kind);
     if (have) return reply(200, { certificate: have });
     let started = this.now();
-    while (attempts.some((a) => a.started === started)) started += 1;
+    while ([...attempts, ...certificates].some((a) => a.started === started)) started += 1;
     const certificate = { kind, login, repo, host, version, started, passed: true, badge: { code: newCode(), public: false } };
     await this.storage.put('certificates', [...certificates, certificate]);
     return reply(200, { certificate });
+  }
+
+  // A lab step that passed (ADR 31), and the certificates that are complete with it. Without `step` it only looks for those.
+  // `rules` come from src/lab-certificates.js. A certificate that is there stays as it is, also when a lab gets more steps later.
+  async step({ step, login, rules }) {
+    const labs = (await this.storage.get('labs')) || {}, certificates = (await this.storage.get('certificates')) || [], attempts = (await this.storage.get('attempts')) || [];
+    const isNew = Boolean(step) && !Object.hasOwn(labs, step);
+    if (isNew) labs[step] = this.now();
+    const earned = [];
+    for (const { kind, version, need, own } of rules) {
+      if (certificates.some((c) => c.kind === kind) || !need.length || !need.every((key) => Object.hasOwn(labs, key))) continue;
+      let started = this.now();
+      while ([...attempts, ...certificates].some((a) => a.started === started)) started += 1;
+      certificates.push({ kind, login, version, started, passed: true, checked: need.length, own, badge: { code: newCode(), public: false } });
+      earned.push(kind);
+    }
+    if (isNew || earned.length) await this.storage.put({ labs, ...(earned.length && { certificates }) });
+    return reply(200, { earned, certificates });
   }
 
   // The name on a certificate: checked by src/certificate.js, and empty to show the GitHub login. Saving the same name again changes
@@ -197,7 +217,7 @@ export class ExamRecord {
     const checks = (await this.storage.get('checks')) || [], checked = checks.at(-1);
     const until = Math.max((last || 0) + RULES.waitDays * DAY, (checked || 0) + HOUR);
     // By name, not deleteAll(): a write right after deleteAll() breaks the object in Cloudflare's runtime (SQLITE_IOERR).
-    await this.storage.delete(['open', 'seen', 'attempts', 'certificates', 'names']);
+    await this.storage.delete(['open', 'seen', 'attempts', 'certificates', 'names', 'labs']);
     // Moved by a millisecond: they still count for the limit, and a check that is running now finds its own time gone.
     if (checks.length) await this.storage.put('checks', checks.map((t) => t - 1));
     if (until > this.now()) await this.storage.setAlarm(until);
@@ -245,8 +265,8 @@ export class ExamRecord {
 
   // Set by "delete my results". Something new may be there by now: then only the old dates go.
   async alarm() {
-    const { open, attempts, certificates } = await this.status();
-    if (open || attempts.length || certificates.length) await this.storage.delete(['last', 'checks']);
+    const { open, attempts, certificates, steps } = await this.status();
+    if (open || attempts.length || certificates.length || steps.length) await this.storage.delete(['last', 'checks']);
     else await this.storage.deleteAll();
   }
 

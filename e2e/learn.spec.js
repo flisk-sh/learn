@@ -384,7 +384,7 @@ test('a course with a certificate shows a sample of it, marked as a sample, in b
     await expect(samples).toHaveCount(2);
     for (const one of await samples.all()) { await expect(one).toBeVisible(); await expect(one).toContainText(word); await expect(one).toContainText(person); }
   }
-  await page.goto('/courses/first-code');
+  await page.goto('/courses/docker');
   await expect(page.locator('[data-sample]')).toHaveCount(0);
 });
 
@@ -418,15 +418,43 @@ test('the certificate: the code for Ship, a check that says what to fix, a pass,
   await expect(panel.getByRole('heading', { name: 'Your app passed every check' })).toBeVisible();
   await expect(panel.locator('[data-state="ok"]')).toHaveCount(6);
   await expect(panel.locator('[data-sample]')).toHaveCount(0); // the real one takes the place of the sample
-  await expect(panel.getByRole('img', { name: /^Certificate: dev-learner, Node\.js and React on Flisk/ })).toBeVisible();
+  await expect(panel.getByRole('img', { name: /^Course certificate: dev-learner, Node\.js and React on Flisk/ })).toBeVisible();
   await expect(panel.getByText('Private. Only you can see it here.')).toBeVisible();
   await panel.getByRole('button', { name: 'Make public' }).click();
   await expect(panel.getByText('This page checks when you open it and when you make the certificate public.')).toBeVisible();
   const add = new URL(await panel.getByRole('link', { name: 'Add to LinkedIn profile' }).getAttribute('href'));
-  expect(add.searchParams.get('name')).toBe('Node.js and React on Flisk');
+  expect(add.searchParams.get('name')).toBe('Course: Node.js and React on Flisk');
   expect(add.searchParams.get('certUrl')).toMatch(/^https:\/\/badges\.flisk\.si\/learn\/[0-9A-HJKMNP-TV-Z]{12}\/$/);
   const { certificates } = await (await page.request.get('http://localhost:8899/api/badges/public.json')).json();
   expect(certificates).toMatchObject([{ badge: 'node-react', login: 'dev-learner', repo: 'job-tracker', host: 'job-tracker-dev-learner.app.flisk.si' }]);
+});
+
+// docs/adr/0031: the labs of a course. On the local run every command passes.
+test('the certificate for labs comes with the last step, and its page says what was checked', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'a certificate on the live site belongs to a person');
+  test.setTimeout(90_000);
+  const site = 'http://localhost:8897', panel = page.locator('#certificate');
+  await page.route('https://badges.flisk.si/**', (r) => r.fulfill(pageAnswer(404)));
+  await page.goto(`${site}/courses/first-code#certificate`);
+  await expect(panel.getByText('0 of 4 steps passed')).toBeVisible();
+  await expect(panel.locator('[data-sample]')).toBeVisible();
+  // A mark in the browser is not a step that the server saw.
+  await page.evaluate(() => localStorage.setItem('learn:done', JSON.stringify({ '80-first-program': ['node', 'program', 'x', 'y'] })));
+  await page.reload();
+  await expect(panel.getByText('0 of 4 steps passed')).toBeVisible();
+  await page.goto(`${site}/labs/80-first-program`);
+  await page.request.post(`${site}/api/connect`, { data: { provider: 'e2b', key: 'a-pretend-key' }, headers: { origin: site } });
+  await page.locator('[data-open]').click();
+  await expect(page.locator('[data-shell]')).toBeVisible();
+  const steps = page.locator('[data-step]');
+  for (let i = 0; i < 4; i += 1) { await steps.nth(i).locator('[data-check]').click(); await expect(steps.nth(i).getByText('Step passed.')).toBeVisible({ timeout: 15_000 }); }
+  await steps.nth(3).getByRole('link', { name: 'See your certificate: First Program in JavaScript' }).click();
+  await expect(panel.getByRole('img', { name: /^Course certificate: dev-learner, First Program in JavaScript/ })).toBeVisible();
+  await expect(panel.locator('.csheet')).toContainText('All 4 lab steps were checked by a command.');
+  await expect(panel.getByText('how many lab steps we checked, 4 of 4')).toBeVisible();
+  await page.goto(`${site}/uk/exam/foundations`);
+  await expect(page.getByText(/^Лаби пройдено/)).toBeVisible();
+  await expect(page.getByText('Зараховані кроки лаб')).toBeVisible();
 });
 
 // docs/adr/0022, part 7: the name on the certificate, the print and the pictures. The files are looked at, not only the buttons.
@@ -482,7 +510,7 @@ test('the certificate: a name with a live preview, one printed page, and the two
   // The print: one A4 page, landscape, only the sheet, and its text is text. Then the page is as before.
   const title = await page.title();
   await print.click();
-  await expect.poll(() => page.evaluate(() => window.printed)).toBe('Certificate - Олександра Приклад - Node.js and React on Flisk');
+  await expect.poll(() => page.evaluate(() => window.printed)).toBe('Course certificate - Олександра Приклад - Node.js and React on Flisk');
   for (const options of [{ preferCSSPageSize: true, printBackground: true }, { preferCSSPageSize: true, printBackground: false }, { format: 'Letter', landscape: true }, { format: 'A4', margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } }]) {
     const pdf = (await page.pdf(options)).toString('latin1');
     expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
@@ -493,7 +521,7 @@ test('the certificate: a name with a live preview, one printed page, and the two
   await page.emulateMedia({ media: 'print' });
   expect(await page.evaluate(() => [...document.body.children].filter((x) => x.getClientRects().length).map((x) => x.className))).toEqual(['cprint']);
   await page.emulateMedia({ media: 'screen' });
-  await panel.getByRole('heading', { name: /^Your certificate/ }).click();
+  await panel.getByRole('heading', { name: /^Your course certificate/ }).click();
   await expect(page).toHaveTitle(title);
   await expect(page.locator('.cprint')).toHaveCount(0);
 
@@ -714,11 +742,11 @@ test.describe('in Ukrainian', () => {
     const panel = page.locator('#certificate'), sheet = panel.locator('.csheet');
     await panel.getByLabel('Твій репозиторій на GitHub').fill('job-tracker');
     await panel.getByRole('button', { name: 'Перевірити мій застосунок' }).click();
-    await expect(sheet).toContainText('СЕРТИФІКАТ ПРО ЗАВЕРШЕННЯ');
+    await expect(sheet).toContainText('СЕРТИФІКАТ КУРСУ');
     await panel.getByLabel('English').check();
-    await expect(sheet).toContainText('CERTIFICATE OF COMPLETION');
+    await expect(sheet).toContainText('COURSE CERTIFICATE');
     await page.reload();
-    await expect(panel.locator('.csheet')).toContainText('CERTIFICATE OF COMPLETION');
+    await expect(panel.locator('.csheet')).toContainText('COURSE CERTIFICATE');
     await expect(panel.getByRole('button', { name: 'Зробити публічним' })).toBeVisible();
   });
 });

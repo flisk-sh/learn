@@ -1,7 +1,7 @@
 // learn.flisk.si. The pages are static files (dist/, built by scripts/build.mjs) and do not come through here.
 // This Worker runs for what needs a server: signing in, the learner's computer, questions to the docs, and the exam.
 import { answerMessages, askModel, failureOf, finishAnswer, MAX_QUESTION, passagesFor, takeToday } from './answer.js';
-import { certificate } from './certificate.js';
+import { certificate, labStepPassed } from './certificate.js';
 import { badgeStatus, exam, publicBadges } from './exam.js';
 import { fleetClient, fleetReady } from './fleet.js';
 import { MODEL_SECONDS, courseId, endedIn, hintFor, inLabDir, inLessonDir, isSelfStep, labById, labDir, labsFor, lessonFolder, safeFile, safeFolder, secondsFor, stepOf } from './labs.js';
@@ -106,7 +106,8 @@ async function report(request, env, { cache, ctx }) {
 }
 
 // Everything Practice does on a computer. The learner is signed in; Fleet checks that the computer is theirs.
-async function practice(path, request, env, login, fetchImpl, ctx) {
+async function practice(path, request, env, person, fetchImpl, ctx) {
+  const { login } = person;
   if (!fleetReady(env)) return json(503, { error: 'Computers are not set up on this site yet.' });
   const fleet = fleetClient(env, login, fetchImpl);
   const body = await readJson(request);
@@ -162,7 +163,8 @@ async function practice(path, request, env, login, fetchImpl, ctx) {
     // Exit 3 means that the learner's own file is not ready yet. Any other failure of a step that uses a Flisk product is most likely
     // the product's, and is reported (docs/adr/0018). The output is never sent.
     if (step.product && exitCode !== 0 && exitCode !== 3) sendTrace(env, ctx, stepRow(lab, step, `failed, exit ${exitCode}`));
-    return json(200, { ok: exitCode === 0, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output, seconds: r.seconds }) }) });
+    const kept = exitCode === 0 ? await labStepPassed(env, person, lab.id, step.id) : null;
+    return json(200, { ok: exitCode === 0, ...kept, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output, seconds: r.seconds }) }) });
   }
 
   if (path === '/api/run') {
@@ -275,7 +277,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
   if (['/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop'].includes(path)) {
     const session = await signedInPerson(request, site);
     if (!session) return json(401, { error: 'Start free with GitHub to open a computer.', signIn: true });
-    return practice(path, request, env, session.login, fetchImpl, ctx);
+    return practice(path, request, env, session, fetchImpl, ctx);
   }
   return json(404, { error: 'not found' });
 }
