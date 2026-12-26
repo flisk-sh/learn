@@ -89,6 +89,18 @@ describe('pages', () => {
     expect(pages.get('/certification')).toContain('href="/exam/foundations"');
     expect(pages.get('/certification')).toContain('href="/exam"');
   });
+  test('the exam pages show the badge before anybody has one, marked as a sample, and the practice exam says that it gives none', () => {
+    for (const path of ['/certification', '/exam/foundations']) {
+      expect(pages.get(path), path).toContain('src="/assets/badge-foundations.svg"');
+      expect(pages.get(path), path).toContain('<b>Sample</b>');
+      expect(pages.get(path), path).toContain('href="/certificate.css"');
+    }
+    expect(pages.get('/exam')).not.toContain('data-badge-sample');
+    expect(pages.get('/exam')).toContain('gives no badge. <a href="/certification#badge">');
+    expect(pages.get('/certification')).toContain('id="badge"');
+    // The same picture as on badges.flisk.si, which has a copy of the one in docs/adr.
+    expect(text('assets/badge-foundations.svg').toString()).toBe(readFileSync(new URL('../docs/adr/0014-badge.svg', import.meta.url), 'utf8'));
+  });
   test('the exam page has a file with every question', () => {
     expect(JSON.parse(text('exam.json')).questions).toHaveLength(exam.questions.length);
   });

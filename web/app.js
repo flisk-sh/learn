@@ -489,7 +489,7 @@ void (async () => {
   // they are sent, so a closed page or a lost connection loses nothing.
   const real = $('[data-foundations]');
   if (real) {
-    const intro = [...real.childNodes], state = $('[data-exam-state]', real), KEY = 'learn:exam';
+    const intro = [...real.childNodes], state = $('[data-exam-state]', real), sample = $('[data-badge-sample]', real), KEY = 'learn:exam';
     const AREAS = { run: 'Run an app locally', agents: 'Agents, computers and models', publish: 'Publish and get found', change: 'Change things safely', identity: 'Sign-in and connections' };
     const day = (t) => new Date(t).toLocaleDateString(LANG, { day: 'numeric', month: 'long', year: 'numeric' });
     const moment = (t) => new Date(t).toLocaleString(LANG, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -533,6 +533,8 @@ void (async () => {
         });
         del.style.marginTop = '12px'; box.append(del); out.push(box);
       }
+      // The sample is for who has no badge yet. A person who passed sees the real one above.
+      sample?.toggleAttribute('hidden', (data.attempts || []).some((a) => a.passed));
       state.replaceChildren(...out); real.replaceChildren(...intro);
     };
     const start = async (e) => {

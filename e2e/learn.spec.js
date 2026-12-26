@@ -202,7 +202,10 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   test.setTimeout(90_000); // 40 questions, one by one: more than the usual 30 seconds on a busy computer
   await page.goto('/exam/foundations');
   await expect(page.getByRole('link', { name: 'Sign in with GitHub to start' })).toBeVisible();
+  const sample = page.getByRole('heading', { name: 'Your badge when you pass' });
+  await expect(sample).toBeVisible();
   await page.goto('http://localhost:8897/exam/foundations');
+  await expect(sample).toBeVisible();
   page.on('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Start the exam' }).click();
   for (let i = 1; i <= 40; i += 1) {
@@ -233,8 +236,10 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   await expect(page.getByText('40 of 40 right')).toBeVisible();
   await page.getByRole('button', { name: 'See all my results' }).click();
   await expect(page.getByText(/You can start your next exam on/)).toBeVisible();
+  await expect(sample).toBeHidden(); // the real badge is there
   await page.getByRole('button', { name: 'Delete my results' }).click();
   await expect(page.getByText('Your results are deleted.')).toBeVisible();
+  await expect(sample).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start the exam' })).toHaveCount(0);
 });
 
