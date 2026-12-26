@@ -7,7 +7,6 @@ ICE = Impact x Confidence x Ease, each from 1 to 10. Impact: how much it helps a
 | Phase | What | I | C | E | ICE | Evidence | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Now | Send people who install Flisk to the first course | 9 | 6 | 7 | 378 | Nobody has finished the exam yet ([live count](https://learn.flisk.si/api/exam/count)) | The Flisk CLI quickstart links to the course, and 10 people have finished a lesson in a month |
-| Next | A first computer without a provider key | 9 | 5 | 6 | 270 | Four steps come before the first `pwd` ([ADR 27](adr/0027-a-first-computer-without-a-key.md)) | The owner has picked an option, and a new learner runs `pwd` with only a GitHub sign-in |
 | Next | The Foundations badge: public page, preview and LinkedIn buttons | 7 | 6 | 6 | 252 | Design accepted in [ADR 14](adr/0014-badges-people-can-share.md) | A person makes a pass public, and somebody else opens it from LinkedIn |
 | Next | Review the open pull requests from contributors | 5 | 7 | 7 | 245 | [Open pull requests](https://github.com/flisk-sh/learn/pulls) | Each one is merged, or closed with a reason |
 | Later | Open a web page that runs on the lab computer | 6 | 6 | 5 | 180 | Named as missing in [ADR 20](adr/0020-a-computer-beside-every-lesson-with-commands.md) | A learner sees their own page from the lab in a browser tab |
