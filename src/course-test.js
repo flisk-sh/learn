@@ -27,5 +27,5 @@ export const shownTest = ({ started, questions }) => ({ started, questions: ques
 /** `answers[i]` is the place of the chosen option of question i. `lessons` are the ones to read again. */
 export function gradeTest(questions, answers) {
   const wrong = questions.filter((q, i) => answers?.[i] !== q.right), right = questions.length - wrong.length;
-  return { right, of: questions.length, passed: right >= TEST.pass, lessons: [...new Set(wrong.map((q) => q.lesson))].sort() };
+  return { right, of: questions.length, passed: right >= TEST.pass, lessons: [...new Set(wrong.map((q) => q.lesson))].sort((a, b) => a.localeCompare(b)) };
 }

@@ -6,7 +6,6 @@ import { CERTIFICATES } from './certificate-kinds.js';
 import { TEST } from './course-test.js';
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const SITE = 'https://learn.flisk.si';
-export const ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#04120a"/><path fill="#22c55e" d="M18 4 8 18h6l-1 10 11-14h-7z"/></svg>';
 
 // Providers a learner can connect here with one key. Fleet keeps the key; this site never stores it.
 export const PROVIDERS = [
@@ -41,6 +40,7 @@ export function layout({ path, title, description, body, nav = '', robots = '', 
 <meta name="description" content="${esc(description)}">
 ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" href="${esc(url)}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(description)}"><meta property="og:site_name" content="Flisk Learn"><meta property="og:image" content="${SITE}${picture.file}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(picture.alt)}"><meta name="twitter:card" content="summary_large_image">`}
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
@@ -52,7 +52,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav"><div class="w"><a class="l" href="/"><svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path fill="#22c55e" d="M11 0 0 14h7l-2 10L18 9h-8z"/></svg>Flisk Learn</a><nav aria-label="Main" style="display:contents">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
+<header class="nav"><div class="w"><a class="l" href="/"><img src="/favicon.svg" alt="" width="26" height="26">Flisk Learn</a><nav aria-label="Main" style="display:contents">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
 <main id="main">${body}</main>
 <footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="/roadmap">Roadmap</a><a href="https://flisk.si/privacy/">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
 </body>

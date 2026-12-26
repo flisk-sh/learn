@@ -4,7 +4,8 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { CERTIFICATES } from '../src/certificate-kinds.js';
-import { esc, ICON_SVG, SITE } from '../src/site.js';
+import { ICON_SVG } from '../src/icon.js';
+import { esc, SITE } from '../src/site.js';
 import { FONTS, sampleSheet } from '../web/certificate.js';
 
 // The typeface goes into the page as data, so a picture is never drawn with another one when the network is slow.
