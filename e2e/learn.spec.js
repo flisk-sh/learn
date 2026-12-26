@@ -385,7 +385,7 @@ test('a course with a certificate shows a sample of it, marked as a sample, in b
     for (const one of await samples.all()) { await expect(one).toBeVisible(); await expect(one).toContainText(word); await expect(one).toContainText(person); }
   }
   await page.goto('/courses/docker');
-  await expect(page.locator('[data-sample]')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Sample certificate' }).last()).toContainText('8 of 10 right answers are needed to pass.');
 });
 
 // The Ship lesson links to the code. The sample certificate above it is drawn later, and must not push the code off the screen.
@@ -455,6 +455,32 @@ test('the certificate for labs comes with the last step, and its page says what 
   await page.goto(`${site}/uk/exam/foundations`);
   await expect(page.getByText(/^Лаби пройдено/)).toBeVisible();
   await expect(page.getByText('Зараховані кроки лаб')).toBeVisible();
+});
+
+test('the test at the end of a course: not passed names the lessons, passed gives the certificate', async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), 'a certificate on the live site belongs to a person');
+  const site = 'http://localhost:8897', panel = page.locator('#certificate'), sets = panel.locator('fieldset');
+  const answer = async (wrong) => { await expect(sets).toHaveCount(10); for (let i = 0; i < 10; i += 1) await sets.nth(i).getByText(i < wrong ? 'wrong one' : 'right', { exact: true }).click(); };
+  await page.route('https://badges.flisk.si/**', (r) => r.fulfill(pageAnswer(404)));
+  await page.goto(`${site}/courses/docker#certificate`);
+  await panel.getByRole('button', { name: 'Start the test' }).click();
+  await answer(3);
+  // A page that was closed gives back the same questions and the choices.
+  await page.reload();
+  await panel.getByRole('button', { name: 'Continue the test' }).click();
+  await expect(panel.locator('input:checked')).toHaveCount(10);
+  await panel.getByRole('button', { name: 'Send my answers' }).click();
+  await expect(panel.getByText('7 of 10 right. 8 are needed to pass.')).toBeVisible();
+  await expect(panel.getByText(/^You can take the test again at/)).toBeVisible();
+  await expect(panel.getByRole('button', { name: /the test$/ })).toHaveCount(0);
+  await page.goto(`${site}/uk/courses/tilt#certificate`);
+  await panel.getByRole('button', { name: 'Почати тест' }).click();
+  await answer(2);
+  await panel.getByRole('button', { name: 'Надіслати відповіді' }).click();
+  await expect(panel.locator('.csheet')).toContainText('Основи Tilt для Flisk');
+  await expect(panel.getByText('прохідний бал, 8 з 10')).toBeVisible();
+  await page.goto(`${site}/exam/foundations`);
+  await expect(page.getByText(/^Your course test passed on/)).toBeVisible();
 });
 
 // docs/adr/0022, part 7: the name on the certificate, the print and the pictures. The files are looked at, not only the buttons.
