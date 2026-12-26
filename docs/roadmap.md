@@ -16,8 +16,8 @@ ICE = Impact x Confidence x Ease, each from 1 to 10. Impact: how much it helps a
 | Later | "Labs passed" badges, for labs that a computer checked | 6 | 5 | 4 | 120 | [ADR 14](adr/0014-badges-people-can-share.md), part 1 | One course gives the badge |
 | Later | Pages on Docker, Tilt and the clouds in the handbooks | 4 | 5 | 4 | 80 |  | Every course in Tools and Clouds points to a handbook page |
 | Later | Badges that other systems can check (Open Badges 3.0) | 5 | 5 | 3 | 75 | [ADR 14](adr/0014-badges-people-can-share.md), part 7 | A badge passes the 1EdTech validator |
-| Later | More memory for a lab computer | 4 | 3 | 5 | 60 | Prices are in [ADR 28](adr/0028-memory-and-time-of-a-lab-computer.md); the gain is not measured | A measurement shows that slow steps get faster, and the owner accepts the price |
 | Later | Flisk Builder, the hands-on exam | 7 | 3 | 2 | 42 | Waits until five people have passed Foundations ([ADR 7](adr/0007-exam-without-the-invitation.md)) | Decided after that |
+| Later | More memory for a lab computer | 2 | 4 | 5 | 40 | Measured in [ADR 28](adr/0028-memory-and-time-of-a-lab-computer.md): some seconds faster, not enough for the slowest steps | Learners often run a small model on the lab computer, and the owner accepts the price |
 
 ## Done
 

@@ -1,15 +1,15 @@
 # Every lab on a real Fleet computer
 
-Run on 2026-12-25 with `scripts/real-labs.mjs`, on E2B computers with 2 vCPU and 512 MB, with our own solutions as the learner's files. 114 of 117 steps passed. Labs that need a model used a very small one on the computer itself (qwen2.5:0.5b), because the script has no key for a hosted one.
+Run on 2026-12-25 with `scripts/real-labs.mjs`, on E2B computers with 2 vCPU and 512 MB, with our own solutions as the learner's files. 115 of 117 steps passed. Labs that need a model used a very small one on the computer itself (qwen2.5:0.5b), because the script has no key for a hosted one.
 
-Some steps passed only after a fix, or with more than 60 seconds, which the site now allows ([ADR 20](adr/0020-a-computer-beside-every-lesson-with-commands.md), [ADR 28](adr/0028-memory-and-time-of-a-lab-computer.md)). The checks of labs 14 `retry`, 33 `prove`, 51 `fix` and 54 `attack` could not fail then ([ADR 10](adr/0010-a-lab-never-leaves-you-stuck.md), point 11), and were not run again since. The script's own test after each step did look at their output.
+Some steps passed only after a fix, or with more than 60 seconds, which the site now allows ([ADR 20](adr/0020-a-computer-beside-every-lesson-with-commands.md), [ADR 28](adr/0028-memory-and-time-of-a-lab-computer.md)). The checks of labs 14 `retry`, 33 `prove`, 51 `fix` and 54 `attack` could not fail then ([ADR 10](adr/0010-a-lab-never-leaves-you-stuck.md), point 11), and were not run again since. The script's own test after each step did look at their output. Lab 10 `ask` passed in a run of its own on 2026-12-26, twice, in 4 and 2 seconds.
 
 | Lab | Result | Steps passed | Steps for your own computer |
 | --- | --- | --- | --- |
 | 01-installed | Passed | 2 of 2 | 0 |
 | 02-scaffold | Passed | 2 of 2 | 0 |
 | 03-backend | Passed | 2 of 2 | 0 |
-| 10-local-model | Not proven: `ask` | 2 of 3 | 0 |
+| 10-local-model | Passed | 3 of 3 | 0 |
 | 11-chat-api | Passed | 4 of 4 | 0 |
 | 12-compare-models | Passed | 4 of 4 | 0 |
 | 13-tool-loop | Passed | 4 of 4 | 0 |
