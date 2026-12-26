@@ -72,9 +72,10 @@ describe('taking the test', () => {
     expect(body).toMatchObject({ passed: false, right: 7, of: 10 });
     expect(body.lessons.every((l) => /^lesson-\d$/.test(l))).toBe(true);
     expect((await open(me)).status).toBe(409);
-    expect((await send(me, mine)).status).toBe(410); // the same questions cannot be sent again with better answers
+    expect((await send(me, mine)).body).toEqual(body); // sent again: the first result, also with better answers
     s.wait(HOUR);
     expect((await open(me)).status).toBe(200);
+    expect((await send(me, mine)).status).toBe(410);
     expect((await open(me, 'tilt')).status).toBe(200); // each course has its own
   });
   test('needs a sign-in, a course with a test, and the questions', async () => {

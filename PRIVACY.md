@@ -88,7 +88,7 @@ Some courses end with a short test. It needs a sign-in, and Learn keeps this on 
 | If you pass: your GitHub name, the course, the date, the pass mark, the version of the check and a certificate code | Until you delete your results |
 | The name you type for the certificate. You can leave it empty | Until you empty it, or until you delete your results |
 
-It does not keep your answers, or how many were right.
+It does not keep your answers. After a test that you did not pass, it keeps how many were right and which lessons to read again, so that you still get them when the connection breaks. They go when you start the next test or delete your results. After a test that you passed, it does not keep how many were right.
 
 ## The public badge and certificate
 

@@ -29,7 +29,7 @@ The first four of these courses have no lab. The labs of the other four run on t
 3. **Graded on the server.** The browser gets the questions and the options in random order. It never gets a right answer, an id, or the lesson of an open question.
 4. **Opening again gives the same questions**, for 7 days. So nobody can look through all 14 by opening the page again.
 5. **Not passed.** The page shows how many were right, the pass mark and the lessons to read. It does not say which questions were wrong. The next test takes the questions that the person has not had first.
-6. **Nothing about the result is kept or shown.** The certificate prints the pass mark, "8 of 10", and not the number of right answers (0030: no public score).
+6. **The number of right answers is never public.** After a test that was not passed, it is kept with the lessons to read until the next test starts, so that a lost connection does not hide it. After a pass it is not kept. The certificate prints the pass mark, "8 of 10", and not the number of right answers (0030: no public score).
 7. **In English for now.** The lessons of these courses are in English too. The rest of the panel is in both languages.
 8. **Deleting.** "Delete my results" takes the tests and certificates. It also takes the hour of waiting; at this level that does no harm.
 
