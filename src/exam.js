@@ -213,7 +213,7 @@ export class ExamRecord {
     const have = certificates.find((c) => c.kind === kind);
     if (have) return reply(200, { certificate: have }); // sent twice, because the first answer got lost
     const lost = tests[kind]?.result;
-    if (lost && lost.started === started) return reply(200, { passed: false, ...lost, nextAt: tests[kind].last + TEST.waitMs }); // the same, not passed
+    if (lost && lost.started === started) return reply(200, { passed: false, right: lost.right, of: lost.of, lessons: lost.lessons, nextAt: tests[kind].last + TEST.waitMs });
     if (!open || open.started !== started || this.now() >= started + TEST.sendWithinMs) return reply(410, { error: 'This test is no longer open. Start a new one.' });
     const { passed, right, of, lessons } = gradeTest(open.questions, answers);
     if (!passed) {
