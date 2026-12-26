@@ -188,6 +188,27 @@ describe('publish', () => {
   });
 });
 
+describe('the name on the certification (ADR 30)', () => {
+  const save = (s, login, id, body) => auth.cookie(s.env, { login, id }, Date.now()).then((c) => handle(new Request(`${ORIGIN}/api/certificate/name`, { method: 'POST', headers: { origin: ORIGIN, cookie: c.split(';')[0], 'content-type': 'application/json' }, body: JSON.stringify({ course: 'foundations', ...body }) }), s.env, {})).then((r) => r.status);
+  const list = async (s) => (await s.get('/api/badges/public.json')).body.badges;
+  test('is saved on the own pass that it names, and the public list follows it', async () => {
+    const s = site(), me = s.person('ada', 7), r = await pass(s, me, 7);
+    expect(await save(s, 'ada', 7, { started: r.started, name: 'Ada Example' })).toBe(200);
+    expect(await list(s)).toEqual([]);
+    await me('publish', { started: r.started });
+    expect(await list(s)).toMatchObject([{ badge: 'foundations', login: 'ada', name: 'Ada Example' }]);
+    expect(await save(s, 'ada', 7, { started: r.started, name: '' })).toBe(200);
+    expect((await list(s))[0]).not.toHaveProperty('name');
+  });
+  test('needs a sign-in, a pass of that person, and a good name', async () => {
+    const s = site(), me = s.person('ada', 7), r = await pass(s, me, 7), fail = await take(s, s.person('eve', 9), 9, 40);
+    expect(await save(s, 'bob', 8, { started: r.started, name: 'Bob' })).toBe(404);
+    expect(await save(s, 'eve', 9, { started: fail.started, name: 'Eve' })).toBe(404);
+    expect(await save(s, 'ada', 7, { name: 'Ada' })).toBe(404);
+    expect(await save(s, 'ada', 7, { started: r.started, name: 'Ada <b>' })).toBe(400);
+  });
+});
+
 describe('unpublish', () => {
   test('takes the badge out of the list and the status route at once, and twice is fine', async () => {
     const s = site(), me = s.person('ada', 7);

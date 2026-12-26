@@ -2,7 +2,8 @@
 import { describe, expect, test } from 'bun:test';
 import { CERTIFICATES } from '../src/certificate-kinds.js';
 import { badge, ems, fit, post, sheet } from '../web/certificate-art.js';
-import { fontsFor, LOOK } from '../web/certificate.js';
+import { EXAM_SIZE, RULES } from '../src/exam.js';
+import { EXAM, fontsFor, LOOK } from '../web/certificate.js';
 import { qrModules } from '../web/qr.js';
 
 const url = 'https://badges.flisk.si/learn/K7QF3M9XH2TD/';
@@ -41,8 +42,18 @@ describe('what stands on it', () => {
     for (const kind of Object.keys(CERTIFICATES)) for (const lang of ['en', 'uk']) for (const draw of [sheet, post]) {
       const svg = draw({ ...facts, ...LOOK[kind][lang], lang, name: 'Ada', ...(CERTIFICATES[kind].work === 'labs' && { work: 'labs', checked: 3, own: 3 }) });
       expect(texts(svg).filter((t) => !/^(This is a course certificate|Це сертифікат курсу)/.test(t.text)).map((t) => t.text).join('\n')).not.toMatch(/\bexams?\b|certifi(ed|cation)|іспит|сертифікаці/i);
-      expect(svg).not.toMatch(/#c9a14a|#f0d692/);
+      expect(svg).not.toMatch(/#c9a227|#f6e3a1/);
     }
+  });
+  test('the certification is gold, and says the pass mark, the end date and never a score (ADR 30)', () => {
+    for (const lang of ['en', 'uk']) for (const draw of [sheet, post]) {
+      const svg = draw({ ...facts, ...LOOK.foundations[lang], ...EXAM, lang, name: 'Ada', until: 'December 24, 2027' });
+      expect(svg).toContain('#c9a227');
+      expect(texts(svg).map((t) => t.text)).toContain('December 24, 2027');
+      expect(svg).not.toMatch(/course certificate|сертифікат курсу/i);
+    }
+    expect(sheet({ ...facts, ...LOOK.foundations.en, ...EXAM, until: 'x' })).toContain('Exam: 40 questions from a private set, pass mark 70%.');
+    expect([EXAM.asked, EXAM.mark]).toEqual([EXAM_SIZE, RULES.pass * 100]);
   });
   test('text is text: nothing in it becomes a tag', () => {
     const bad = '"><script>&\'';

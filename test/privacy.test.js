@@ -21,9 +21,9 @@ test('PRIVACY.md names every browser storage key', () => {
   for (const k of keys) expect(page).toContain(`\`${k}\``);
 });
 
-test('PRIVACY.md says what a public badge shows, and what stays up after a delete', () => {
+test('PRIVACY.md says what a public certification shows, and what stays up after a delete', () => {
   const text = page.replace(/\s+/g, ' ');
-  for (const must of ['Make public', 'Make private', 'Delete my results', 'GitHub name and number', 'the date you passed', 'badge code', 'never shows a score',
+  for (const must of ['Make public', 'Make private', 'Delete my results', 'GitHub name and number', 'the date you passed', 'certification code', 'never shows a score',
     'open book and not supervised', 'can stay up for a few hours, sometimes longer', 'LinkedIn keeps its own copy', '/api/badges/public.json', '/api/badge/<code>', 'nothing is deleted']) {
     expect(text).toContain(must);
   }

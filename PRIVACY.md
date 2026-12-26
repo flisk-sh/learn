@@ -45,9 +45,9 @@ When you take the exam, Learn keeps this on a server at Cloudflare, under your G
 | The questions of an exam that you have started, and their right answers | Until you send your answers, or until you delete your results |
 | Which questions you have had, so that the next exam has others | Until you delete your results |
 | The date of your last exam | Until you delete your results, but at least 3 days, because you can take one exam in 3 days |
-| A badge code, if you passed: 12 random letters and digits | Until you delete your results |
+| A certification code, if you passed: 12 random letters and digits, and the name you typed for it | Until you delete your results |
 
-It does not keep your answers. Your results, your score and your score for each area are private: only you can see them, and they never go on a badge. **Delete my results** on the [exam page](https://learn.flisk.si/exam/foundations) deletes them from Learn at once. Learn also counts how many exams were finished and passed, without names.
+It does not keep your answers. Your results, your score and your score for each area are private: only you can see them, and they are never public. **Delete my results** on the [exam page](https://learn.flisk.si/exam/foundations) deletes them from Learn at once. Learn also counts how many exams were finished and passed, without names.
 
 ## The certificate for a finished app
 
@@ -90,19 +90,19 @@ Some courses end with a short test. It needs a sign-in, and Learn keeps this on 
 
 It does not keep your answers. After a test that you did not pass, it keeps how many were right and which lessons to read again, so that you still get them when the connection breaks. They go when you start the next test or delete your results. After a test that you passed, it does not keep how many were right.
 
-## The public badge and certificate
+## The public certification and certificate
 
 A pass and a certificate are private. Each becomes public only when you press **Make public**, and you can press **Make private** at any time. Nothing is published for you.
 
 A public certificate shows these things, and only these: your GitHub name and number, the name you typed for it, the certificate name, the date your app was checked, the name of your repository, the address of your app, the version of the check and the certificate code. A certificate for labs shows how many lab steps were checked and how many were not, in place of the repository and the app. It has no end date. If you change the name while the certificate is public, the list below has the new one at once. The public page says that you wrote the name yourself. It says that the check was not supervised and that help from AI was allowed. Everything below is the same for a certificate.
 
-When a badge is public, anyone can see these things, and only these: your GitHub name and number, the badge name (Flisk Foundations), the date you passed, the date it is valid until (12 months later), the version of the questions, and the badge code. Learn lists them at `learn.flisk.si/api/badges/public.json`, and answers "is this badge still valid?" for each code at `learn.flisk.si/api/badge/<code>`. The page `badges.flisk.si/learn/<code>/` is built from that list. It never shows a score, an answer or a question. It says the exam is open book and not supervised.
+When your certification is public, anyone can see these things, and only these: your GitHub name and number, the name you typed for it, the certification name (Flisk Foundations), the date you passed, the date it is valid until (12 months later), the version of the questions, and the certification code. Learn lists them at `learn.flisk.si/api/badges/public.json`, and answers "is this still valid?" for each code at `learn.flisk.si/api/badge/<code>`. The page `badges.flisk.si/learn/<code>/` is built from that list. It never shows a score, an answer or a question. It says the exam is open book and not supervised, and what the pass mark is.
 
-If you change your GitHub name, the public badge shows the new name the next time you open the exam page, or a public certificate's course page, signed in.
+If you change your GitHub name, the public certification shows the new name the next time you open the exam page, or a public certificate's course page, signed in.
 
-**Taking it down.** **Make private** removes your badge from the list and from the validity answer at once; the answer for that code becomes "withdrawn". **Delete my results** first removes your badge from the list. If that does not work, nothing is deleted and you are told, so you can try again. A badge code that was never public, or was withdrawn, gets the same "withdrawn" answer.
+**Taking it down.** **Make private** removes your certification from the list and from the validity answer at once; the answer for that code becomes "withdrawn". **Delete my results** first removes your certification from the list. If that does not work, nothing is deleted and you are told, so you can try again. A code that was never public, or was withdrawn, gets the same "withdrawn" answer.
 
-**What stays up for a while.** badges.flisk.si is a static page that is rebuilt a few times a day, so after you make a badge private or delete your results the old copy of the page can stay up for a few hours, sometimes longer, and GitHub Pages may keep a copy a little longer. Anyone who opens it in that time sees "withdrawn", because the page asks Learn when it opens. **LinkedIn keeps its own copy of a preview** when a link is shared there. Flisk cannot clear that copy; you can ask LinkedIn to refresh it, or delete your post.
+**What stays up for a while.** badges.flisk.si is a static page that is rebuilt a few times a day, so after you make it private or delete your results the old copy of the page can stay up for a few hours, sometimes longer, and GitHub Pages may keep a copy a little longer. Anyone who opens it in that time sees "withdrawn", because the page asks Learn when it opens. **LinkedIn keeps its own copy of a preview** when a link is shared there. Flisk cannot clear that copy; you can ask LinkedIn to refresh it, or delete your post.
 
 ## What goes to a server
 
@@ -117,7 +117,7 @@ These things leave your browser:
 ## Other services a page loads
 
 - flisk.si: the Flisk bar.
-- badges.flisk.si (GitHub Pages): when your badge or certificate is public, the exam page, or the course page with your certificate, asks whether its public page is live, so GitHub receives your IP address and the code.
+- badges.flisk.si (GitHub Pages): when your certification or certificate is public, the exam page, or the course page with your certificate, asks whether its public page is live, so GitHub receives your IP address and the code.
 - flisk.sh and analytics.flisk.si: Flisk Analytics counts page views, link clicks, how far a page is scrolled, and these steps: starting, continuing, being halfway in and finishing a course, pressing sign in, checking an app and passing the check. They are counted without your GitHub name or your repository. It sets no cookies; it keeps a random visit id in `sessionStorage` until you close the tab. Open any page with `#flisk-ignore` at the end of its address to stop being counted.
 
 The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address. A download of a certificate picture loads it from there again. Inter and Space Grotesk, the fonts of the Flisk bar, are served from this site. No page asks Google Fonts or cdnjs for anything.

@@ -37,7 +37,7 @@ describe('what the page says later is translated too', () => {
   // Sentences that the code puts together. Each is written here as a person reads it.
   const joined = [
     'Your 1 saved file is back on the new computer.', 'Your 3 saved files are back on the new computer.', 'Sign in to open a computer for this lab.', 'Sign in to open a computer for this lesson. You can also run the commands on your own.',
-    'Fine, keep building: go on with the next step.', 'main.py (new file)', 'main.py (not saved)', 'Not yet (exit 1). You pass when: 401', 'Making your badge public…', 'Making your certificate private…',
+    'Fine, keep building: go on with the next step.', 'main.py (new file)', 'main.py (not saved)', 'Not yet (exit 1). You pass when: 401', 'Making your certification public…', 'Making your certificate private…',
     'Never your score, your answers or the questions. You can make it private again at any time.', 'Never your password, your keys or the other settings of your app. You can make it private again at any time.',
     'Your certificate is private. Its page says "withdrawn" when someone opens it. The old copy can stay for a few hours, sometimes longer.', 'Public. Anyone with this address can see the certificate page:',
     'Question 4, answered', 'Question 4 of 40 · Run an app locally', '30 of 40 right. The pass mark is 28.', '4 of 6 done. You can check 1 more time this hour.', '4 of 6 done. You can check 3 more times this hour.',

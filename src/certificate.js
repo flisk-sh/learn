@@ -26,6 +26,8 @@ export async function learnCode(env, kind, id) {
 
 /** GET /api/certificate, and POST /api/certificate/{check,name,test,send}. Returns [status, body]. `person` is who is signed in; no login is ever read from the request. */
 export async function certificate(action, env, person, kind, body, { fetchImpl, cache }) {
+  // The certification has the same name field (docs/adr/0030). Everything else about the exam is in src/exam.js.
+  if (action === 'name' && kind === 'foundations' && env.EXAM) return saveName(env, person, kind, body?.name, body?.started).catch((err) => { logError('[certificate]', err); return [503, OFF]; });
   if (!Object.hasOwn(CERTIFICATES, String(kind))) return [404, { error: 'There is no such certificate.' }];
   if (!env.EXAM || !env.SESSION_SECRET) return [503, OFF];
   const rule = labRule(kind), isTest = CERTIFICATES[kind].work === 'test';
@@ -100,10 +102,10 @@ export async function labStepPassed(env, person, labId, stepId, ran) {
 
 // The name on the certificate. When the certificate is public, the public list gets the new name at once, and the page on
 // badges.flisk.si when it is built again.
-async function saveName(env, person, kind, text) {
+async function saveName(env, person, kind, text, started) {
   const { name, error } = certificateName(text);
   if (error) return [400, { error }];
-  const { status, data } = await callRecord(env, person, 'name', { kind, name });
+  const { status, data } = await callRecord(env, person, 'name', { kind, started, name });
   if (status === 429) return [429, { error: `You can change the name ${RULES.namesPerHour} times an hour.`, nextAt: data.nextAt }];
   if (status === 404) return [404, data];
   if (status !== 200) return [503, OFF];

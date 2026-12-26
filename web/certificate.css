@@ -20,9 +20,8 @@
 .cform+p{margin:12px 0 0}
 @media(min-width:521px){.bf textarea+button{justify-self:start}}
 @media(max-width:520px){.cfiles button{width:100%}}
-/* The sample of the exam badge (docs/adr/0014). */
-.bsample{margin:0 0 40px}.bsample h2{font-size:24px;margin:32px 0 12px}.bsample div{position:relative;overflow:hidden;border-radius:12px}.bsample img{display:block;width:100%;height:auto}.bsample figcaption{margin-top:12px}
-.bsample b{position:absolute;top:16px;right:16px;padding:4px 12px;border-radius:4px;background:#fff1c2;color:#5c3d00;font-size:15px}
+/* The sample on the exam pages (docs/adr/0030). */
+.bsample{margin:0 0 40px}.bsample h2{font-size:24px;margin:32px 0 12px}
 /* Print or save as PDF: only the sheet, on one page. 0.1 mm less than A4, because a rounded pixel more would make a second page. */
 .cprint{display:none}
 @media print{

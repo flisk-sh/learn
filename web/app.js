@@ -351,6 +351,7 @@ void (async () => {
   // panel keeps its own state in `a.badge` and in `latest`, so "See all my results" never shows an older state than the one the person
   // just made.
   const latest = {};
+  const names = {}; // the same for a name saved on this page
   const utcDay = (t, lang = LANG) => new Date(t).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const utcMonth = (t) => new Date(t).toLocaleDateString(LANG, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const BADGES = 'https://badges.flisk.si';
@@ -382,10 +383,13 @@ void (async () => {
   };
   const COURSE = 'https://learn.flisk.si/courses/';
   const aboutExam = (a) => ({
-    word: 'badge', name: 'Flisk Foundations', entry: 'Flisk Foundations Certification',
-    shows: () => ['your GitHub name and number', 'the badge name, Flisk Foundations', `the date you passed, ${utcDay(a.started)}`, `the date it is valid until, ${utcDay(a.validUntil)}`, 'the badge code, a random 12-character code', 'the words "open book, not supervised"'],
+    word: 'certification', name: 'Flisk Foundations', entry: 'Flisk Foundations Certification',
+    shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', 'the certification name, Flisk Foundations', `the date you passed, ${utcDay(a.started)}`, `the date it is valid until, ${utcDay(a.validUntil)}`, 'the certification code, a random 12-character code', 'the pass mark, 70%, and the words "open book, not supervised"'],
     never: 'Never your score, your answers or the questions.',
-    posts: (url) => [['Suggested post', `I passed the exam for the Flisk Foundations Certification. The pass mark is 70%. It is open book, not supervised. My badge: ${url}`, { rows: 4 }]],
+    posts: (url) => [
+      ['Post in English', `I passed the exam for the Flisk Foundations Certification. The pass mark is 70%. It is open book, not supervised.\n\nMy certification: ${url}`, { rows: 5, edit: true, lang: 'en' }],
+      ['Post in Ukrainian', `Іспит Flisk Foundations складено, сертифікацію отримано. Прохідний бал 70%. Можна користуватися матеріалами, без нагляду.\n\nМоя сертифікація: ${url}`, { rows: 5, edit: true, lang: 'uk' }],
+    ],
   });
   const aboutProject = (a) => {
     const code = `https://github.com/${who || a.login}/${a.repo}`;
@@ -427,10 +431,10 @@ void (async () => {
     const parts = { preview: el('div'), form: el('div'), files: el('div'), note() {} };
     parts.preview.append(el('p', 'm', 'Drawing your certificate…'));
     import('/certificate.js').then((m) => {
-      const made = m.certificateParts(a, { login: who || a.login, date: (lang) => utcDay(a.started, lang), url }, {
+      const made = m.certificateParts(a, { login: who || a.login, date: (lang) => utcDay(a.started, lang), until: (lang) => utcDay(a.validUntil, lang), url }, {
         lang: store.get('learn:certlang', LANG), chose: (lang) => store.set('learn:certlang', lang),
-        save: (name) => post('/api/certificate/name', { course: a.kind, name }),
-        saved: () => { shown(true); return a.badge.public ? 'Saved. Your public page shows it when it is built again, in a few hours.' : 'Saved.'; },
+        save: (name) => post('/api/certificate/name', { course: a.kind || 'foundations', started: a.started, name }),
+        saved: () => { names[a.started] = a.name; shown(true); return a.badge.public ? 'Saved. Your public page shows it when it is built again, in a few hours.' : 'Saved.'; },
         tools: { el, button },
       });
       for (const k of ['preview', 'form', 'files']) parts[k].replaceChildren(made[k]);
@@ -444,11 +448,12 @@ void (async () => {
     box.setAttribute('aria-live', 'off');
     status.setAttribute('role', 'status');
     a.badge = latest[a.started] || a.badge || { code: null, public: false };
+    if (Object.hasOwn(names, a.started)) a.name = names[a.started];
     const say = (t) => { status.textContent = t; };
     const alertLine = (t) => { const p = el('p', 'bad', t); p.setAttribute('role', 'alert'); return p; };
     const expired = () => Boolean(a.validUntil) && asOf() >= a.validUntil;
     let live = 'checking', focusTo = '', posts = null; // made once, so a post the person has edited stays
-    const pic = a.kind ? certificateBox(a, `${BADGES}/learn/${a.badge.code}/`, (keepFocus) => draw(keepFocus ?? true)) : null;
+    let pic = null; // a pass from before badges gets its code, and with it this picture, when it is made public
     const toggle = async (e, makePublic) => {
       const b = e.currentTarget; b.disabled = true; say(`Making your ${about.word} ${makePublic ? 'public' : 'private'}…`);
       const r = await post(makePublic ? '/api/exam/publish' : '/api/exam/unpublish', { started: a.started });
@@ -465,11 +470,13 @@ void (async () => {
     };
     const draw = (keepFocus) => {
       const had = box.contains(document.activeElement) && document.activeElement.id;
-      const code = a.badge.code, url = `${BADGES}/learn/${code}/`, kids = [el('h3', '', `Your ${about.word === 'badge' ? 'certification' : 'course certificate'}: ${about.name}`), ...(pic ? [pic.preview, pic.form] : [])];
+      const code = a.badge.code, url = `${BADGES}/learn/${code}/`;
+      if (code) pic ??= certificateBox(a, url, (stay) => draw(stay ?? true));
+      const kids = [el('h3', '', `Your ${a.kind ? 'course certificate' : 'certification'}: ${about.name}`), ...(pic ? [pic.preview, pic.form] : [])];
       pic?.note(!a.badge.public ? 'The QR code and the web address on it do not work yet. They work after you press Make public and your page is built, which takes a few hours. So press Make public first if other people will check it.'
         : live === 'live' ? 'The QR code and the web address on it open your public page.' : 'The QR code and the web address on it work when your page is live. That takes a few hours. You can print it and download it now.');
       if (expired()) {
-        kids.push(el('p', '', `This badge expired on ${utcDay(a.validUntil)}. An expired badge cannot be made public.`));
+        kids.push(el('p', '', `This certification expired on ${utcDay(a.validUntil)}. An expired certification cannot be made public.`));
         if (a.badge.public) { kids.push(el('p', '', 'It is still public, and its page says "expired". You can take it down.'), button('Make private', 'sm', (e) => { void toggle(e, false); })); }
       } else if (!a.badge.public) {
         kids.push(el('p', '', a.kind ? 'Private. Only you can see it here.' : 'Private. Only you can see this result.'));
@@ -647,7 +654,7 @@ void (async () => {
   let drawn; // done when the samples have their place, so nothing above the panel moves any more
   if (samples.length) {
     drawn = import('/certificate.js').then((m) => samples.forEach((box, i) => {
-      $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { ...(box.dataset.checked && { work: 'labs', checked: Number(box.dataset.checked), own: Number(box.dataset.own) }), ...(box.dataset.asked && { work: 'test', asked: Number(box.dataset.asked), pass: Number(box.dataset.pass) }), lang: LANG, date: utcDay(Date.now()), url: `https://learn.flisk.si/courses/${box.dataset.sample}`, id: `sample${i}` });
+      $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { ...(box.dataset.checked && { work: 'labs', checked: Number(box.dataset.checked), own: Number(box.dataset.own) }), ...(box.dataset.asked && { work: 'test', asked: Number(box.dataset.asked), pass: Number(box.dataset.pass) }), lang: LANG, date: utcDay(Date.now()), until: utcDay(Date.now() + 365 * 86_400_000), url: `https://learn.flisk.si/${box.dataset.sample === 'foundations' ? 'certification' : `courses/${box.dataset.sample}`}`, id: `sample${i}` });
       box.hidden = false;
     })).catch(() => {});
   }
