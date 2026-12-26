@@ -11,6 +11,7 @@ export const RULES = {
   validDays: 365,
   checksPerHour: 10, // "Check my app" (ADR 22): an app that is waking up needs a few
   namesPerHour: 10, // changes of the name on a certificate (ADR 22)
+  stepMinutes: 10, // how long a delete is remembered (ADR 31): longer than any lab step runs
   sendWithinHours: 24, // the page sends the answers when the time is up; this leaves room when the free requests of a day are used up
   perArea: { run: 12, agents: 10, publish: 8, change: 6, identity: 4 },
 };
@@ -134,7 +135,7 @@ export class ExamRecord {
     const ids = questions.map((q) => q.id);
     const started = this.now();
     // An alarm left from "delete my results" must not delete this new exam. The times of the checks were waiting for it, so they go now.
-    if ((await this.storage.getAlarm()) !== null) { await this.storage.deleteAlarm(); await this.storage.delete('checks'); }
+    if ((await this.storage.getAlarm()) !== null) { await this.storage.deleteAlarm(); await this.storage.delete(['checks', 'deleted']); }
     // Somebody who has had every question starts again with a clean list.
     await this.storage.put({ open: { login, version: bank.version, started, questions }, last: started, seen: ids.some((id) => seen.includes(id)) ? ids : [...seen, ...ids] });
     return reply(200, await this.status());
@@ -181,7 +182,9 @@ export class ExamRecord {
 
   // A lab step that passed (ADR 31), and the certificates that are complete with it. Without `step` it only looks for those.
   // `rules` come from src/lab-certificates.js. A certificate that is there stays as it is, also when a lab gets more steps later.
-  async step({ step, login, rules }) {
+  // `ran` is how many milliseconds the check took. A delete during that time wins, and nothing is stored.
+  async step({ step, login, rules, ran = 0 }) {
+    if (this.now() - ran < ((await this.storage.get('deleted')) || 0)) return reply(410, { error: 'You deleted your results during the check. Press Check again.' });
     const labs = (await this.storage.get('labs')) || {}, certificates = (await this.storage.get('certificates')) || [], attempts = (await this.storage.get('attempts')) || [];
     const isNew = Boolean(step) && !Object.hasOwn(labs, step);
     if (isNew) labs[step] = this.now();
@@ -211,17 +214,17 @@ export class ExamRecord {
   }
 
   // Everything goes, except the date of the last exam and the checks of the last hour: without them, deleting would allow a new try
-  // at once. They go when their time is over.
+  // at once. They and the time of the delete go when their time is over.
   async forget() {
     const last = await this.storage.get('last');
     const checks = (await this.storage.get('checks')) || [], checked = checks.at(-1);
-    const until = Math.max((last || 0) + RULES.waitDays * DAY, (checked || 0) + HOUR);
+    const now = this.now(), until = Math.max((last || 0) + RULES.waitDays * DAY, (checked || 0) + HOUR, now + RULES.stepMinutes * 60_000);
     // By name, not deleteAll(): a write right after deleteAll() breaks the object in Cloudflare's runtime (SQLITE_IOERR).
     await this.storage.delete(['open', 'seen', 'attempts', 'certificates', 'names', 'labs']);
     // Moved by a millisecond: they still count for the limit, and a check that is running now finds its own time gone.
     if (checks.length) await this.storage.put('checks', checks.map((t) => t - 1));
-    if (until > this.now()) await this.storage.setAlarm(until);
-    else await this.storage.deleteAll();
+    await this.storage.put('deleted', now); // a lab step that is running now finds it, and is not stored
+    await this.storage.setAlarm(until);
     return reply(200, await this.status());
   }
 
@@ -266,7 +269,7 @@ export class ExamRecord {
   // Set by "delete my results". Something new may be there by now: then only the old dates go.
   async alarm() {
     const { open, attempts, certificates, steps } = await this.status();
-    if (open || attempts.length || certificates.length || steps.length) await this.storage.delete(['last', 'checks']);
+    if (open || attempts.length || certificates.length || steps.length) await this.storage.delete(['last', 'checks', 'deleted']);
     else await this.storage.deleteAll();
   }
 

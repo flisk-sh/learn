@@ -24,7 +24,7 @@ function site() {
   let time = Date.UTC(2027, 0, 5, 12);
   const memory = memoryExam({ now: () => time }), app = { exitCode: 0 };
   const env = { PUBLIC_ORIGIN: ORIGIN, SESSION_SECRET: 'test-secret', EXAM: memory.EXAM, EXAM_QUESTIONS: memory.EXAM_QUESTIONS, FS1_KEY_202612241200: fleetKey, FLEET_URL: 'https://fleet.test' };
-  const fetchImpl = async () => Response.json({ exitCode: app.exitCode, stdout: 'out', stderr: '' });
+  const fetchImpl = async () => (await app.during?.(), Response.json({ exitCode: app.exitCode, stdout: 'out', stderr: '' }));
   const person = (login, id) => async (method, path, body) => {
     const cookie = login ? (await auth.cookie(env, { login, id }, Date.now())).split(';')[0] : '';
     const res = await handle(new Request(`${ORIGIN}${path}`, method === 'GET' ? { headers: { cookie } } : { method, headers: { origin: ORIGIN, cookie, 'content-type': 'application/json' }, body: JSON.stringify(body) }), env, { fetchImpl });
@@ -122,6 +122,15 @@ describe('public, private and deleted', () => {
     expect(body.certificates).toEqual([{ code: certificate.badge.code, id: 7, login: 'ada', badge: 'first-code', passed: new Date(certificate.started).toISOString(), version: '1', checked: 4, own: 0 }]);
     expect((await me('POST', '/api/certificate/name', { course: 'first-code', name: 'Ada Example' })).body.certificate.name).toBe('Ada Example');
   });
+  test('a delete while the check runs wins: the step is not stored', async () => {
+    const s = site(), me = s.person('ada', 7), [key] = labRule('first-code').need;
+    s.app.during = async () => { await Bun.sleep(5); s.wait(5); await me('POST', '/api/exam/delete', {}); await Bun.sleep(5); };
+    expect((await press(me, key)).body).toMatchObject({ ok: true, saved: false, earned: [] });
+    expect([...s.object('github:7').data.keys()]).toEqual(['deleted']);
+    s.app.during = null;
+    s.wait(1000);
+    expect((await press(me, key)).body.saved).toBe(true);
+  });
   test('delete takes the steps and the certificate, and steps passed after it are kept', async () => {
     const s = site(), me = s.person('ada', 7), { need } = labRule('first-code');
     await me('POST', '/api/exam/start', {});
@@ -129,6 +138,7 @@ describe('public, private and deleted', () => {
     expect((await me('GET', '/api/exam')).body.steps).toHaveLength(need.length);
     expect((await me('POST', '/api/exam/delete', {})).body).toMatchObject({ certificates: [], steps: [] });
     expect(s.object('github:7').data.has('labs')).toBe(false);
+    s.wait(1000);
     await press(me, need[0]);
     s.wait(4 * DAY);
     await s.object('github:7').record.alarm(); // the old dates go, the new step stays

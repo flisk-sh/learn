@@ -69,11 +69,11 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
  * A lab step passed on the learner's computer (docs/adr/0031). Returns { saved, earned }: `earned` are the courses whose certificate is now
  * complete, and `saved` is false when the store did not take the step, so that the page can ask for another press. null: no certificate has this lab.
  */
-export async function labStepPassed(env, person, labId, stepId) {
+export async function labStepPassed(env, person, labId, stepId, ran) {
   const rules = rulesFor(labId);
   if (!rules.length || !env.EXAM) return null;
   try {
-    const { status, data } = await callRecord(env, person, 'step', { step: `${labId}:${stepId}`, login: person.login, rules });
+    const { status, data } = await callRecord(env, person, 'step', { step: `${labId}:${stepId}`, login: person.login, rules, ran });
     return status === 200 ? { saved: true, earned: data.earned } : { saved: false, earned: [] };
   } catch (err) {
     logError('[certificate] step:', err);

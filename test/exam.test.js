@@ -144,18 +144,22 @@ describe('deleting my results', () => {
     await take(s, me, 7);
     expect((await me('delete')).body.attempts).toEqual([]);
     const mine = s.object('github:7');
-    expect([...mine.data.keys()]).toEqual(['last']);
+    expect([...mine.data.keys()]).toEqual(['last', 'deleted']);
     expect((await me('start')).status).toBe(409);
     expect(mine.alarm.at).toBe(mine.data.get('last') + 3 * DAY);
     await mine.record.alarm();
     expect(mine.data.size).toBe(0);
   });
-  test('after the 3 days nothing is left at once', async () => {
+  test('after the 3 days what is left goes 10 minutes after the delete', async () => {
     const s = site(), me = s.person('ada', 7);
     await take(s, me, 7);
     s.wait(3 * DAY);
     await me('delete');
-    expect(s.object('github:7').data.size).toBe(0);
+    const mine = s.object('github:7');
+    expect([...mine.data.keys()]).toEqual(['last', 'deleted']);
+    expect(mine.alarm.at).toBe(mine.data.get('deleted') + 600_000);
+    await mine.record.alarm();
+    expect(mine.data.size).toBe(0);
     expect((await me('start')).status).toBe(200);
   });
   test('an old alarm does not delete a new exam', async () => {

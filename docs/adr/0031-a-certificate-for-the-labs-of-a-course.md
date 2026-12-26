@@ -36,7 +36,7 @@ A step marked `runs_on: own` or `check: hand` ([0010](0010-a-lab-never-leaves-yo
 4. **A step that was not saved** still passes. The page says so and asks for one more press.
 5. **It stays.** A certificate that is there does not change when a lab gets more steps. It says how many were checked on its day.
 6. **Earlier work.** Steps that passed before this change were never written down on the server, so they need one more Check. The page says so.
-7. **Deleting.** "Delete my results" takes the steps and the certificate. A person who has only lab steps sees the button too.
+7. **Deleting.** "Delete my results" takes the steps and the certificate. A person who has only lab steps sees the button too. The time of the delete stays for a short while (10 minutes, or up to 3 days with the date of the last exam), so a check that is running then is not stored after it.
 8. **Public.** Only after "Make public": what 0022 shows, with the two numbers in place of the repository and the app.
 
 ## What it does not prove

@@ -72,6 +72,7 @@ When you press **Check** on a lab step while you are signed in, and the step pas
 | Which lab steps passed, and when | Until you delete your results |
 | When every step of a course that Learn can check has passed: your GitHub name, the course, the date, how many steps were checked and how many were not, the version of the check and a certificate code | Until you delete your results |
 | The name you type for the certificate. You can leave it empty | Until you empty it, or until you delete your results |
+| The time you pressed Delete my results, so that a check that is running at that moment is not kept | 10 minutes, or as long as the date of your last exam (at most 3 days) |
 
 It does not keep your files, your commands or their output.
 

@@ -157,13 +157,14 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
     if (!step?.cmd) return json(404, { error: 'No such step.' });
     // A step on the learner's own computer is never run here, so it can never come back as passed.
     if (isSelfStep(step)) return json(409, { error: 'This step is done on your own computer. Run it there, then press "I did this".', own: true });
+    const start = Date.now();
     const r = await fleet.run(id, inLabDir(lab, step.cmd), secondsFor(lab));
     if (r.error) return failed(r);
     const exitCode = Number(r.data.exitCode), output = outputOf(r.data);
     // Exit 3 means that the learner's own file is not ready yet. Any other failure of a step that uses a Flisk product is most likely
     // the product's, and is reported (docs/adr/0018). The output is never sent.
     if (step.product && exitCode !== 0 && exitCode !== 3) sendTrace(env, ctx, stepRow(lab, step, `failed, exit ${exitCode}`));
-    const kept = exitCode === 0 ? await labStepPassed(env, person, lab.id, step.id) : null;
+    const kept = exitCode === 0 ? await labStepPassed(env, person, lab.id, step.id, Date.now() - start) : null;
     return json(200, { ok: exitCode === 0, ...kept, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output, seconds: r.seconds }) }) });
   }
 
