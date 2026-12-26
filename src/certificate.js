@@ -1,9 +1,10 @@
-// The certificate for a finished project (docs/adr/0022), and for the labs of a course (docs/adr/0031). Learn checks the person's live app itself, and keeps a pass in the same
+// The certificate for a finished project (docs/adr/0022), for the labs of a course (docs/adr/0031), and for its test (docs/adr/0032). Learn checks the person's live app itself, and keeps a pass in the same
 // Durable Object as an exam pass, so making it public, making it private and deleting it are the routes of src/exam.js.
 import { certificateName } from '../web/certificate-name.js';
 import { takeToday } from './answer.js';
 import { checkApp, repoName } from './app-check.js';
 import { CERTIFICATES } from './certificate-kinds.js';
+import { TEST, testReady } from './course-test.js';
 import { callRecord, followName, RULES } from './exam.js';
 import { labProgress, labRule, rulesFor } from './lab-certificates.js';
 import { logError } from './log.js';
@@ -23,20 +24,23 @@ export async function learnCode(env, kind, id) {
   return Array.from(mac.subarray(0, 20), (n) => ALPHABET[n & 31]).join('');
 }
 
-/** GET /api/certificate, POST /api/certificate/check and POST /api/certificate/name. Returns [status, body]. `person` is who is signed in; no login is ever read from the request. */
+/** GET /api/certificate, and POST /api/certificate/{check,name,test,send}. Returns [status, body]. `person` is who is signed in; no login is ever read from the request. */
 export async function certificate(action, env, person, kind, body, { fetchImpl, cache }) {
   if (!Object.hasOwn(CERTIFICATES, String(kind))) return [404, { error: 'There is no such certificate.' }];
   if (!env.EXAM || !env.SESSION_SECRET) return [503, OFF];
-  const rule = labRule(kind);
+  const rule = labRule(kind), isTest = CERTIFICATES[kind].work === 'test';
+  if (isTest !== ['test', 'send'].includes(action) && !['status', 'name'].includes(action)) return [404, { error: 'There is no such certificate.' }];
   try {
     if (action === 'status') {
       const { status, data } = await callRecord(env, person, 'status');
       if (status !== 200) return [503, OFF];
       await followName(env, person, data).catch((err) => logError('[certificate] name:', err));
+      if (isTest) return [200, { login: person.login, test: { ...(data.tests[kind] || { open: null, nextAt: null }), asked: TEST.asked, pass: TEST.pass }, certificate: data.certificates.find((c) => c.kind === kind) || null }];
       if (rule) return [200, { login: person.login, labs: labProgress(rule, data.steps), certificate: data.certificates.find((c) => c.kind === kind) || null }];
       return [200, { login: person.login, code: await learnCode(env, kind, person.id), certificate: data.certificates.find((c) => c.kind === kind) || null }];
     }
     if (action === 'name') return await saveName(env, person, kind, body?.name);
+    if (isTest) return await courseTest(action, env, person, kind, body);
     if (rule) {
       // Every step is there, but the certificate is not: a step was taken out of a lab since the last check. A look at the store is enough.
       const { status, data } = await callRecord(env, person, 'step', { login: person.login, rules: [rule] });
@@ -63,6 +67,19 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
     logError('[certificate]', err);
     return [503, OFF];
   }
+}
+
+// Opens the test of a course, or grades it. The questions come from the store, and the right answers stay on the server.
+async function courseTest(action, env, person, kind, body) {
+  if (action === 'send') {
+    const { status, data } = await callRecord(env, person, 'send', { kind, login: person.login, version: CERTIFICATES[kind].version, started: body?.started, answers: Array.isArray(body?.answers) ? body.answers.slice(0, TEST.asked) : [] });
+    return status === 200 || status === 410 ? [status, data] : [503, OFF];
+  }
+  const bank = (await env.EXAM_QUESTIONS?.get('course-tests', 'json'))?.courses?.[kind];
+  if (!testReady(bank)) return [503, { error: 'This test is not available at the moment. Try again later.' }];
+  const { status, data } = await callRecord(env, person, 'test', { kind, bank });
+  if (status === 409) return [409, { ...data, error: 'You can take the test again after an hour.' }];
+  return status === 200 ? [200, data] : [503, OFF];
 }
 
 /**

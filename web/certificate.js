@@ -47,12 +47,44 @@ export const LOOK = {
     en: { title: 'AI for a Customer', skills: 'Discovery  ·  Security  ·  Tool policy  ·  Deployment  ·  Handover', badge: { lines: ['AI for a', 'customer'], ribbon: 'LABS PASSED' } },
     uk: { title: 'AI для замовника', skills: 'Аналіз потреб  ·  Безпека  ·  Правила для інструментів  ·  Деплой  ·  Передача', badge: { lines: ['AI для', 'замовника'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
   },
+  agents: {
+    en: { title: 'Agents, Computers and Models', skills: 'Fleet  ·  Run My Agents  ·  Flisk Inference  ·  Flisk Jobs  ·  Chat', badge: { lines: ['Agents and', 'computers'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Агенти, комп’ютери й моделі', skills: 'Fleet  ·  Run My Agents  ·  Flisk Inference  ·  Flisk Jobs  ·  Chat', badge: { lines: ['Агенти й', 'комп’ютери'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
+  publish: {
+    en: { title: 'Publish and Get Found', skills: 'Pages  ·  Ship  ·  Citable  ·  README Score  ·  Flisk Analytics', badge: { lines: ['Publish and', 'get found'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Публікація і видимість', skills: 'Pages  ·  Ship  ·  Citable  ·  README Score  ·  Flisk Analytics', badge: { lines: ['Публікація', 'й видимість'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
+  change: {
+    en: { title: 'Change Things Safely', skills: 'GEL  ·  Safe deploys  ·  Migrations  ·  Traces  ·  Cilytics', badge: { lines: ['Change', 'safely'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Безпечні зміни', skills: 'GEL  ·  Безпечний деплой  ·  Міграції  ·  Traces  ·  Cilytics', badge: { lines: ['Безпечні', 'зміни'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
+  identity: {
+    en: { title: 'Sign-in and Connections', skills: 'Flisk Login  ·  Signed tokens  ·  Connectors  ·  Approvals', badge: { lines: ['Sign-in and', 'connections'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Вхід і підключення', skills: 'Flisk Login  ·  Підписані токени  ·  Connectors  ·  Підтвердження', badge: { lines: ['Вхід і', 'підключення'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
+  business: {
+    en: { title: 'Flisk Business for Owners', skills: 'Website check  ·  AI search  ·  Email settings  ·  First customer', badge: { lines: ['Flisk', 'Business'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Flisk Business для власників', skills: 'Перевірка сайту  ·  Пошук через AI  ·  Налаштування пошти  ·  Перший клієнт', badge: { lines: ['Flisk', 'Business'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
+  docker: {
+    en: { title: 'Docker Basics for Flisk', skills: 'Images  ·  Containers  ·  Ports  ·  Volumes  ·  Dockerfile  ·  Compose', badge: { lines: ['Docker', 'basics'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Основи Docker для Flisk', skills: 'Образи  ·  Контейнери  ·  Порти  ·  Томи  ·  Dockerfile  ·  Compose', badge: { lines: ['Основи', 'Docker'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
+  tilt: {
+    en: { title: 'Tilt Basics for Flisk', skills: 'Tiltfile  ·  Live update  ·  Tilt screen  ·  Common errors', badge: { lines: ['Tilt', 'basics'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Основи Tilt для Flisk', skills: 'Tiltfile  ·  Live update  ·  Екран Tilt  ·  Типові помилки', badge: { lines: ['Основи', 'Tilt'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
+  cloudflare: {
+    en: { title: 'Cloudflare Workers Basics', skills: 'Workers  ·  Static assets  ·  KV  ·  D1  ·  Durable Objects  ·  Free plan', badge: { lines: ['Workers', 'basics'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Основи Cloudflare Workers', skills: 'Workers  ·  Статичні файли  ·  KV  ·  D1  ·  Durable Objects  ·  Безкоштовний план', badge: { lines: ['Основи', 'Workers'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
 };
 const LANGUAGES = [['en', 'English'], ['uk', 'Українська']];
 
 /**
  * The sheet with made-up values, for a person who does not have one yet. "SAMPLE" is no possible code (codes have no L), and the word
- * across the sheet stays readable in a screenshot. `id` keeps the drawings of one page apart. For labs, `steps` is { work, checked, own }.
+ * across the sheet stays readable in a screenshot. `id` keeps the drawings of one page apart. `steps` is { work, checked, own } for labs and { work, asked, pass } for a test.
  */
 export function sampleSheet(kind, { lang, date, url, id, ...steps }) {
   const language = LOOK[kind][lang] ? lang : 'en', [name, word] = { en: ['Your Name', 'SAMPLE'], uk: ['Твоє Ім’я', 'ЗРАЗОК'] }[language];
@@ -151,7 +183,7 @@ export function certificateParts(a, about, { save, saved, lang: first, chose, to
   const modules = qrModules(about.url);
   let lang = LOOK[a.kind][first] ? first : 'en';
   const look = () => LOOK[a.kind][lang], suffix = () => (lang === 'en' ? '' : `-${lang}`);
-  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look(), ...(a.checked && { work: 'labs', checked: a.checked, own: a.own }) });
+  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look(), ...(a.checked && { work: 'labs', checked: a.checked, own: a.own }), ...(a.asked && { work: 'test', asked: a.asked, pass: a.pass }) });
   const preview = el('div', 'csheet'), draw = (name) => { preview.innerHTML = sheet(all(name)); };
   preview.translate = false;
   draw(a.name || '');

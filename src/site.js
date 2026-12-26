@@ -3,6 +3,7 @@
 // visitor (sign-in, progress, the computer) is added in the browser by web/app.js.
 import { MODEL_SECONDS, isSelfStep, secondsFor, spoken } from './lab-steps.js';
 import { CERTIFICATES } from './certificate-kinds.js';
+import { TEST } from './course-test.js';
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const SITE = 'https://learn.flisk.si';
 
@@ -95,7 +96,7 @@ export const home = ({ tracks, paths = [], courses, lessonCount, labCount, shown
   body: `<div class="hero"><div class="w"><div><h1>Change your trade. Build your first app.</h1><p>Start with no experience at all. Short lessons, labs that check your work on a real computer, and something you made at the end.</p><div class="go"><a class="b p next-cta" data-next-cta data-continue href="/courses/first-code">Write your first program</a><a class="b white" href="#paths">Choose your path</a></div></div>${signCard}</div></div>
 <section class="s" id="paths"><div class="w"><h2>Who are you today?</h2><div class="pcs">${paths.map(pathCard).join('')}</div></div></section>
 <section class="s"><div class="w"><nav class="cats" aria-label="Course categories">${shown.map((t) => `<a class="c" href="#${t.id}"><h3>${esc(t.title)}</h3><span class="m">${count(courses.filter((c) => c.track === t.id).length, 'course')}</span></a>`).join('')}</nav></div></section>
-<section class="s"><div class="w three"><div><b>1. Read a course</b>${count(lessonCount, 'lesson')}, most under 10 minutes.</div><div><b>2. Do a lab</b>${labCount} labs. A command checks each step, and a step for your own computer is marked by you.</div><div><b>3. Prove it</b>A free exam with a badge for LinkedIn, and a practice exam that shows what to study first.</div><div><b>4. Keep the book</b>Each course and exam area names the <a href="/books">handbook page</a> that explains it.</div></div></section>
+<section class="s"><div class="w three"><div><b>1. Read a course</b>${count(lessonCount, 'lesson')}, most under 10 minutes.</div><div><b>2. Do a lab</b>${labCount} labs. A command checks each step, and a step for your own computer is marked by you.</div><div><b>3. Prove it</b>A certificate at the end of each course, a free exam for the Flisk certification, and a practice exam that shows what to study first.</div><div><b>4. Keep the book</b>Each course and exam area names the <a href="/books">handbook page</a> that explains it.</div></div></section>
 ${shown.map((t) => `<section class="s" id="${t.id}"><div class="w"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:8px">${esc(t.title)}</h2>${t.id === 'ecosystem' ? '<span class="badge">Prepares you for the exam</span>' : ''}</div><p class="m" style="font-size:16px;margin-bottom:20px">${esc(t.text)}</p><div class="grid">${courses.filter((c) => c.track === t.id).map(card).join('')}</div></div></section>`).join('')}
 <section class="s"><div class="w"><h2>The whole ecosystem</h2><div class="map" data-map></div><p class="nomap">The product map needs a wider screen. It is also in <a href="/flisk-handbook.pdf">the handbook</a>.</p></div></section>
 <section class="s"><div class="w"><div class="c book"><img src="/flisk-handbook-cover.png" width="380" height="538" alt="Cover of The Flisk Handbook" loading="lazy"><div><h2>The Flisk Handbook</h2><p>The product map, which product to use when, and three designs drawn step by step. A few pages, made to print.</p><a class="b" href="/flisk-handbook.pdf">Open the PDF</a></div></div><div class="c book"><img src="/flisk-handbook-extended-cover.png" width="380" height="538" alt="Cover of The Flisk Handbook, Extended Edition" loading="lazy"><div><h2>The Extended Edition</h2><p>The same subject in 20 pages: a chapter for each exam area, five complete designs, and what each one costs you.</p><a class="b" href="/flisk-handbook-extended.pdf">Open the Extended Edition</a></div></div><div class="c book"><img src="/flisk-product-guide-cover.png" width="380" height="538" alt="Cover of The Flisk Product Guide" loading="lazy"><div><h2>The Flisk Product Guide</h2><p>Every product on its own entry: what it is for, when to use another one, an example, and what it costs. Made to look things up.</p><a class="b" href="/flisk-product-guide.pdf">Open the Product Guide</a></div></div></div></section>`,
@@ -114,9 +115,9 @@ const stepsOf = (course) => {
   const all = CERTIFICATES[course.id]?.work === 'labs' ? itemsOf(course).flatMap((i) => i.lab?.steps || []) : [], own = all.filter(isSelfStep).length;
   return { checked: all.length - own, own };
 };
-const sampleData = (course, { checked, own } = stepsOf(course)) => `data-sample="${esc(course.id)}"${checked ? ` data-checked="${checked}" data-own="${own}"` : ''}`;
+const sampleData = (course, { checked, own } = stepsOf(course)) => `data-sample="${esc(course.id)}"${checked ? ` data-checked="${checked}" data-own="${own}"` : ''}${CERTIFICATES[course.id]?.work === 'test' ? ` data-asked="${TEST.asked}" data-pass="${TEST.pass}"` : ''}`;
 const sampleSheet = (course) => `<figure class="csample" ${sampleData(course)} hidden><div role="img" aria-label="Sample certificate"></div><figcaption class="m">A sample. Yours has your name, your date and its own number. When you make it public, its QR code opens a page that confirms it.</figcaption></figure>`;
-const sampleCard = (course) => (CERTIFICATES[course.id] ? `<div class="c"><h3>Your certificate at the end</h3><a class="csample small" ${sampleData(course)} href="#certificate" hidden><div role="img" aria-label="Sample certificate"></div></a><p style="margin:12px 0 0">${CERTIFICATES[course.id].work === 'app' ? 'Finish the project and get this.' : 'Pass the labs and get this.'} Free, for your CV and LinkedIn. <a href="#certificate">How to get it</a></p></div>` : '');
+const sampleCard = (course) => (CERTIFICATES[course.id] ? `<div class="c"><h3>Your certificate at the end</h3><a class="csample small" ${sampleData(course)} href="#certificate" hidden><div role="img" aria-label="Sample certificate"></div></a><p style="margin:12px 0 0">${{ app: 'Finish the project and get this.', labs: 'Pass the labs and get this.', test: 'Pass a short test and get this.' }[CERTIFICATES[course.id].work]} Free, for your CV and LinkedIn. <a href="#certificate">How to get it</a></p></div>` : '');
 // What a certificate asks for, and what it proves.
 const APP_TEXT = {
   ask: 'Finish the app, and Flisk Learn opens it like a visitor and checks it. When every line passes, you get a certificate for your LinkedIn profile. Free, and private until you share it.',
@@ -126,9 +127,13 @@ const labsText = ({ checked, own }) => ({
   ask: `Pass the ${checked} lab steps that Flisk Learn checks on your Fleet computer, and you get a certificate for your LinkedIn profile. Free, and private until you share it.${own ? ` ${count(own, 'more step')} of the labs cannot be checked here. You do not need ${own === 1 ? 'it' : 'them'} for the certificate, and it says how many were not checked.` : ''}`,
   proves: `That ${checked} lab steps passed for the owner of this GitHub account, each checked by a command. Nobody watched, and help from AI was allowed. The certificate says that the work was not supervised.`,
 });
+const TEST_TEXT = {
+  ask: `Pass a short test on this course, and you get a certificate for your LinkedIn profile. ${TEST.asked} questions, no clock, and the lessons may stay open. Free, and private until you share it.`,
+  proves: `That the owner of this GitHub account gave at least ${TEST.pass} right answers to ${TEST.asked} questions about the course. Nobody watched, and looking things up was allowed. The certificate says so. It does not show how many were right.`,
+};
 const certificatePanel = (course, { title, repo = '', work } = CERTIFICATES[course.id] || {}) => {
   if (!title) return '';
-  const { ask, proves } = work === 'app' ? APP_TEXT : labsText(stepsOf(course));
+  const { ask, proves } = work === 'app' ? APP_TEXT : work === 'test' ? TEST_TEXT : labsText(stepsOf(course));
   return `${CERTIFICATE_CSS}<section class="s" id="certificate"><div class="w slim"><div class="c cert" data-certificate="${esc(course.id)}" data-work="${work}" data-repo="${esc(repo)}" data-signin-href="${SIGN_IN}"><p class="k2">Course certificate</p><h2>${esc(title)}</h2>
 <p>${ask}</p>
 ${sampleSheet(course)}<noscript><p><b>The check needs JavaScript.</b></p></noscript><div id="learn-code" data-certificate-state><p class="m">Loading…</p></div>

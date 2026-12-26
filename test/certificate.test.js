@@ -430,13 +430,13 @@ describe('the name on the certificate', () => {
 
 describe('the pages', () => {
   const course = (id) => ({ id, track: 't', title: 'T', text: 'x', level: 'Basic', icon: 'ship', chapters: [{ title: 'C', items: [{ slug: 's', title: 'S', minutes: 5, icons: [], sources: [] }] }] });
-  test('a course with a certificate has the panel at its end, and no other course has', () => {
+  test('a course with a certificate has the panel at its end, and one without has none', () => {
     const html = coursePage(course('node-react'), { id: 't', title: 'T' });
     expect(html).toContain('id="certificate"');
     expect(html).toContain('data-certificate="node-react" data-work="app" data-repo="job-tracker"');
     expect(html.indexOf('Course outline')).toBeLessThan(html.indexOf('id="certificate"'));
     expect(html).toContain('Nobody watched you build it, and help from AI was allowed.');
-    for (const id of ['docker', 'constructor', '__proto__']) expect(coursePage(course(id), { id: 't', title: 'T' })).not.toContain('data-certificate');
+    for (const id of ['constructor', '__proto__', 'no-such']) expect(coursePage({ ...course('docker'), id }, { id: 't', title: 'T' })).not.toContain('data-certificate');
   });
   test('the browser knows the same names, and the Worker can reach Ship', () => {
     const app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');

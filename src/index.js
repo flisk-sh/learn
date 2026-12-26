@@ -268,7 +268,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     const person = await signedInPerson(request, site);
     return person ? json(...await exam(step, env, person, await readJson(request))) : json(401, EXAM_SIGN_IN);
   }
-  const wish = /^\/api\/certificate\/(check|name)$/.exec(path)?.[1];
+  const wish = /^\/api\/certificate\/(check|name|test|send)$/.exec(path)?.[1];
   if (wish) {
     const person = await signedInPerson(request, site);
     if (!person) return json(401, CERTIFICATE_SIGN_IN);
@@ -284,7 +284,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 }
 
 // The paths a problem is reported under in full. Any other is cut to its first part.
-const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/api/certificate/name', '/auth/login', '/auth/logout'];
+const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/api/certificate/test', '/api/certificate/send', '/api/certificate/name', '/auth/login', '/auth/logout'];
 export default {
   // A command of a lab with a model may run for four minutes, so only a longer answer is slow.
   fetch: traced(async (request, env, ctx) => withSecurityHeaders(await handle(request, env, { ctx }).catch((err) => {

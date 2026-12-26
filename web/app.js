@@ -378,6 +378,7 @@ void (async () => {
   const PROJECTS = {
     'node-react': 'Node.js and React on Flisk',
     'first-code': 'First Program in JavaScript', run: 'Run an App with Flisk', platform: 'A Client Website on Flisk', sandboxes: 'Sandboxes for Agents', models: 'Working with AI Models', knowledge: 'Knowledge for AI Assistants', harness: 'The Agent Harness', reliable: 'Reliable AI Systems', deliver: 'AI for a Customer',
+    agents: 'Agents, Computers and Models', publish: 'Publish and Get Found', change: 'Change Things Safely', identity: 'Sign-in and Connections', business: 'Flisk Business for Owners', docker: 'Docker Basics for Flisk', tilt: 'Tilt Basics for Flisk', cloudflare: 'Cloudflare Workers Basics',
   };
   const COURSE = 'https://learn.flisk.si/courses/';
   const aboutExam = (a) => ({
@@ -411,6 +412,16 @@ void (async () => {
       ],
     };
   };
+  // A certificate for the test at the end of a course (docs/adr/0032). The number of right answers is on nothing that others see.
+  const aboutTest = (a) => ({
+    word: 'certificate', name: PROJECTS[a.kind], entry: `Course: ${PROJECTS[a.kind]}`,
+    shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', `the certificate name, ${PROJECTS[a.kind]}`, `the date you passed the course test, ${utcDay(a.started)}`, `the pass mark, ${a.pass} of ${a.asked}`, 'the certificate code'],
+    never: 'Never your answers, or how many were right.',
+    posts: (url) => [
+      ['Post in English', `I passed the test at the end of a free course by Flisk, an open-source project: ${PROJECTS[a.kind]}.\n\nThe course: ${COURSE}${a.kind}\nMy course certificate: ${url}`, { rows: 6, edit: true, lang: 'en' }],
+      ['Post in Ukrainian', `Тест безкоштовного курсу Flisk складено: ${PROJECTS[a.kind]}. Flisk це проєкт з відкритим кодом.\n\nКурс: ${COURSE}${a.kind}\nСертифікат курсу: ${url}`, { rows: 6, edit: true, lang: 'uk' }],
+    ],
+  });
   // The certificate itself: the sheet, the name on it, the print and the pictures are in web/certificate.js.
   const certificateBox = (a, url, shown) => {
     const parts = { preview: el('div'), form: el('div'), files: el('div'), note() {} };
@@ -428,7 +439,7 @@ void (async () => {
     return parts;
   };
   const badgePanel = (a) => {
-    const about = a.checked ? aboutLabs(a) : a.kind ? aboutProject(a) : aboutExam(a);
+    const about = a.checked ? aboutLabs(a) : a.asked ? aboutTest(a) : a.kind ? aboutProject(a) : aboutExam(a);
     const box = el('div', 'bpanel'), status = el('p', 'm'), asOf = () => Date.now();
     box.setAttribute('aria-live', 'off');
     status.setAttribute('role', 'status');
@@ -525,8 +536,8 @@ void (async () => {
       else if (data.error && !data.attempts) out.push(line(data.error));
       else if (data.nextAt) out.push(line(`You can start your next exam on ${moment(data.nextAt)}.`));
       else out.push(button('Start the exam', 'p', start));
-      const projects = data.certificates || [], steps = data.steps?.length || 0;
-      if (data.attempts?.length || projects.length || steps) {
+      const projects = data.certificates || [], steps = data.steps?.length || 0, tests = Object.keys(data.tests || {}).length;
+      if (data.attempts?.length || projects.length || steps || tests) {
         const box = el('div', 'c'); box.style.marginTop = '24px'; box.append(el('h2', '', 'Your results'));
         for (const a of [...(data.attempts || [])].reverse()) {
           const row = el('div', 'row'); row.append(el('b', '', a.passed ? 'Passed' : 'Not passed'), el('span', '', `${a.right} of ${a.of} · ${day(a.started)}${a.validUntil ? ` · valid until ${day(a.validUntil)}` : ''}`)); box.append(row);
@@ -534,11 +545,11 @@ void (async () => {
         }
         for (const c of projects) {
           const row = el('div', 'row'), course = link(`/courses/${c.kind}`, PROJECTS[c.kind]); course.style.fontWeight = '700';
-          row.append(course, el('span', '', `${c.checked ? 'Your labs' : 'Your app'} passed on ${utcDay(c.started)}`)); box.append(row, badgePanel(c));
+          row.append(course, el('span', '', `${c.checked ? 'Your labs' : c.asked ? 'Your course test' : 'Your app'} passed on ${utcDay(c.started)}`)); box.append(row, badgePanel(c));
         }
         if (steps) { const row = el('div', 'row'); row.append(el('b', '', 'Lab steps that we saw pass'), el('span', '', String(steps))); box.append(row); }
         const del = button('Delete my results', 'sm', async () => {
-          if (!confirm(projects.length || steps ? 'Delete all your exam results, your certificates and the lab steps that count for them? This cannot be undone.' : 'Delete all your exam results? This cannot be undone.')) return;
+          if (!confirm(projects.length || steps || tests ? 'Delete all your exam results, your certificates, and the lab steps and course tests that count for them? This cannot be undone.' : 'Delete all your exam results? This cannot be undone.')) return;
           del.disabled = true;
           const r = await post('/api/exam/delete', {});
           // A failed delete deletes nothing: the results and this button stay, and the error shows next to the button.
@@ -636,7 +647,7 @@ void (async () => {
   let drawn; // done when the samples have their place, so nothing above the panel moves any more
   if (samples.length) {
     drawn = import('/certificate.js').then((m) => samples.forEach((box, i) => {
-      $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { ...(box.dataset.checked && { work: 'labs', checked: Number(box.dataset.checked), own: Number(box.dataset.own) }), lang: LANG, date: utcDay(Date.now()), url: `https://learn.flisk.si/courses/${box.dataset.sample}`, id: `sample${i}` });
+      $('[role=img]', box).innerHTML = m.sampleSheet(box.dataset.sample, { ...(box.dataset.checked && { work: 'labs', checked: Number(box.dataset.checked), own: Number(box.dataset.own) }), ...(box.dataset.asked && { work: 'test', asked: Number(box.dataset.asked), pass: Number(box.dataset.pass) }), lang: LANG, date: utcDay(Date.now()), url: `https://learn.flisk.si/courses/${box.dataset.sample}`, id: `sample${i}` });
       box.hidden = false;
     })).catch(() => {});
   }
@@ -695,13 +706,62 @@ void (async () => {
       });
       state.replaceChildren(el('h3', '', 'Your lab steps'), ul, el('p', 'm', 'Press Check on each step while you are signed in. A step counts from 26 December 2026 on, so one that you passed before needs one more Check.'), ...(all ? [get, say] : []));
     };
+    // The test of the course (docs/adr/0032): all questions on one page, no clock. The choices wait in this browser until they are sent.
+    const testReady = (test) => {
+      const KEY = `learn:test:${kind}`, at = (t) => new Date(t).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' });
+      const alert = (t) => { const p = el('p', 'bad', t); p.setAttribute('role', 'alert'); return p; };
+      const begin = (say = '') => {
+        const go = button(test.open ? 'Continue the test' : 'Start the test', 'p', async () => {
+          go.disabled = true;
+          const r = test.open ? test : await post('/api/certificate/test', { course: kind });
+          if (r.certificate) { earned(r.certificate); return; }
+          if (r.open) { ask(r.open); return; }
+          test = { ...test, open: null, nextAt: r.nextAt || null }; begin(r.nextAt ? '' : r.error || 'That did not work. Try again.');
+        });
+        const wait = test.nextAt && test.nextAt > Date.now();
+        state.replaceChildren(el('h3', '', 'The course test'), el('p', '', `${test.asked} questions. ${test.pass} right answers are enough to pass. There is no clock, and you can look things up in the lessons.`),
+          ...(wait ? [el('p', '', `You can take the test again at ${at(test.nextAt)}.`)] : [go]), ...(say ? [alert(say)] : []));
+      };
+      const ask = (open) => {
+        const kept = store.get(KEY, null), pick = open.questions.map((q, i) => { const n = kept?.started === open.started ? kept.pick?.[i] : null; return Number.isInteger(n) && n >= 0 && n < q.options.length ? n : null; });
+        const form = el('form', 'ctest'), go = el('button', 'p', 'Send my answers'), say = el('div'), title = el('h3', '', 'The course test'); title.tabIndex = -1;
+        open.questions.forEach((q, i) => {
+          const set = el('fieldset'), head = el('legend', '', `${i + 1}. `), words = el('span', '', q.q); words.lang = 'en'; head.append(words); set.append(head);
+          q.options.forEach((text, k) => {
+            const label = el('label', 'opt'), input = el('input'), option = el('span', '', text); option.lang = 'en';
+            input.type = 'radio'; input.name = `q${i}`; input.required = true; input.checked = pick[i] === k;
+            input.addEventListener('change', () => { pick[i] = k; store.set(KEY, { started: open.started, pick }); });
+            label.append(input, option); set.append(label);
+          });
+          form.append(set);
+        });
+        form.append(go);
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault(); go.disabled = true; say.replaceChildren();
+          const r = await post('/api/certificate/send', { course: kind, started: open.started, answers: pick });
+          go.disabled = false;
+          if (r.certificate) { store.set(KEY, null); earned(r.certificate, []); return; }
+          if (r.status === 410) { store.set(KEY, null); test = { ...test, open: null, nextAt: null }; begin(r.error); return; }
+          if (r.passed !== false) { say.append(alert(`${r.error || 'That did not work. Try again.'} Your answers are kept in this browser.`)); return; }
+          store.set(KEY, null); missed(r);
+        });
+        state.replaceChildren(title, form, say); title.focus({ preventScroll: true });
+      };
+      const missed = (r) => {
+        const title = el('h3', '', 'Not passed yet'), ul = el('ul'); title.tabIndex = -1;
+        for (const slug of r.lessons) { const li = el('li'); li.append(link(`/courses/${kind}/${slug}`, $(`[data-item="${kind}/${CSS.escape(slug)}"] b`)?.textContent || slug)); ul.append(li); }
+        state.replaceChildren(title, el('p', '', `${r.right} of ${r.of} right. ${test.pass} are needed to pass.`), el('p', '', 'Read these lessons again. The answers that you missed are there:'), ul, el('p', '', `You can take the test again at ${at(r.nextAt)}.`));
+        title.focus({ preventScroll: true }); cert.scrollIntoView();
+      };
+      begin();
+    };
     const start = async () => {
       if (!who) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       const res = await fetch(`/api/certificate?course=${encodeURIComponent(kind)}`).catch(() => null);
       const me = res ? await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Open this page again.' })) : { error: 'No connection. Open this page again when you are online.' };
       if (me.signIn) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       if (me.error) { state.replaceChildren(el('p', '', me.error)); return; }
-      if (me.certificate) earned(me.certificate); else if (me.labs) labsReady(me); else ready(me);
+      if (me.certificate) earned(me.certificate); else if (me.test) testReady(me.test); else if (me.labs) labsReady(me); else ready(me);
     };
     const open = async () => {
       await start();

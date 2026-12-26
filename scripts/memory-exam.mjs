@@ -1,4 +1,5 @@
 // The exam's storage in memory, for the tests and the local run: Durable Objects, and Workers KV with made-up questions.
+import { CERTIFICATES } from '../src/certificate-kinds.js';
 import { ExamRecord, RULES } from '../src/exam.js';
 
 export const madeUpBank = (times = 3) => ({
@@ -9,7 +10,13 @@ export const madeUpBank = (times = 3) => ({
   })),
 });
 
-export function memoryExam({ bank = madeUpBank(), now = Date.now } = {}) {
+// The questions of the course tests, made up too. The right option says so.
+export const madeUpTests = () => ({ courses: Object.fromEntries(Object.entries(CERTIFICATES).filter(([, c]) => c.work === 'test').map(([kind]) => [kind, {
+  version: 'made-up',
+  questions: Array.from({ length: 14 }, (_, i) => ({ id: `${kind}-${i + 1}`, lesson: `lesson-${(i % 3) + 1}`, q: `Made-up question ${i + 1} about ${kind}`, answers: 1, options: ['right', 'wrong one', 'wrong two', 'wrong three'] })),
+}])) });
+
+export function memoryExam({ bank = madeUpBank(), tests = madeUpTests(), now = Date.now } = {}) {
   const objects = new Map();
   const make = () => {
     const data = new Map(), alarm = { at: null };
@@ -29,6 +36,6 @@ export function memoryExam({ bank = madeUpBank(), now = Date.now } = {}) {
   return {
     object,
     EXAM: { idFromName: (name) => name, get: (name) => ({ fetch: (url, init) => object(name).record.fetch(new Request(url, init)) }) },
-    EXAM_QUESTIONS: { get: async () => bank },
+    EXAM_QUESTIONS: { get: async (key) => ({ questions: bank, 'course-tests': tests })[key] ?? null },
   };
 }
