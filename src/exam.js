@@ -1,7 +1,10 @@
 // The Flisk Foundations exam (ADR 3, 7 and 9). The questions come from the private repository flisk-sh/learn-exam through
 // Workers KV. Each person has one Durable Object, found by the GitHub number: it picks the questions, keeps the right
 // answers to itself, grades, and holds back a new try for 3 days.
+import { gradeTest, makeTest, shownTest, TEST } from './course-test.js';
 import { logError } from './log.js';
+import { shuffled } from './shuffle.js';
+
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 export const RULES = {
@@ -17,28 +20,6 @@ export const RULES = {
 };
 const AREAS = Object.entries(RULES.perArea);
 export const EXAM_SIZE = AREAS.reduce((n, [, of]) => n + of, 0);
-
-const randomIndex = (maxExclusive) => {
-  const range = maxExclusive >>> 0;
-  const maxUint32PlusOne = 0x1_0000_0000;
-  const limit = Math.floor(maxUint32PlusOne / range) * range;
-  const buf = new Uint32Array(1);
-  let value;
-  do {
-    crypto.getRandomValues(buf);
-    value = buf[0];
-  } while (value >= limit);
-  return value % range;
-};
-
-const shuffled = (list) => {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i -= 1) {
-    const j = randomIndex(i + 1);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
 
 /** Whether there are enough questions in each area for one exam. */
 export const bankReady = (bank) => Array.isArray(bank?.questions) && AREAS.every(([id, of]) => bank.questions.filter((q) => q.domain === id).length >= of);
@@ -74,9 +55,9 @@ export const BADGE_CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => CROCKFORD[n & 31]).join(''); // 256 is a multiple of 32: no bias
 /** What is public about a badge, and nothing else: never a score, an answer or a question id. A certificate for a project (ADR 22) has no end. */
 export const badgeRow = (id, login, a) => (a.kind
-  ? { id, login, badge: a.kind, passed: new Date(a.started).toISOString(), version: a.version, ...(a.host ? { repo: a.repo, host: a.host } : { checked: a.checked, own: a.own }), ...(a.name && { name: a.name }) }
+  ? { id, login, badge: a.kind, passed: new Date(a.started).toISOString(), version: a.version, ...(a.host ? { repo: a.repo, host: a.host } : a.asked ? { asked: a.asked, pass: a.pass } : { checked: a.checked, own: a.own }), ...(a.name && { name: a.name }) }
   : { id, login, badge: 'foundations', passed: new Date(a.started).toISOString(), validUntil: new Date(a.validUntil).toISOString(), version: a.version });
-const PUBLIC_FIELDS = ['id', 'login', 'badge', 'passed', 'validUntil', 'version', 'repo', 'host', 'checked', 'own', 'name'];
+const PUBLIC_FIELDS = ['id', 'login', 'badge', 'passed', 'validUntil', 'version', 'repo', 'host', 'checked', 'own', 'asked', 'pass', 'name'];
 const onlyPublic = (row) => Object.fromEntries(PUBLIC_FIELDS.filter((k) => row[k] !== undefined).map((k) => [k, row[k]]));
 
 // Whether the public list has the login and the name of now.
@@ -93,6 +74,7 @@ const shown = ({ started, questions }) => ({
  * One person's exams. Storage: `open` (the exam under way, with its answers), `last` (when the last one started), `seen` (ids of
  * the questions they had) and `attempts` (GitHub name, date, version, score per area). For a finished project (ADR 22): `certificates`
  * and `checks` (when the person pressed "Check my app" in the last hour) and `names` (when they changed the name on it in the last hour).
+ * For the course tests (ADR 32): `tests`, by course: { open: { started, questions }, seen: [question ids], last: time of the last one not passed }.
  * For the labs (ADR 31): `labs`, the steps that Learn saw pass and when, { '<lab>:<step>': time }.
  * The object with the name "count" holds only two numbers: exams finished and exams passed.
  */
@@ -110,6 +92,8 @@ export class ExamRecord {
     if (action === 'earn') return this.earn(body);
     if (action === 'name') return this.name(body);
     if (action === 'step') return this.step(body);
+    if (action === 'test') return this.test(body);
+    if (action === 'send') return this.send(body);
     if (['prepare', 'lookup', 'mark'].includes(action)) return this.badge(action, body);
     if (['put', 'remove', 'get', 'list'].includes(action)) return this.publicBadges(action, body);
     return reply(200, await this.status());
@@ -123,7 +107,7 @@ export class ExamRecord {
   async status() {
     const [open, last, attempts, certificates] = [await this.openExam(), await this.storage.get('last'), await this.storage.get('attempts'), await this.storage.get('certificates')], labs = (await this.storage.get('labs')) || {};
     const nextAt = last ? last + RULES.waitDays * DAY : 0;
-    return { open: open ? shown(open) : null, nextAt: nextAt > this.now() ? nextAt : null, attempts: attempts || [], certificates: certificates || [], steps: Object.keys(labs) };
+    return { open: open ? shown(open) : null, nextAt: nextAt > this.now() ? nextAt : null, attempts: attempts || [], certificates: certificates || [], steps: Object.keys(labs), tests: await this.testStates() };
   }
 
   async start({ login, bank }) {
@@ -200,6 +184,49 @@ export class ExamRecord {
     return reply(200, { earned, certificates });
   }
 
+  // ---- the course tests (ADR 32)
+  // For each course: the open test, and when the next one may start. Never a right answer.
+  async testStates() {
+    const tests = (await this.storage.get('tests')) || {};
+    return Object.fromEntries(Object.entries(tests).map(([kind, { open, last }]) => {
+      const nextAt = (last || 0) + TEST.waitMs;
+      return [kind, { open: open && this.now() < open.started + TEST.sendWithinMs ? shownTest(open) : null, nextAt: nextAt > this.now() ? nextAt : null }];
+    }));
+  }
+
+  // Opens a test, or gives back the one that is open: opening again never brings other questions.
+  async test({ kind, bank }) {
+    const state = (await this.testStates())[kind], have = ((await this.storage.get('certificates')) || []).find((c) => c.kind === kind);
+    if (have) return reply(200, { certificate: have });
+    if (state?.open) return reply(200, state);
+    if (state?.nextAt) return reply(409, state);
+    const tests = (await this.storage.get('tests')) || {}, seen = tests[kind]?.seen || [];
+    const questions = makeTest(bank, seen), ids = questions.map((q) => q.id);
+    tests[kind] = { open: { started: this.now(), questions }, seen: ids.some((id) => seen.includes(id)) ? ids : [...seen, ...ids] };
+    await this.storage.put({ tests });
+    return reply(200, (await this.testStates())[kind]);
+  }
+
+  async send({ kind, login, version, started, answers }) {
+    const tests = (await this.storage.get('tests')) || {}, open = tests[kind]?.open;
+    const [attempts, certificates] = [(await this.storage.get('attempts')) || [], (await this.storage.get('certificates')) || []];
+    const have = certificates.find((c) => c.kind === kind);
+    if (have) return reply(200, { certificate: have }); // sent twice, because the first answer got lost
+    if (!open || open.started !== started || this.now() >= started + TEST.sendWithinMs) return reply(410, { error: 'This test is no longer open. Start a new one.' });
+    const { passed, right, of, lessons } = gradeTest(open.questions, answers);
+    if (!passed) {
+      tests[kind] = { seen: tests[kind].seen, last: this.now() };
+      await this.storage.put({ tests });
+      return reply(200, { passed, right, of, lessons, nextAt: this.now() + TEST.waitMs });
+    }
+    let at = this.now();
+    while ([...attempts, ...certificates].some((a) => a.started === at)) at += 1;
+    const certificate = { kind, login, version, started: at, passed: true, asked: TEST.asked, pass: TEST.pass, badge: { code: newCode(), public: false } };
+    delete tests[kind];
+    await this.storage.put({ tests, certificates: [...certificates, certificate] });
+    return reply(200, { passed, certificate });
+  }
+
   // The name on a certificate: checked by src/certificate.js, and empty to show the GitHub login. Saving the same name again changes
   // nothing and is not counted, so a person can always repeat a save whose public part failed.
   async name({ kind, name }) {
@@ -220,7 +247,7 @@ export class ExamRecord {
     const checks = (await this.storage.get('checks')) || [], checked = checks.at(-1);
     const now = this.now(), until = Math.max((last || 0) + RULES.waitDays * DAY, (checked || 0) + HOUR, now + RULES.stepMinutes * 60_000);
     // By name, not deleteAll(): a write right after deleteAll() breaks the object in Cloudflare's runtime (SQLITE_IOERR).
-    await this.storage.delete(['open', 'seen', 'attempts', 'certificates', 'names', 'labs']);
+    await this.storage.delete(['open', 'seen', 'attempts', 'certificates', 'names', 'labs', 'tests']);
     // Moved by a millisecond: they still count for the limit, and a check that is running now finds its own time gone.
     if (checks.length) await this.storage.put('checks', checks.map((t) => t - 1));
     await this.storage.put('deleted', now); // a lab step that is running now finds it, and is not stored
@@ -268,8 +295,8 @@ export class ExamRecord {
 
   // Set by "delete my results". Something new may be there by now: then only the old dates go.
   async alarm() {
-    const { open, attempts, certificates, steps } = await this.status();
-    if (open || attempts.length || certificates.length || steps.length) await this.storage.delete(['last', 'checks', 'deleted']);
+    const { open, attempts, certificates, steps, tests } = await this.status();
+    if (open || attempts.length || certificates.length || steps.length || Object.keys(tests).length) await this.storage.delete(['last', 'checks', 'deleted']);
     else await this.storage.deleteAll();
   }
 

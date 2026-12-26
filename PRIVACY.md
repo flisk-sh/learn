@@ -16,6 +16,7 @@ Your progress stays in this browser (`localStorage`). It is not sent to us, and 
 | `learn:computer` | The id of the lab computer you have open |
 | `learn:files` | The lab and lesson files that you save in the editor, so that they come back on a new computer. Never a `.env` file. They go to your own Fleet computer and nowhere else |
 | `learn:exam` | Your answers while an exam is open; removed when they are sent |
+| `learn:test` | Your answers while a course test is open, one entry for each course; removed when they are sent |
 | `learn:back` | The page to return to after you sign in; removed when you are back |
 | `learn:lang` | The language you chose for the site, `en` or `uk` |
 | `learn:certlang` | The language you chose for your certificate, `en` or `uk` |
@@ -75,6 +76,19 @@ When you press **Check** on a lab step while you are signed in, and the step pas
 | The time you pressed Delete my results, so that a check that is running at that moment is not kept | 10 minutes, or as long as the date of your last exam (at most 3 days) |
 
 It does not keep your files, your commands or their output.
+
+## The test at the end of a course
+
+Some courses end with a short test. It needs a sign-in, and Learn keeps this on a server at Cloudflare, under your GitHub number:
+
+| What | How long |
+| --- | --- |
+| The questions of a test that you have started, and their right answers | Until you pass, start another test after 7 days, or delete your results |
+| Which questions you have had, and the time of the last test that you did not pass | Until you pass that test or delete your results |
+| If you pass: your GitHub name, the course, the date, the pass mark, the version of the check and a certificate code | Until you delete your results |
+| The name you type for the certificate. You can leave it empty | Until you empty it, or until you delete your results |
+
+It does not keep your answers, or how many were right.
 
 ## The public badge and certificate
 

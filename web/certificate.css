@@ -32,3 +32,5 @@
 .cprint svg{display:block;width:100%;height:auto}
 .cprint.cfree svg{width:88%;margin:auto}
 }
+/* The test at the end of a course (docs/adr/0032) */
+.ctest fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:20px 0 8px;min-width:0}.ctest legend{float:left;width:100%;padding:0;font-weight:600;font-size:18px;line-height:1.4}.ctest legend+*{clear:both}
