@@ -4,7 +4,7 @@ Status: Accepted (2026-12-25, by the owner). Builds on [0023](0023-learn-in-ukra
 
 ## In short
 
-- All 9 lessons and 6 labs of `node-react` can be read in Ukrainian. It is the first course with this.
+- All 9 lessons and 6 labs of `node-react` can be read in Ukrainian. It is the first course with this. "Your first program" followed on 2026-12-25 by the same rules ([0029](0029-the-exams-in-ukrainian.md)).
 - The code and the commands come from the English file, so both languages build exactly the same app.
 - A translation names the English version it was made from. When the English changes, a test says so.
 
