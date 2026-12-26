@@ -6,7 +6,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { labsData } from './labs-data.mjs';
-import { appleTouchIcon } from '../src/apple-touch-icon.js';
+import { FAVICON_ICO_BASE64, ICON_SVG, TOUCH_PNG_BASE64 } from '../src/icon.js'; // delivered from flisk-sh/flisk-emoji
 import { SECURITY_HEADERS } from '../src/security-headers.js';
 import { checkBooks, resolveRefs } from '../src/books.js';
 import { lessonComputer } from '../src/lesson-computer.js';
@@ -104,7 +104,6 @@ const REDIRECTS = `/practice /labs 301
 /practice/* /labs/:splat 301
 /learn /ask 301
 /courses /#ecosystem 301
-/favicon.ico /favicon.svg 301
 `;
 
 // docs/roadmap.md is written for GitHub: its links to files of this repository point there from the page.
@@ -172,8 +171,9 @@ export function build() {
   files.set('robots.txt', `User-agent: *\nAllow: /llms.txt\nDisallow: /*?\nDisallow: /api/\nDisallow: /auth/\n\nSitemap: ${site.SITE}/sitemap.xml\n`);
   files.set('llms.txt', LLMS(courses, paths, guides(courses)));
   files.set('.well-known/security.txt', SECURITY_TXT);
-  files.set('favicon.svg', site.ICON_SVG);
-  files.set('apple-touch-icon.png', appleTouchIcon);
+  files.set('favicon.svg', ICON_SVG);
+  files.set('favicon.ico', Buffer.from(FAVICON_ICO_BASE64, 'base64'));
+  files.set('apple-touch-icon.png', Buffer.from(TOUCH_PNG_BASE64, 'base64'));
   // One privacy notice for every Flisk site (flisk-sh/gel ADR 0023).
   files.set('_redirects', `${REDIRECTS}\n/privacy https://flisk.si/privacy/ 301\n/privacy/ https://flisk.si/privacy/ 301\n`);
   files.set('_headers', `/*\n${Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n`);
