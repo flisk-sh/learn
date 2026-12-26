@@ -1,6 +1,6 @@
 # 0026. A page that answers one question people search for
 
-Status: Proposed (2026-12-25). It counts when the owner puts the first page live.
+Status: Accepted by the owner (2026-12-26). The first guides are live.
 
 ## In short
 

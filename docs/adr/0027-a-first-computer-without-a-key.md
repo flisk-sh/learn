@@ -1,6 +1,6 @@
 # 0027. A first computer without a provider key
 
-Status: Proposed (2026-12-25). It costs money or a new way of working, so the owner chooses. Nothing is built.
+Status: Decided by the owner (2026-12-26): option A. Options B and C are rejected, and nothing changes.
 
 ## In short
 
@@ -43,4 +43,4 @@ B is a good second step for a course that needs only a shell or Python.
 
 ## Decision
 
-Open. The owner picks A, B or C, and the limit a day for C.
+A. A learner connects their own provider, as today. C could cost up to $30 a month, and the budget is $0. Look again when Learn counts how many people stop before their first command.
