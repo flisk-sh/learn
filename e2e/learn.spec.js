@@ -202,7 +202,7 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   test.setTimeout(90_000); // 40 questions, one by one: more than the usual 30 seconds on a busy computer
   await page.goto('/exam/foundations');
   await expect(page.getByRole('link', { name: 'Sign in with GitHub to start' })).toBeVisible();
-  const sample = page.getByRole('heading', { name: 'Your badge when you pass' });
+  const sample = page.getByRole('heading', { name: 'Your certification when you pass' });
   await expect(sample).toBeVisible();
   await page.goto('http://localhost:8897/exam/foundations');
   await expect(sample).toBeVisible();
@@ -236,7 +236,7 @@ test('the real exam: a closed page loses nothing, and the result can be deleted'
   await expect(page.getByText('40 of 40 right')).toBeVisible();
   await page.getByRole('button', { name: 'See all my results' }).click();
   await expect(page.getByText(/You can start your next exam on/)).toBeVisible();
-  await expect(sample).toBeHidden(); // the real badge is there
+  await expect(sample).toBeHidden(); // the real one is there
   await page.getByRole('button', { name: 'Delete my results' }).click();
   await expect(page.getByText('Your results are deleted.')).toBeVisible();
   await expect(sample).toBeVisible();
@@ -276,6 +276,13 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   await patient(panel.getByText('open book, not supervised')).toBeVisible();
   await patient(panel.getByText('Never your score, your answers or the questions.')).toBeVisible();
   expect(asked).toEqual([]);
+  // The certification itself is gold, with the pass mark and the end date, and takes a name like a course certificate (ADR 30).
+  const drawn = panel.locator('.csheet svg');
+  await patient(drawn).toContainText('CERTIFICATION');
+  for (const words of ['CERTIFIED', 'Valid until', 'pass mark 70%']) await patient(drawn).toContainText(words);
+  await panel.getByRole('textbox', { name: 'Name on the certificate' }).fill('Ada Example');
+  await panel.getByRole('button', { name: 'Save name' }).click();
+  await patient(panel.getByText('Saved.', { exact: true })).toBeVisible();
 
   // Make public with the keyboard. The page is not there yet: the words, the link, Check now. Focus lands on Make private.
   await page.getByRole('button', { name: 'Make public' }).focus();
@@ -290,6 +297,7 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   expect(asked).toEqual(['HEAD']);
   const code = (await tryLink.getAttribute('href')).split('/')[4];
   expect(await (await page.request.get(`http://localhost:8898/api/badge/${code}`)).json()).toMatchObject({ status: 'valid' });
+  expect((await (await page.request.get('http://localhost:8898/api/badges/public.json')).json()).badges).toMatchObject([{ code, badge: 'foundations', name: 'Ada Example' }]);
 
   // The page goes live: Check now says so, and does not ask Flisk's Worker.
   answer = 200;
@@ -311,19 +319,20 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   for (const [name, value] of [['name', 'Flisk Foundations Certification'], ['issuing organization', 'Flisk'], ['credential id', code], ['credential url', `https://badges.flisk.si/learn/${code}/`]]) {
     await panel.getByRole('button', { name: `Copy ${name}` }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
-    await patient(panel.getByRole('status')).toHaveText(/copied\./);
+    await patient(panel.getByText(/copied\./)).toBeVisible();
   }
   await patient(panel.getByRole('textbox', { name: 'Issue date' })).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
   await patient(panel.getByRole('textbox', { name: 'Expiration date' })).toHaveValue(/^[A-Z][a-z]+ 20\d\d$/);
   const share = panel.getByRole('link', { name: /Post on LinkedIn/ });
   expect(new URL(await share.getAttribute('href')).searchParams.get('url')).toBe(`https://badges.flisk.si/learn/${code}/`);
   await patient(share).toHaveAttribute('rel', 'noopener noreferrer');
-  await patient(panel.getByRole('textbox', { name: 'Suggested post' })).toHaveValue(/open book, not supervised/);
+  await patient(panel.getByRole('textbox', { name: 'Post in English' })).toHaveValue(/open book, not supervised/);
   expect(linkedin).toEqual([]); // nothing is sent to LinkedIn until the person presses a link
 
   // "See all my results" shows the same state, then Make private takes it down at once.
   await page.getByRole('button', { name: 'See all my results' }).click();
   await patient(page.getByRole('button', { name: 'Make private' })).toBeVisible();
+  await patient(drawn).toContainText('Ada Example'); // the name saved a moment ago
   await page.getByRole('button', { name: 'Make private' }).click();
   await patient(page.getByRole('button', { name: 'Make public' })).toBeFocused();
   expect((await page.request.get(`http://localhost:8898/api/badge/${code}`)).status()).toBe(404);
@@ -343,11 +352,11 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   await patient(blind.getByRole('button', { name: 'Make public' })).toBeVisible();
   await blind.close();
 
-  // Thirteen months later, in this browser only: the badge expired and cannot be made public.
+  // Thirteen months later, in this browser only: the certification expired and cannot be made public.
   const late = await context.newPage();
   await late.clock.install({ time: Date.now() + 400 * 864e5 });
   await late.goto('http://localhost:8898/exam/foundations');
-  await patient(late.locator('.bpanel').getByText(/This badge expired on .* cannot be made public/)).toBeVisible();
+  await patient(late.locator('.bpanel').getByText(/This certification expired on .* cannot be made public/)).toBeVisible();
   await patient(late.getByRole('button', { name: 'Make public' })).toHaveCount(0);
   await late.close();
 

@@ -7,6 +7,11 @@ import { qrModules } from './qr.js';
 // What stands on each kind, in each language of the certificate (docs/adr/0025). The English title is in src/certificate-kinds.js and
 // web/app.js too; flisk-sh/badges has the same words in src/learn.mjs.
 export const LOOK = {
+  // The certification (docs/adr/0030): the only gold one. The areas are those of the exam.
+  foundations: {
+    en: { title: 'Flisk Foundations', skills: 'Run locally  ·  Agents and models  ·  Publish  ·  Safe changes  ·  Sign-in and connections', badge: { gold: true, lines: ['Flisk', 'Foundations'], ribbon: 'CERTIFIED' } },
+    uk: { title: 'Flisk Foundations', skills: 'Локальний запуск  ·  Агенти й моделі  ·  Публікація  ·  Безпечні зміни  ·  Вхід і підключення', badge: { gold: true, lines: ['Flisk', 'Foundations'], ribbon: 'СЕРТИФІКОВАНО' } },
+  },
   'node-react': {
     en: { title: 'Node.js and React on Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics', badge: { lines: ['Node.js', 'and React'], ribbon: 'PROJECT CHECKED' } },
     uk: { title: 'Node.js і React на Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Тестування  ·  Деплой  ·  Аналітика', badge: { lines: ['Node.js', 'і React'], ribbon: 'ПРОЄКТ ПЕРЕВІРЕНО' } },
@@ -80,15 +85,16 @@ export const LOOK = {
     uk: { title: 'Основи Cloudflare Workers', skills: 'Workers  ·  Статичні файли  ·  KV  ·  D1  ·  Durable Objects  ·  Безкоштовний план', badge: { lines: ['Основи', 'Workers'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
   },
 };
+export const EXAM = { work: 'exam', asked: 40, mark: 70 }; // RULES in src/exam.js; a test compares them
 const LANGUAGES = [['en', 'English'], ['uk', 'Українська']];
 
 /**
  * The sheet with made-up values, for a person who does not have one yet. "SAMPLE" is no possible code (codes have no L), and the word
- * across the sheet stays readable in a screenshot. `id` keeps the drawings of one page apart. `steps` is { work, checked, own } for labs and { work, asked, pass } for a test.
+ * across the sheet stays readable in a screenshot. `id` keeps the drawings of one page apart. `steps` is { work, checked, own } for labs, { work, asked, pass } for a test and { until } for the exam.
  */
 export function sampleSheet(kind, { lang, date, url, id, ...steps }) {
   const language = LOOK[kind][lang] ? lang : 'en', [name, word] = { en: ['Your Name', 'SAMPLE'], uk: ['Твоє Ім’я', 'ЗРАЗОК'] }[language];
-  return sheet({ ...LOOK[kind][language], ...steps, lang: language, name, login: 'your-github-name', date, code: 'SAMPLE', url, qr: qrModules(url) })
+  return sheet({ ...LOOK[kind][language], ...steps, ...(kind === 'foundations' && EXAM), lang: language, name, login: 'your-github-name', date, code: 'SAMPLE', url, qr: qrModules(url) })
     .replace(/ id="/g, ` id="${id}-`).replace(/url\(#/g, `url(#${id}-`)
     .replace(/<\/svg>$/, `<text transform="translate(1915 1330) rotate(-24)" text-anchor="middle" font-size="430" font-weight="800" letter-spacing="20" fill="#b3261e" fill-opacity=".16" font-family="'Flisk Sans',Arial,sans-serif">${word}</text></svg>`);
 }
@@ -176,15 +182,17 @@ export async function printSheet(svg, title) {
 
 // ---- the parts of the panel. web/app.js puts them where they belong, and tells `note` whether the public page is there.
 /**
- * `a` is the certificate, `about` its login, date(lang) and address. `save(name)` answers as the server does, and `saved()` is called
+ * `a` is the certificate or the passed exam, `about` its login, date(lang), until(lang) for the exam, and address. `save(name)` answers as the server does, and `saved()` is called
  * after it. `lang` is the language it starts in, and `chose(lang)` hears of another one. `tools` are the small helpers of web/app.js.
  */
 export function certificateParts(a, about, { save, saved, lang: first, chose, tools: { el, button } }) {
   const modules = qrModules(about.url);
-  let lang = LOOK[a.kind][first] ? first : 'en';
-  const look = () => LOOK[a.kind][lang], suffix = () => (lang === 'en' ? '' : `-${lang}`);
-  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look(), ...(a.checked && { work: 'labs', checked: a.checked, own: a.own }), ...(a.asked && { work: 'test', asked: a.asked, pass: a.pass }) });
-  const preview = el('div', 'csheet'), draw = (name) => { preview.innerHTML = sheet(all(name)); };
+  const kind = a.kind || 'foundations';
+  let lang = LOOK[kind][first] ? first : 'en';
+  const look = () => LOOK[kind][lang], suffix = () => (lang === 'en' ? '' : `-${lang}`);
+  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look(), ...(a.checked && { work: 'labs', checked: a.checked, own: a.own }), ...(a.asked && { work: 'test', asked: a.asked, pass: a.pass }), ...(!a.kind && { ...EXAM, until: about.until(lang) }) });
+  const preview = el('div', 'csheet'), own = `c${a.started}-`; // two certificates on one page must not share an id: the second would get the metal of the first
+  const draw = (name) => { preview.innerHTML = sheet(all(name)).replace(/ id="/g, ` id="${own}`).replace(/url\(#/g, `url(#${own}`); };
   preview.translate = false;
   draw(a.name || '');
 
@@ -219,9 +227,9 @@ export function certificateParts(a, about, { save, saved, lang: first, chose, to
   };
   const picture = async (svg, width, height, name, text) => { const { blob, ownFont } = await toPng(svg, width, height); download(blob, name); return `${text}${ownFont ? '' : " The Flisk typeface did not load, so the picture has your computer's own. Press the button again to retry."}`; };
   row.append(
-    work('Print or save as PDF', async () => { await printSheet(sheet(all(a.name || '')), `${lang === 'uk' ? 'Сертифікат курсу' : 'Course certificate'} - ${a.name || about.login} - ${look().title}`); return SAFARI ? 'In the print window, choose A4 and landscape. To get a file, choose Save as PDF.' : 'To get a file, choose Save as PDF in the print window. The page is A4, landscape.'; }),
+    work('Print or save as PDF', async () => { await printSheet(sheet(all(a.name || '')), `${(a.kind ? { en: 'Course certificate', uk: 'Сертифікат курсу' } : { en: 'Certification', uk: 'Сертифікація' })[lang]} - ${a.name || about.login} - ${look().title}`); return SAFARI ? 'In the print window, choose A4 and landscape. To get a file, choose Save as PDF.' : 'To get a file, choose Save as PDF in the print window. The page is A4, landscape.'; }),
     work('Download for LinkedIn', () => picture(post(all(a.name || '')), 2400, 1254, `flisk-certificate-${a.badge.code}${suffix()}.png`, 'Saved. 2400 x 1254 pixels, the shape LinkedIn uses for a picture in a post.')),
-    work('Download the badge', () => picture(badge(look().badge), 1320, 1320, `flisk-badge-${a.kind}${suffix()}.png`, 'Saved. 1320 x 1320 pixels, with nothing behind the badge.')),
+    work('Download the badge', () => picture(badge(look().badge), 1320, 1320, `flisk-badge-${kind}${suffix()}.png`, 'Saved. 1320 x 1320 pixels, with nothing behind the badge.')),
   );
   files.append(el('h4', '', 'Print it or share it'), note, row, done);
 

@@ -56,7 +56,7 @@ const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (n)
 /** What is public about a badge, and nothing else: never a score, an answer or a question id. A certificate for a project (ADR 22) has no end. */
 export const badgeRow = (id, login, a) => (a.kind
   ? { id, login, badge: a.kind, passed: new Date(a.started).toISOString(), version: a.version, ...(a.host ? { repo: a.repo, host: a.host } : a.asked ? { asked: a.asked, pass: a.pass } : { checked: a.checked, own: a.own }), ...(a.name && { name: a.name }) }
-  : { id, login, badge: 'foundations', passed: new Date(a.started).toISOString(), validUntil: new Date(a.validUntil).toISOString(), version: a.version });
+  : { id, login, badge: 'foundations', passed: new Date(a.started).toISOString(), validUntil: new Date(a.validUntil).toISOString(), version: a.version, ...(a.name && { name: a.name }) });
 const PUBLIC_FIELDS = ['id', 'login', 'badge', 'passed', 'validUntil', 'version', 'repo', 'host', 'checked', 'own', 'asked', 'pass', 'name'];
 const onlyPublic = (row) => Object.fromEntries(PUBLIC_FIELDS.filter((k) => row[k] !== undefined).map((k) => [k, row[k]]));
 
@@ -231,14 +231,16 @@ export class ExamRecord {
 
   // The name on a certificate: checked by src/certificate.js, and empty to show the GitHub login. Saving the same name again changes
   // nothing and is not counted, so a person can always repeat a save whose public part failed.
-  async name({ kind, name }) {
-    const certificates = (await this.storage.get('certificates')) || [], mine = certificates.find((c) => c.kind === kind);
+  // A passed exam has no kind: `started` says which one.
+  async name({ kind, started, name }) {
+    const key = kind === 'foundations' ? 'attempts' : 'certificates', list = (await this.storage.get(key)) || [];
+    const mine = list.find((c) => (key === 'attempts' ? c.passed && c.started === started : c.kind === kind));
     if (!mine) return reply(404, { error: 'You do not have this certificate yet.' });
     if ((mine.name || '') === name) return reply(200, { certificate: mine });
     const names = ((await this.storage.get('names')) || []).filter((t) => t > this.now() - HOUR);
     if (names.length >= RULES.namesPerHour) return reply(429, { nextAt: names[0] + HOUR });
     if (name) mine.name = name; else delete mine.name;
-    await this.storage.put({ certificates, names: [...names, this.now()] });
+    await this.storage.put({ [key]: list, names: [...names, this.now()] });
     return reply(200, { certificate: mine });
   }
 
@@ -271,8 +273,8 @@ export class ExamRecord {
       await this.storage.put(key, list);
       return reply(200, { code: a.badge.code, public: isPublic });
     }
-    if (!a.passed) return reply(409, { error: 'Only a passed exam can become a badge.' });
-    if (this.now() >= a.validUntil) return reply(409, { error: 'This badge has expired.', expired: true });
+    if (!a.passed) return reply(409, { error: 'Only a passed exam gives a certification.' });
+    if (this.now() >= a.validUntil) return reply(409, { error: 'This certification has expired.', expired: true });
     if (!a.badge?.code) {
       a.badge = { code: newCode(), public: false };
       await this.storage.put(key, list);
