@@ -302,13 +302,13 @@ test('the badge panel: private first, public on a click, LinkedIn fields, privat
   const url = new URL(await add.getAttribute('href'));
   const passed = new Date(), until = new Date(passed); until.setUTCDate(until.getUTCDate() + 365);
   expect(url.origin + url.pathname).toBe('https://www.linkedin.com/profile/add');
-  expect(Object.fromEntries(url.searchParams)).toMatchObject({ startTask: 'CERTIFICATION_NAME', name: 'Flisk Foundations', organizationName: 'Flisk', certUrl: `https://badges.flisk.si/learn/${code}/`, certId: code });
+  expect(Object.fromEntries(url.searchParams)).toMatchObject({ startTask: 'CERTIFICATION_NAME', name: 'Flisk Foundations Certification', organizationName: 'Flisk', certUrl: `https://badges.flisk.si/learn/${code}/`, certId: code });
   expect(Number(url.searchParams.get('issueYear'))).toBe(passed.getUTCFullYear());
   expect(Number(url.searchParams.get('issueMonth'))).toBe(passed.getUTCMonth() + 1);
   expect(Number(url.searchParams.get('expirationYear'))).toBeGreaterThanOrEqual(passed.getUTCFullYear());
   await patient(add).toHaveAttribute('rel', 'noopener noreferrer');
   await patient(panel.getByText('LinkedIn may open an empty form')).toBeVisible();
-  for (const [name, value] of [['name', 'Flisk Foundations'], ['issuing organization', 'Flisk'], ['credential id', code], ['credential url', `https://badges.flisk.si/learn/${code}/`]]) {
+  for (const [name, value] of [['name', 'Flisk Foundations Certification'], ['issuing organization', 'Flisk'], ['credential id', code], ['credential url', `https://badges.flisk.si/learn/${code}/`]]) {
     await panel.getByRole('button', { name: `Copy ${name}` }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
     await patient(panel.getByRole('status')).toHaveText(/copied\./);
