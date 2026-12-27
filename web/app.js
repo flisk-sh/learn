@@ -674,6 +674,10 @@ void (async () => {
     if (now.open) take(now.open); else home(now);
   }
 
+  // ---- the badges of the course certificates on the exam page (docs/adr/0030). Each card says everything in words too.
+  const badges = $$('[data-badge]');
+  if (badges.length) import('/certificate.js').then((m) => badges.forEach((box) => { box.innerHTML = m.kindBadge(box.dataset.badge, LANG); })).catch(() => {});
+
   // ---- the sample certificate on a course page (docs/adr/0022). Without it the page still says everything, so a failed load shows nothing.
   const samples = $$('[data-sample]');
   let drawn; // done when the samples have their place, so nothing above the panel moves any more

@@ -4,6 +4,8 @@ import { describe, expect, test } from 'bun:test';
 import { items as guideEntries, mapProducts, problems } from '../docs/handbook/products/check.mjs';
 import { build } from '../scripts/build.mjs';
 import { labsData, labsJson } from '../scripts/labs-data.mjs';
+import { CERTIFICATES } from '../src/certificate-kinds.js';
+import { LOOK } from '../web/certificate.js';
 
 const { files, pages, ukrainian, courses, exam } = build();
 const ukPages = new Map([...ukrainian.pages].map(([path, html]) => [path === '/' ? '/uk' : `/uk${path}`, html]));
@@ -97,6 +99,18 @@ describe('pages', () => {
     expect(pages.get('/exam')).not.toContain('data-badge-sample');
     expect(pages.get('/exam')).toContain('gives no certification. <a href="/certification#badge">');
     expect(pages.get('/certification')).toContain('id="badge"');
+  });
+  test('the certification page lists the certificate of every course, under the exam and in silver (ADR 30)', () => {
+    for (const html of [pages.get('/certification'), ukPages.get('/uk/certification')]) {
+      const [exam, courses] = html.split('id="course-certificates"');
+      expect(exam).toContain('data-sample="foundations"');
+      expect([...courses.matchAll(/data-badge="([^"]+)"/g)].map(([, id]) => id).sort()).toEqual(Object.keys(CERTIFICATES).sort());
+      for (const id of Object.keys(CERTIFICATES)) {
+        expect(courses, id).toContain(`/courses/${id}#certificate"`);
+        expect(pages.get(`/courses/${id}`), id).toContain('id="certificate"');
+      }
+    }
+    for (const id of Object.keys(CERTIFICATES)) for (const lang of ['en', 'uk']) expect(LOOK[id][lang].badge.gold, id).toBeUndefined();
   });
   test('the exam page has a file with every question', () => {
     expect(JSON.parse(text('exam.json')).questions).toHaveLength(exam.questions.length);

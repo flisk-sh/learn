@@ -298,7 +298,7 @@
 
 # ---- the exam
 "Flisk Foundations exam": "Іспит Flisk Foundations"
-"What the Flisk Foundations exam covers, and a practice exam you can take now.": "Що входить в іспит Flisk Foundations, і пробний іспит, який можна скласти зараз."
+"What the Flisk Foundations exam covers, a practice exam you can take now, and the certificate of each course.": "Що входить в іспит Flisk Foundations, пробний іспит, який можна скласти зараз, і сертифікат кожного курсу."
 "Certification": "Сертифікація"
 "Show that you know which Flisk product does what, and how to change one safely.": "Покажи, що знаєш, який продукт Flisk що робить і як безпечно його змінити."
 "Take the exam": "Скласти іспит"
@@ -308,6 +308,12 @@
 "Pass at 70%": "Прохідний бал 70%"
 "A certificate for LinkedIn": "Сертифікат для LinkedIn"
 "Your certification when you pass": "Твоя сертифікація, коли складеш іспит"
+"See the certificates of the courses": "Переглянь сертифікати курсів"
+"Course certificates": "Сертифікати курсів"
+"Every course has a certificate of its own, in silver. It says that you finished that one course, and it never ends. The Flisk Foundations certification above is the only one in gold, and only the exam gives it.": "Кожен курс має власний сертифікат, срібний. Він підтверджує, що пройдено саме цей курс, і діє безстроково. Сертифікація Flisk Foundations вище єдина золота, і дає її лише іспит."
+"Finish the course project": "Заверши проєкт курсу"
+"Pass the labs of the course": "Пройди лаби курсу"
+"Pass a short course test": "Склади короткий тест курсу"
 "Sample": "Зразок"
 "Pass the exam, and this is yours for 12 months: a sheet to print, a picture for a post, and a page that anyone can check. It shows your name, your dates and the pass mark, and never your score. Only you see it until you press Make public.": "Склади іспит, і вона твоя на 12 місяців: аркуш для друку, картинка для допису і сторінка, яку може перевірити кожен. На ній твоє ім’я, дати й прохідний бал, але ніколи твій результат. Її бачиш лише ти, доки не натиснеш «Зробити публічним»."
 "This one is only for practice and gives no certification.": "Цей іспит лише для тренування, сертифікації за нього немає."
