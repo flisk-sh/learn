@@ -1,6 +1,6 @@
 ---
 title: Read what Flisk tells you
-minutes: 7
+minutes: 9
 icons: [flisk-cli]
 sources:
   - [Troubleshooting, https://github.com/flisk-sh/flisk-cli/blob/main/docs/troubleshooting.md]
@@ -8,6 +8,22 @@ sources:
   - [Adopt Flisk, https://github.com/flisk-sh/flisk-cli/blob/main/docs/adopt-flisk.md]
 ---
 `flisk doctor` names most problems. These are the ones people read wrong.
+
+## Start at the ✗
+
+The output is long. Look for `✗` first, and then for the line that says how to repair it:
+
+```text
+✗ Tilt CLI not found
+ℹ Fix: Install Tilt: curl -fsSL https://raw.githubusercontent.com/tilt-dev/tilt/master/scripts/install.sh | bash
+  Verify: tilt version
+⚠ 4 of 4 resources not generated yet:
+✗ Doctor failed. Fix the items above, then run: flisk doctor
+```
+
+In this example, only the first line stops you. `ℹ` is its repair, with a command to see that it worked. `⚠` can wait: read it, and go on. The last line only counts the others together.
+
+When many services are red, look for the one that the others wait for. Repair that one first. Often the rest turns green by itself.
 
 ## An address does not answer
 
@@ -32,6 +48,8 @@ Read the address from `VITE_API_URL`. Flisk writes it for you: it takes the API 
 `flisk eject` sounds like a way out, but it only writes a note, `EJECTED.md`, that says where the generated files are. It copies and converts nothing. Your own code and Dockerfiles never needed Flisk. Moving the rest to plain Compose is work by hand.
 
 ## You already have a Compose file
+
+Go into the folder that holds your `compose.yaml`. (`my-shop` from this course has none, so there is nothing to import there.)
 
 ```bash
 flisk import . --dry-run

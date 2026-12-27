@@ -10,6 +10,8 @@ Status: Accepted (2026-12-26). The owner chose a short final test with a certifi
 
 **Added 2026-12-27:** a ninth course ends this way, `claude-projects`. It is about a tool that is not ours, Projects in Claude Code. So its first lesson says that Anthropic did not make or check the course, and its lessons link to the official documentation, which changes often.
 
+**Added 2026-12-27:** two learners tried the site and could not find the test, and one never heard how many answers were right. So the test is now a line of its own in the outline of the course and beside each lesson, and a pass shows the number once.
+
 ## Context
 
 The first four of these courses have no lab. The labs of the other four run on the learner's own computer or are judged by the learner, so Learn cannot see them (0031).
@@ -31,7 +33,7 @@ The first four of these courses have no lab. The labs of the other four run on t
 3. **Graded on the server.** The browser gets the questions and the options in random order. It never gets a right answer, an id, or the lesson of an open question.
 4. **Opening again gives the same questions**, for 7 days. So nobody can look through all 14 by opening the page again.
 5. **Not passed.** The page shows how many were right, the pass mark and the lessons to read. It does not say which questions were wrong. The next test takes the questions that the person has not had first.
-6. **The number of right answers is never public.** After a test that was not passed, it is kept with the lessons to read until the next test starts, so that a lost connection does not hide it. After a pass it is not kept. The certificate prints the pass mark, "8 of 10", and not the number of right answers (0030: no public score).
+6. **The number of right answers is never public.** After a test that was not passed, it is kept with the lessons to read until the next test starts, so that a lost connection does not hide it. After a pass, the answer to the sent test says it once, with the lessons to read again, and it is not kept. The certificate prints the pass mark, "8 of 10", and not the number of right answers (0030: no public score).
 7. **In English for now.** The lessons of these courses are in English too, except `claude-projects` (since 2026-12-27), whose last Ukrainian lesson says that the questions are in English. The rest of the panel is in both languages.
 8. **Deleting.** "Delete my results" takes the tests and certificates. It also takes the hour of waiting; at this level that does no harm.
 

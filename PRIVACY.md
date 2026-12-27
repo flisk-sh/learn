@@ -16,11 +16,12 @@ Your progress stays in this browser (`localStorage`). It is not sent to us, and 
 | `learn:computer` | The id of the lab computer you have open |
 | `learn:files` | The lab and lesson files that you save in the editor, so that they come back on a new computer. Never a `.env` file. They go to your own Fleet computer and nowhere else |
 | `learn:exam` | Your answers while an exam is open; removed when they are sent |
-| `learn:test` | Your answers while a course test is open, one entry for each course; removed when they are sent |
+| `learn:test` | Your answers while a course test is open, one entry for each course; removed when they are sent. After a pass it holds only that you passed, for the tick in the outline |
 | `learn:owner` | The GitHub name whose progress is under the keys above. When you switch to another account, the progress, files and answers of the first one stay in this browser under the same keys with `@` and its name, and come back when you switch back |
 | `learn:back` | The page to return to after you sign in; removed when you are back |
 | `learn:lang` | The language you chose here before 27 December 2026, `en` or `uk`. It counts until you choose again; then the cookie `flisk_lang` below does |
 | `learn:certlang` | The language you chose for your certificate, `en` or `uk` |
+| `learn:certname` | The name you typed for your last certificate, so that the next one can suggest it |
 
 Practice exam answers are graded in the page. They are not saved or sent, and they are gone when you close or reload it.
 
@@ -90,7 +91,7 @@ Some courses end with a short test. It needs a sign-in, and Learn keeps this on 
 | If you pass: your GitHub name, the course, the date, the pass mark, the version of the check and a certificate code | Until you delete your results |
 | The name you type for the certificate. You can leave it empty | Until you empty it, or until you delete your results |
 
-It does not keep your answers. After a test that you did not pass, it keeps how many were right and which lessons to read again, so that you still get them when the connection breaks. They go when you start the next test or delete your results. After a test that you passed, it does not keep how many were right.
+It does not keep your answers. After a test that you did not pass, it keeps how many were right and which lessons to read again, so that you still get them when the connection breaks. They go when you start the next test or delete your results. After a test that you passed, it shows you once how many were right and which lessons to read again, and does not keep that.
 
 ## The public certification and certificate
 

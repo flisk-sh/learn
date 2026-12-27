@@ -20,7 +20,12 @@ docs:
 steps:
   - id: worker
     task: "Write index.js, a Worker that answers /api/hello with the text Hello from a Worker, and wrangler.toml that names it"
-    explain: "Put both files in an empty folder. wrangler.toml needs three lines: name, main = \"index.js\" and a compatibility_date. The command starts the local server in the background, asks it for /api/hello, and stops it. The first run downloads Wrangler, so give it a minute."
+    explain: "Put both files in an empty folder. wrangler.toml needs three lines: name, main = \"index.js\" and a compatibility_date. The first lesson has both files; change the answer. The first run downloads Wrangler, so give it a minute. If it does not say Ready, read the last lines in terminal 1: they name the file and the line that is wrong. The commands are the same on Windows, in PowerShell with curl.exe in place of curl."
+    show: |-
+      # Terminal 1. It keeps running. Stop it with Ctrl+C.
+      npx wrangler@4 dev --port 8787
+      # Terminal 2, when the first one says Ready
+      curl http://localhost:8787/api/hello
     cmd: "npx --yes wrangler@4 dev --port 8787 > dev.log 2>&1 & pid=$!; for i in $(seq 1 45); do curl -fs localhost:8787/api/hello > /dev/null && break; sleep 2; done; curl -fs localhost:8787/api/hello; r=$?; kill $pid; wait $pid 2>/dev/null; test $r -eq 0"
     expect: The line Hello from a Worker prints. Nothing is sent to Cloudflare, and no sign-in is asked for.
     files:
@@ -28,25 +33,38 @@ steps:
       - wrangler.toml
   - id: assets
     task: "Add public/index.html with a page of your own, and an [assets] block that serves ./public and runs the Worker first only for /api/*"
-    explain: "Now / is a file, and /api/hello is still the Worker. A request for a file does not run your Worker, and on a real account it does not count against the daily limit."
+    explain: "The block goes at the end of wrangler.toml: [assets], directory = \"./public\" and run_worker_first = [\"/api/*\"]. Now / is a file, and /api/hello is still the Worker. A request for a file does not run your Worker, and on a real account it does not count against the daily limit."
+    show: |-
+      # Terminal 1, if it no longer runs
+      npx wrangler@4 dev --port 8787
+      # Terminal 2, or open the two addresses in your browser
+      curl http://localhost:8787/api/hello
+      curl http://localhost:8787/
     cmd: "npx --yes wrangler@4 dev --port 8787 > dev.log 2>&1 & pid=$!; for i in $(seq 1 45); do curl -fs localhost:8787/api/hello > /dev/null && break; sleep 2; done; curl -fs localhost:8787/api/hello && curl -s localhost:8787/ | grep -o '<title>.*</title>'; r=$?; kill $pid; wait $pid 2>/dev/null; test $r -eq 0"
-    expect: "Hello from a Worker prints, then the title tag of your page."
+    expect: "Hello from a Worker prints, then your page with its title tag."
     files:
       - public/index.html
   - id: kv
     task: "Add a /api/count route that adds 1 to a number kept in KV and returns it as JSON, with a kv_namespaces block that binds it as COUNTER"
-    explain: "Locally, Wrangler pretends to be KV and keeps the data in a folder called .wrangler. Ask twice, and the second answer must be one more than the first. On a real account you would also create the namespace and put its id in the file, which is a deploy step this lab never does."
+    explain: "The lesson on data has the block and the three calls you need: get, put and Response.json. KV returns text, or null the first time, so make a number of it before you add 1. Locally, Wrangler pretends to be KV and keeps the data in a folder called .wrangler. Ask twice, and the second answer must be one more than the first. This is practice for KV: with real visitors two requests at once could lose a count, and a Durable Object would be the right store. On a real account you would also create the namespace and put its id in the file, which is a deploy step this lab never does."
+    show: |-
+      # Terminal 1, if it no longer runs
+      npx wrangler@4 dev --port 8787
+      # Terminal 2, twice
+      curl http://localhost:8787/api/count
+      curl http://localhost:8787/api/count
     cmd: "npx --yes wrangler@4 dev --port 8787 > dev.log 2>&1 & pid=$!; for i in $(seq 1 45); do curl -fs localhost:8787/api/hello > /dev/null && break; sleep 2; done; curl -fs localhost:8787/api/count && echo && curl -fs localhost:8787/api/count && echo; r=$?; kill $pid; wait $pid 2>/dev/null; test $r -eq 0"
     expect: "{\"count\":1} and then {\"count\":2}. On a second run of the lab the numbers continue from where they stopped."
     files: []
   - id: dry-run
     task: Ask Wrangler what a deploy would upload, without deploying
     explain: "--dry-run builds the Worker and lists its files and bindings, and then stops. It needs no account and sends nothing. This course never runs a real deploy."
+    show: npx wrangler@4 deploy --dry-run --outdir dist
     cmd: "npx --yes wrangler@4 deploy --dry-run --outdir dist 2>&1 | grep -E 'Total Upload|COUNTER|dry-run'"
-    expect: "A Total Upload line with a size under 1 KiB, the binding env.COUNTER as a KV Namespace, and the line --dry-run: exiting now."
+    expect: "A Total Upload line with a size under 1 KiB, the binding env.COUNTER as a KV Namespace, and the line --dry-run: exiting now. The text --dry-run in that line is Wrangler's own; it only says that it stopped before sending."
     files: []
   - id: limits
-    task: "Open the Workers limits page and write down, in a file called limits.md, the daily request limit of the free plan and what happens past it"
+    task: "Open the Workers limits page and write down, in a text file called limits.md, the daily request limit of the free plan and what happens past it"
     explain: "Read https://developers.cloudflare.com/workers/platform/limits/ and write two lines. Do not copy them from the lesson: read today's page. A number can change."
     cmd: "grep -Ei '100,000|1027' limits.md"
     expect: "Your lines show the daily number and the name of the error that Cloudflare returns."

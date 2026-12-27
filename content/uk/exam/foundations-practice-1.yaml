@@ -1,6 +1,6 @@
 # The practice exam in Ukrainian (docs/adr/0029). Which answers are right is only in the English file: this one has the words of the
 # options in the same order, and the build stops when a question or an option is missing. test/uk.test.js checks the names and commands.
-of: "6c0e191ce49a"
+of: "7ab9797dce75"
 questions:
   run-1:
     q: "Ти хочеш побачити, які сервіси й адреси запустив би стек shop, але нічого не запускати. Яку команду виконаєш?"
@@ -19,12 +19,12 @@ questions:
     options: ["Дати кожному сервісу command у його service.json", "Встановити FLISK_BIND_ADDRESS у 0.0.0.0", "Написати Tiltfile для двох сервісів", "Ніяк; flisk up завжди потребує Docker"]
     why: "Сервіс, у якого є command, запускається як локальний процес, без Docker і Tilt. Docker потрібен, коли тобі треба база даних, маршрути через gateway або контейнери."
   run-5:
-    q: "Ти пишеш service.json для воркера. Що обов’язково має бути у featuresEnabled?"
-    options: ["\"nats\"", "\"traefik\"", "\"postgres\"", "Нічого; для воркера це поле необов’язкове"]
-    why: "Воркер бере роботу з NATS, тому схема вимагає \"nats\". HTTP-сервера у воркера немає, тож маршруту він не отримує."
+    q: "Ти додаєш у стек чотири сервіси. Який із них не отримує власної адреси?"
+    options: ["Воркер", "Бекенд", "Фронтенд", "MCP-сервер"]
+    why: "Воркер виконує завдання у фоні й не має HTTP-сервера, тож Flisk не дає йому ні маршруту, ні HTTP-перевірки. Інші три відповідають на запити."
   run-6:
     q: "Колега просить задеплоїти на продакшн через Flisk CLI. Що ти скажеш?"
-    options: ["CLI призначений для локальної розробки; продакшн лишається за вашими власними інструментами", "Запустити flisk up зі стеком продакшну", "Запустити flisk eject, який деплоїть застосунок", "Встановити phase проєкту в beta"]
+    options: ["CLI цього не вміє; візьми власні інструменти", "Запустити flisk up зі стеком на ім’я production", "Запустити flisk eject, який деплоїть застосунок", "Встановити phase проєкту в beta"]
     why: "Flisk CLI не деплоїть. eject лише описує те, що згенерував Flisk, а phase визначає, які стеки запускаються локально."
   agents-1:
     q: "Які два твердження про Fleet правильні? (Обери два.)"

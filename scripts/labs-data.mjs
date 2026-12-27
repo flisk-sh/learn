@@ -23,6 +23,7 @@ export const projectOf = (lab) => {
   return lab.project;
 };
 
+// show: what the page shows for a command whose check needs more than the learner has to read. The learner types what it says.
 // The Flisk product that a step uses. When the step fails, Learn reports it to Flisk Traces under this name (docs/adr/0018).
 export const productOf = (lab, step) => {
   if (step.product !== undefined && !/^[A-Z][A-Za-z ]{1,29}$/.test(step.product)) throw new Error(`${lab.id} ${step.id}: product must be a product's name`);
@@ -36,7 +37,7 @@ export function labsData() {
     labs[lab.id] = {
       id: lab.id, title: lab.title, level: lab.level, minutes: lab.duration_min, goal: lab.goal, build: lab.build || '',
       needs: lab.needs || [], ...(projectOf(lab) && { project: lab.project }), ...(lab.continues && { continues: lab.continues }), ...(lab.after && { after: lab.after }), ...(lab.env && { env: lab.env }), ...(lab.steps.some((s) => s.product === 'Platform') && { platform: true }), docs: lab.docs || [], ...(existsSync(at(`solutions/${lab.id}`)) && { solution: true }),
-      steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [], ...(runsOn(lab, s) === 'own' && { runs_on: 'own' }), ...(s.check === 'hand' && { hand: true }), ...(productOf(lab, s) && { product: s.product }), ...(s.hint && { hint: s.hint }) })),
+      steps: lab.steps.map((s) => ({ id: s.id, task: s.task, explain: s.explain || '', cmd: s.cmd || '', expect: s.expect || '', files: s.files || [], ...(runsOn(lab, s) === 'own' && { runs_on: 'own' }), ...(s.check === 'hand' && { hand: true }), ...(productOf(lab, s) && { product: s.product }), ...(s.show && { show: s.show }), ...(s.hint && { hint: s.hint }) })),
     };
   }
   // Every lab whose files a lab starts with, the oldest first: the page puts them back on a new computer.

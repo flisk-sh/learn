@@ -203,9 +203,20 @@ describe('sign-in card', () => {
     const cards = [...pages.values()].map(String).filter((html) => html.includes('data-signcard'));
     expect(cards.length).toBeGreaterThan(0);
     for (const html of cards) {
-      const href = html.match(/data-signcard><h3><a href="([^"]+)" data-signin data-flisk-event="sign_in">Get a computer for the labs<\/a><\/h3>/)?.[1];
+      const href = html.match(/data-signcard(?: data-no-computer)?><h3><a href="([^"]+)" data-signin data-flisk-event="sign_in">Get a computer for the labs<\/a><\/h3>/)?.[1];
       expect(href).toBeTruthy();
       expect(html).toContain(`<a class="b p" href="${href}" data-signin data-flisk-event="sign_in">`);
     }
   });
+});
+
+test('an answer that opens on a click is a real element on the page, open and closed as often', () => {
+  let seen = 0;
+  for (const [path, page] of pages) {
+    const html = String(page), count = (re) => (html.match(re) || []).length;
+    expect(html, path).not.toMatch(/&lt;\/?(details|summary)&gt;/);
+    seen += count(/<details class="answer">/g);
+    expect(count(/<details/g), path).toBe(count(/<\/details>/g));
+  }
+  expect(seen).toBeGreaterThan(5);
 });
