@@ -379,7 +379,7 @@ void (async () => {
   const PROJECTS = {
     'node-react': 'Node.js and React on Flisk',
     'first-code': 'First Program in JavaScript', run: 'Run an App with Flisk', platform: 'A Client Website on Flisk', sandboxes: 'Sandboxes for Agents', models: 'Working with AI Models', knowledge: 'Knowledge for AI Assistants', harness: 'The Agent Harness', reliable: 'Reliable AI Systems', deliver: 'AI for a Customer',
-    agents: 'Agents, Computers and Models', publish: 'Publish and Get Found', change: 'Change Things Safely', identity: 'Sign-in and Connections', business: 'Flisk Business for Owners', docker: 'Docker Basics for Flisk', tilt: 'Tilt Basics for Flisk', cloudflare: 'Cloudflare Workers Basics',
+    agents: 'Agents, Computers and Models', publish: 'Publish and Get Found', change: 'Change Things Safely', identity: 'Sign-in and Connections', business: 'Flisk Business for Owners', docker: 'Docker Basics for Flisk', tilt: 'Tilt Basics for Flisk', cloudflare: 'Cloudflare Workers Basics', 'claude-projects': 'Working with Claude Projects',
   };
   const COURSE = 'https://learn.flisk.si/courses/';
   const aboutExam = (a) => ({

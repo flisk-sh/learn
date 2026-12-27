@@ -8,6 +8,8 @@ Status: Accepted (2026-12-26). The owner chose a short final test with a certifi
 - 10 questions, 8 right answers to pass, no clock, lessons open. Who does not pass sees which lessons to read again, and can try after an hour.
 - It is never called an exam. There is one exam, Flisk Foundations.
 
+**Added 2026-12-27:** a ninth course ends this way, `claude-projects`. It is about a tool that is not ours, Projects in Claude Code. So its first lesson says that Anthropic did not make or check the course, and its lessons link to the official documentation, which changes often.
+
 ## Context
 
 The first four of these courses have no lab. The labs of the other four run on the learner's own computer or are judged by the learner, so Learn cannot see them (0031).

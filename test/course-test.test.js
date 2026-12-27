@@ -1,4 +1,5 @@
 // The test at the end of a course (ADR 32): graded on the server, and the browser never gets a right answer.
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 import { catalog } from '../scripts/build.mjs';
 import { madeUpTests, memoryExam } from '../scripts/memory-exam.mjs';
@@ -6,6 +7,7 @@ import { CERTIFICATES } from '../src/certificate-kinds.js';
 import { gradeTest, makeTest, TEST } from '../src/course-test.js';
 import { fliskSession } from '../src/flisk-session.js';
 import { handle } from '../src/index.js';
+import { LOOK } from '../web/certificate.js';
 
 const ORIGIN = 'https://learn.flisk.si', HOUR = 3_600_000, DAY = 24 * HOUR;
 const auth = fliskSession({ slug: 'learn', days: 7 });
@@ -95,4 +97,22 @@ describe('taking the test', () => {
 
 test('every course has a certificate now, and every lesson it can name is on the page', () => {
   for (const c of catalog().courses) expect(CERTIFICATES[c.id], c.id).toBeDefined();
+});
+
+describe('the course on Claude Projects, a tool that is not ours', () => {
+  const course = catalog().courses.find((c) => c.id === 'claude-projects'), lessons = course.chapters.flatMap((c) => c.items);
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  test('its test gives its own certificate', async () => {
+    const s = site(), me = s.person('ada', 7), { open: mine } = (await open(me, course.id)).body;
+    expect((await send(me, mine, 0, course.id)).body.certificate).toMatchObject({ kind: course.id, asked: TEST.asked, pass: TEST.pass });
+  });
+  test('the name of the certificate is the same on the server, on the panel and on the sheet', () => {
+    const { title } = CERTIFICATES[course.id];
+    expect(LOOK[course.id].en).toMatchObject({ title, badge: { ribbon: 'TEST PASSED' } });
+    expect(read('web/app.js')).toContain(`'${course.id}': '${title}'`);
+  });
+  test('the first lesson says that Anthropic did not make it, and every lesson links to its source', () => {
+    expect(read(`content/lessons/${lessons[0].ref}.md`)).toContain('Anthropic did not make it or check it.');
+    for (const l of lessons) expect(l.sources.some(([, url]) => url.startsWith('https://code.claude.com/docs/')), l.slug).toBe(true);
+  });
 });
