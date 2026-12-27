@@ -39,7 +39,7 @@ function lesson(ref, books, uk = null) {
   const [, front, ...rest] = text(`content/lessons/${ref}.md`).split(/^---\n/m); // --- front --- body
   const body = uk?.body ?? rest.join('---\n');
   const f = Bun.YAML.parse(front);
-  const first = body.split('\n').find((l) => /^[\p{Lu}*]/u.test(l)).replace(/[*`]/g, '').replace(/\[([^[\]]+)\]\([^()]+\)/g, '$1');
+  const first = body.split('\n').find((l) => /^[\p{Lu}*"«]/u.test(l)).replace(/[*`]/g, '').replace(/\[([^[\]]+)\]\([^()]+\)/g, '$1');
   return { ref, slug: ref.split('/').pop(), title: uk?.title ?? f.title, description: first.slice(0, 180), minutes: f.minutes, icons: f.icons || [], sources: f.sources, book: resolveRefs(f.book, books, `content/lessons/${ref}.md`), ...lessonComputer(markdown(body), f) };
 }
 

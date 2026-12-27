@@ -64,7 +64,7 @@ describe('what the page says later is translated too', () => {
 
 describe('the course in Ukrainian follows the English one', () => {
   const lessons = readdirSync(new URL('../content/uk/lessons', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.md')), labs = readdirSync(new URL('../content/uk/labs', import.meta.url));
-  test.each(['node-react', 'first-code'])('the whole course %s is translated: every lesson and every lab', (id) => {
+  test.each(['node-react', 'first-code', 'claude-projects'])('the whole course %s is translated: every lesson and every lab', (id) => {
     const course = courses.find((c) => c.id === id);
     for (const i of course.chapters.flatMap((c) => c.items)) expect(ukrainian.pages.has(itemPath(course, i)), i.title).toBe(true);
     expect(ukrainian.pages.get(`/courses/${id}`)).not.toContain('позначені EN');
