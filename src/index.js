@@ -80,6 +80,10 @@ async function ask(request, env, { fetchImpl, cache }) {
 // One row for Flisk Traces about a product that a lab step uses. Every word in it comes from the lab, none from the learner.
 const stepRow = (lab, step, what) => ({ route: `/labs/${lab.id}`, kind: 'unexpected', why: `${step.product}: step ${step.id} ${what}` });
 
+// A step that runs the Flisk CLI or asks a Flisk address uses a Flisk product too, though its lab names none. What fails there counts.
+const USES_FLISK = /(?:^|[\s;&|(])flisk(?=[\s;&|)<>]|$)|\.flisk\.(?:si|sh)\b/;
+const productOfStep = (step) => step.product || (USES_FLISK.test(step.cmd) ? 'Flisk CLI' : undefined);
+
 // "It did not work" and "Skip this step" (docs/adr/0018). No sign-in, because most products are tried without one.
 // "run" is the monthly run of all labs (scripts/test-labs.mjs), which goes in by the same door: it needs no right that a visitor has not.
 const REPORTS = { failed: 'failed, a learner says', 'could-not-try': 'could not be tried', run: 'failed in the monthly run' };
@@ -108,6 +112,12 @@ async function report(request, env, { cache, ctx }) {
 
 // Everything Practice does on a computer. The learner is signed in; Fleet checks that the computer is theirs.
 async function practice(path, request, env, person, fetchImpl, ctx) {
+  // A computer that does not answer is told to Flisk Traces with what was asked and the status, never with what Fleet or the learner wrote.
+  const lost = (status, body) => {
+    // A 4xx is Fleet saying no, which is another fault than no answer.
+    failed(request, new Error(`Fleet ${status >= 400 && status < 500 ? 'refused' : 'did not answer'} ${path} (${status})`));
+    return json(502, body);
+  };
   const { login } = person;
   if (!fleetReady(env)) return json(503, { error: 'Computers are not set up on this site yet.' });
   const fleet = fleetClient(env, login, fetchImpl);
@@ -126,11 +136,14 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
     const result = await fleet.connections().catch(() => null);
     const connections = result?.data?.connections;
     if (result?.status !== 200 || !connections || typeof connections !== 'object' || Array.isArray(connections)) {
-      return json(502, { error: 'Could not check computer providers. Try again.' });
+      return lost(result?.status ?? 'no answer', { error: 'Could not check computer providers. Try again.' });
     }
     if (!Object.keys(connections).length) return json(409, { error: 'Connect a computer provider first.', needProvider: true });
     const r = await fleet.start();
-    if (r.error || !r.data.id) return json(r.status === 409 ? 409 : 502, { error: r.error || 'Fleet did not start a computer.', needProvider: r.status === 409 || undefined });
+    if (r.error || !r.data.id) {
+      const body = { error: r.error || 'Fleet did not start a computer.', needProvider: r.status === 409 || undefined };
+      return r.status === 409 ? json(409, body) : lost(r.status, body);
+    }
     return json(200, { id: r.data.id, provider: r.data.provider || '' });
   }
 
@@ -139,11 +152,11 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
   // Fleet answers 410 when the provider no longer has the computer and 404 when it never knew it. Either way it is gone,
   // and the page offers a new one.
   const isGone = (r) => r.status === 404 || r.status === 410;
-  const failed = (r) => (isGone(r) ? json(410, { error: 'That computer is gone. Open a new one.', gone: true }) : json(502, { error: r.error }));
+  const refused = (r) => (isGone(r) ? json(410, { error: 'That computer is gone. Open a new one.', gone: true }) : lost(r.status, { error: r.error }));
 
   if (path === '/api/stop') {
     const r = await fleet.stop(id);
-    return r.error && !isGone(r) ? failed(r) : json(200, { ok: true });
+    return r.error && !isGone(r) ? refused(r) : json(200, { ok: true });
   }
 
   // A lesson has a computer too (docs/adr/0020). It has no steps, so there is nothing to check: only commands and files.
@@ -160,11 +173,12 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
     if (isSelfStep(step)) return json(409, { error: 'This step is done on your own computer. Run it there, then press "I did this".', own: true });
     const start = Date.now();
     const r = await fleet.run(id, inLabDir(lab, step.cmd), secondsFor(lab));
-    if (r.error) return failed(r);
+    if (r.error) return refused(r);
     const exitCode = Number(r.data.exitCode), output = outputOf(r.data);
     // Exit 3 means that the learner's own file is not ready yet. Any other failure of a step that uses a Flisk product is most likely
     // the product's, and is reported (docs/adr/0018). The output is never sent.
-    if (step.product && exitCode !== 0 && exitCode !== 3) sendTrace(env, ctx, stepRow(lab, step, `failed, exit ${exitCode}`));
+    const product = productOfStep(step);
+    if (product && exitCode !== 0 && exitCode !== 3) sendTrace(env, ctx, stepRow(lab, { ...step, product }, `failed, exit ${exitCode}`));
     const kept = exitCode === 0 ? await labStepPassed(env, person, lab.id, step.id, Date.now() - start) : null;
     return json(200, { ok: exitCode === 0, ...kept, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output, seconds: r.seconds }) }) });
   }
@@ -173,7 +187,7 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
     const command = String(body.command || '').trim();
     if (!command || command.length > 2000) return json(400, { error: 'Type a command.' });
     const r = await fleet.run(id, course ? inLessonDir(course, command) : inLabDir(lab, command), secondsFor(lab));
-    if (r.error) return failed(r);
+    if (r.error) return refused(r);
     const { stdout, folder } = course ? endedIn(r.data.stdout) : r.data;
     return json(200, { exitCode: Number(r.data.exitCode), output: outputOf({ ...r.data, stdout }), ...(course && folder && { folder }) });
   }
@@ -186,7 +200,7 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
     let folder = course ? safeFolder(body.folder) : labDir(lab);
     if (!folder) {
       const at = await fleet.run(id, lessonFolder(course));
-      if (at.error) return failed(at);
+      if (at.error) return refused(at);
       folder = String(at.data.stdout || '').trim().split('\n').at(-1) || `lessons/${course}`;
     }
     const full = `${folder}/${file}`, where = course ? { folder } : {};
@@ -194,12 +208,12 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
       // Fleet makes the folder of a file that it writes; a lab's own folder is made here first.
       if (lab) await fleet.run(id, `mkdir -p ${full.slice(0, full.lastIndexOf('/'))}`);
       const r = await fleet.write(id, full, body.content);
-      return r.error ? failed(r) : json(200, { ok: true });
+      return r.error ? refused(r) : json(200, { ok: true });
     }
     const r = await fleet.read(id, full);
     // A file the learner has not written yet opens empty. Fleet says "no such file in the pod: <path>" for it.
     if (r.status === 404 && /^no such file/i.test(r.error || '')) return json(200, { content: '', fresh: true, ...where });
-    return r.error ? failed(r) : json(200, { content: String(r.data.content ?? ''), ...where });
+    return r.error ? refused(r) : json(200, { content: String(r.data.content ?? ''), ...where });
   }
   return json(404, { error: 'not found' });
 }

@@ -33,6 +33,10 @@ describe('a failed step', () => {
     expect((await post('/api/check', { ...at, step: 'found' })).rows).toEqual([]);
     expect((await post('/api/check', { ...at, step: 'decision' }, { exitCode: 1 })).rows).toEqual([]);
   });
+  test('that runs the Flisk CLI counts, though its lab names no product', async () => {
+    const { rows } = await post('/api/check', { computer: 'pod-1', lab: '02-scaffold', step: 'project' }, { exitCode: 1 });
+    expect(rows).toEqual([{ route: '/labs/02-scaffold', kind: 'unexpected', why: 'Flisk CLI: step project failed, exit 1' }]);
+  });
   test('because the learner is not done yet (exit 3) is not reported, and gets a kind hint', async () => {
     const { body, rows } = await post('/api/check', { computer: 'pod-1', lab: '73-salon-ready', step: 'readme' }, { exitCode: 3 });
     expect(rows).toEqual([]);
