@@ -19,7 +19,7 @@ Your progress stays in this browser (`localStorage`). It is not sent to us, and 
 | `learn:test` | Your answers while a course test is open, one entry for each course; removed when they are sent |
 | `learn:owner` | The GitHub name whose progress is under the keys above. When you switch to another account, the progress, files and answers of the first one stay in this browser under the same keys with `@` and its name, and come back when you switch back |
 | `learn:back` | The page to return to after you sign in; removed when you are back |
-| `learn:lang` | The language you chose for the site, `en` or `uk` |
+| `learn:lang` | The language you chose here before 27 December 2026, `en` or `uk`. It counts until you choose again; then the cookie `flisk_lang` below does |
 | `learn:certlang` | The language you chose for your certificate, `en` or `uk` |
 
 Practice exam answers are graded in the page. They are not saved or sent, and they are gone when you close or reload it.
@@ -33,6 +33,7 @@ If you come from an old practice.flisk.si link, your finished steps travel in th
 | `__Host-flisk_learn` | Your GitHub name and number, an end date and a signature. Scripts cannot read it. It keeps you signed in | 7 days |
 | `learn_name` | Your GitHub name, so a page can show it. It gives no access | 7 days |
 | `__Host-flisk_learn_state` | A random value that protects the sign-in | 10 minutes |
+| `flisk_lang` | The language you chose in the header, two letters. It is set only when you choose, and all flisk.si sites read it | 1 year |
 
 Signing out removes `__Host-flisk_learn` and `learn_name`. The Flisk bar at the top of the page sets its own cookies for all flisk.si sites: `flisk_theme`, `flisk_map`, `flisk_pins` and `flisk_recent` hold the look and the products you chose or opened there, for up to a year.
 
