@@ -1,4 +1,4 @@
-// An error of a page in the browser reaches Flisk Traces (flisk-sh/gel ADR 0097): every page loads the reporter and the Worker takes its report.
+// An error of a page in the browser reaches Flisk Traces (flisk-sh/gel ADR 0098): every page loads the reporter and the Worker takes its report.
 import { expect, test } from 'bun:test';
 import { build } from '../scripts/build.mjs';
 import worker from '../src/index.js';
