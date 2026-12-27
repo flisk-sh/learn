@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { CERTIFICATES } from '../src/certificate-kinds.js';
 import { badge, ems, fit, post, sheet } from '../web/certificate-art.js';
 import { EXAM_SIZE, RULES } from '../src/exam.js';
-import { EXAM, fontsFor, LOOK } from '../web/certificate.js';
+import { EXAM, fontsFor, LOOK, sampleSheet } from '../web/certificate.js';
 import { qrModules } from '../web/qr.js';
 
 const url = 'https://badges.flisk.si/learn/K7QF3M9XH2TD/';
@@ -115,4 +115,13 @@ test('a picture loads only the font files that its text needs', () => {
   expect(fontsFor('Олександра Приклад')).toEqual(['flisk-sans-latin', 'flisk-sans-cyrillic', 'flisk-code-latin']);
   expect(fontsFor('Zoë Nowak-Dąbrowska')).toContain('flisk-sans-latin-ext');
   expect(fontsFor('Nguyễn')).toContain('flisk-sans-vietnamese');
+});
+
+test('only the certification has an end date: a sample of a course does not show one', () => {
+  for (const [kind, { en }] of Object.entries(LOOK)) {
+    const all = texts(sampleSheet(kind, { lang: 'en', date: 'December 27, 2026', until: 'December 27, 2027', url, id: 's', ...(CERTIFICATES[kind]?.work === 'test' && { work: 'test', asked: 10, pass: 8 }) })).map((t) => t.text);
+    expect(all, kind).toContain(en.title);
+    expect(all, kind).not.toContain('undefined');
+    expect(all.includes('December 27, 2027'), kind).toBe(kind === 'foundations');
+  }
 });

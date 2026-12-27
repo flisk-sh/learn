@@ -94,7 +94,7 @@ const LANGUAGES = [['en', 'English'], ['uk', 'Українська']];
  */
 export function sampleSheet(kind, { lang, date, url, id, ...steps }) {
   const language = LOOK[kind][lang] ? lang : 'en', [name, word] = { en: ['Your Name', 'SAMPLE'], uk: ['Твоє Ім’я', 'ЗРАЗОК'] }[language];
-  return sheet({ ...LOOK[kind][language], ...steps, ...(kind === 'foundations' && EXAM), lang: language, name, login: 'your-github-name', date, code: 'SAMPLE', url, qr: qrModules(url) })
+  return sheet({ ...LOOK[kind][language], ...steps, ...(kind === 'foundations' ? EXAM : { until: undefined }), lang: language, name, login: 'your-github-name', date, code: 'SAMPLE', url, qr: qrModules(url) })
     .replace(/ id="/g, ` id="${id}-`).replace(/url\(#/g, `url(#${id}-`)
     .replace(/<\/svg>$/, `<text transform="translate(1915 1330) rotate(-24)" text-anchor="middle" font-size="430" font-weight="800" letter-spacing="20" fill="#b3261e" fill-opacity=".16" font-family="'Flisk Sans',Arial,sans-serif">${word}</text></svg>`);
 }
@@ -190,7 +190,7 @@ export function certificateParts(a, about, { save, saved, lang: first, chose, to
   const kind = a.kind || 'foundations';
   let lang = LOOK[kind][first] ? first : 'en';
   const look = () => LOOK[kind][lang], suffix = () => (lang === 'en' ? '' : `-${lang}`);
-  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look(), ...(a.checked && { work: 'labs', checked: a.checked, own: a.own }), ...(a.asked && { work: 'test', asked: a.asked, pass: a.pass }), ...(!a.kind && { ...EXAM, until: about.until(lang) }) });
+  const all = (name) => ({ ...about, lang, date: about.date(lang), name, code: a.badge.code, qr: modules, ...look(), ...(a.checked && { work: 'labs', checked: a.checked, own: a.own }), ...(a.asked && { work: 'test', asked: a.asked, pass: a.pass }), ...(a.kind ? { until: undefined } : { ...EXAM, until: about.until(lang) }) }); // only the exam ends
   const preview = el('div', 'csheet'), own = `c${a.started}-`; // two certificates on one page must not share an id: the second would get the metal of the first
   const draw = (name) => { preview.innerHTML = sheet(all(name)).replace(/ id="/g, ` id="${own}`).replace(/url\(#/g, `url(#${own}`); };
   preview.translate = false;
