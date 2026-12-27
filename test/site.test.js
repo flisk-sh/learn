@@ -104,6 +104,8 @@ describe('pages', () => {
     for (const html of [pages.get('/certification'), ukPages.get('/uk/certification')]) {
       const [exam, courses] = html.split('id="course-certificates"');
       expect(exam).toContain('data-sample="foundations"');
+      const top = exam.slice(0, exam.indexOf('data-sample="foundations"'));
+      for (const id of Object.keys(CERTIFICATES)) expect(top, id).toContain(`/courses/${id}#certificate"`);
       expect([...courses.matchAll(/data-badge="([^"]+)"/g)].map(([, id]) => id).sort()).toEqual(Object.keys(CERTIFICATES).sort());
       for (const id of Object.keys(CERTIFICATES)) {
         expect(courses, id).toContain(`/courses/${id}#certificate"`);
