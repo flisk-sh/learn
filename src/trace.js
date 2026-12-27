@@ -1,4 +1,4 @@
-// gel:shared trace/trace.js da06dcfa
+// gel:shared trace/trace.js e082ef72
 // Reports a Worker's problems to traces.flisk.si, without a key (flisk-sh/connectors ADR 0149). The Worker's wrangler.toml names the app:
 //   [[services]] binding = "TRACES", service = "flisk-traces", entrypoint = "Intake", props = { app = "<this app>" }
 //   [version_metadata] binding = "CF_VERSION_METADATA"      the commit, which the shared deploy puts on the version
@@ -87,7 +87,7 @@ const KNOWN = `^(?:${[
   'Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource\\.',
 ].join('|')})$`;
 const known = new RegExp(KNOWN);
-const BROWSER_SCRIPT = `(()=>{let n=0;const known=new RegExp(${JSON.stringify(KNOWN)});const send=(e,file,line,col)=>{if(n++>=5)return;try{const m=String(e&&e.message||e);navigator.sendBeacon('/api/trace',JSON.stringify({name:e&&e.name,message:known.test(m)?m:'',file,line,col,page:location.pathname}))}catch{}};
+const BROWSER_SCRIPT = `(()=>{let n=0;const known=${known};const send=(e,file,line,col)=>{if(n++>=5)return;try{const m=String(e&&e.message||e);navigator.sendBeacon('/api/trace',JSON.stringify({name:e&&e.name,message:known.test(m)?m:'',file,line,col,page:location.pathname}))}catch{}};
 addEventListener('error',(v)=>{if(v.filename&&v.filename.startsWith(location.origin))send(v.error||v.message,v.filename,v.lineno,v.colno)});
 addEventListener('unhandledrejection',(v)=>{const r=v.reason;if(r&&r.stack&&r.stack.includes(location.origin))send(r)})})();`;
 let minute = 0, inMinute = 0; // per isolate
