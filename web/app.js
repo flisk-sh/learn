@@ -799,6 +799,8 @@ void (async () => {
       await start();
       // The Ship lesson and the way back from the sign-in lead to the code. The browser went there before the sample above it had its place.
       if (location.hash === '#learn-code') { await drawn; state.scrollIntoView(); }
+      // "See your certificate" in a lab leads to the panel, which was too short then to reach the top of the window.
+      if (location.hash === '#certificate') { await drawn; cert.closest('section').scrollIntoView(); }
     };
     const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); void open(); } }, { rootMargin: '300px' });
     seen.observe(cert);
@@ -806,6 +808,9 @@ void (async () => {
 
   // ---- the practice exam
   const examBox = $('[data-exam]');
+  // The buttons work from the start. A press before the questions are here waits for them.
+  let wanted = '', begin = (mode) => { wanted = mode; };
+  if (examBox) for (const b of $$('[data-mode]', examBox)) b.addEventListener('click', () => begin(b.dataset.mode));
   const EXAM = examBox && await fetch(document.documentElement.lang === 'uk' ? '/uk/exam.json' : '/exam.json').then((r) => r.json()).catch(() => null);
   if (examBox && !EXAM) examBox.append(el('p', '', 'The questions did not load. Check your connection, then open this page again.'));
   if (EXAM) {
@@ -815,7 +820,7 @@ void (async () => {
     let S = null, tick;
     const clock = () => clockTo(S.end);
     const why = (q) => { const d = el('div', 'why'); d.append(el('b', '', right(q) ? 'Right. ' : 'Not quite. '), q.why, el('br'), link(q.source, 'Read the source')); return d; };
-    const begin = (mode) => {
+    begin = (mode) => {
       const one = area(mode);
       S = { timed: mode === 'timed', i: 0, end: Date.now() + 30 * 60e3, qs: mix(EXAM.questions.filter((q) => !one || q.domain === mode)).map((q) => ({ ...q, o: mix(q.options.map((t, i) => ({ t, ok: i < q.answers }))), pick: [], seen: false })) };
       clearInterval(tick);
@@ -856,10 +861,9 @@ void (async () => {
       if (wrong.length) { out.push(el('h2', '', 'What you missed')); for (const q of wrong) { const c = el('div', 'c'); c.style.marginBottom = '16px'; c.append(el('h3', '', q.q), el('p', '', `Answer: ${q.o.filter((o) => o.ok).map((o) => o.t).join('; ')}`), why(q)); out.push(c); } }
       examBox.replaceChildren(...out); scrollTo(0, 0); title.focus({ preventScroll: true });
     };
-    for (const b of $$('[data-mode]', examBox)) b.addEventListener('click', () => begin(b.dataset.mode));
     const fromHash = () => { const id = location.hash.slice(1); if (area(id)) begin(id); };
     addEventListener('hashchange', fromHash);
-    fromHash();
+    if (wanted) begin(wanted); else fromHash();
   }
 
   // ---- questions to the docs
