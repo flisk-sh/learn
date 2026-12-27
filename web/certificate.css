@@ -23,7 +23,14 @@
 /* The sample on the exam pages (docs/adr/0030). */
 .bsample{margin:0 0 40px}.bsample h2{font-size:24px;margin:32px 0 12px}
 /* The course certificates under the exam: the badge keeps its place before it is drawn. */
-.lead{max-width:720px;margin-bottom:24px;color:var(--mute)}.hero .more{margin:16px 0 0}
+.lead{max-width:720px;margin-bottom:24px;color:var(--mute)}.hero .more{margin:12px 0 0;font-size:16px}
+/* The two kinds at the top of the certification page: the exam in gold, the courses in silver. */
+.hero .awards{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 24px;align-items:stretch}.awards .intro{grid-column:1/-1}
+.award{border:1px solid #ffffff33;border-top:4px solid #9fb0aa;border-radius:12px;padding:20px 24px 24px}.award.gold{border-top-color:#c9a227}.award .k{font-size:15px;margin:0;color:#d3dfdb}.award.gold .k{color:#f3d97e}
+.award h2{font-size:28px;margin:4px 0 12px;display:flex;gap:10px;align-items:center}
+.hx{flex:none;width:18px;height:20px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(135deg,#e6eeeb,#9fb0aa 45%,#d3dfdb 70%,#7d918a)}.gold .hx{width:27px;height:30px;background:linear-gradient(135deg,#f6e3a1,#c9a227 45%,#f3d97e 70%,#a67c12)}
+.award ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:0 16px}.award li a{display:flex;gap:8px;align-items:center;min-height:32px;font-size:15px;line-height:1.25}
+@media(max-width:900px){.hero .awards{grid-template-columns:minmax(0,1fr)}.award li a{min-height:44px}}
 .cbadge{display:block;width:176px;aspect-ratio:1;margin:0 auto 8px}.cbadge svg{display:block;width:100%;height:100%}.grid .k2{margin:0}.grid .c p{flex:none}
 /* Print or save as PDF: only the sheet, on one page. 0.1 mm less than A4, because a rounded pixel more would make a second page. */
 .cprint{display:none}

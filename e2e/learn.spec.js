@@ -6,7 +6,7 @@ const LAB = '10-local-model';
 test('the main pages open signed out, with no script errors', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  for (const [path, heading] of [['/', 'Change your trade. Build your first app.'], ['/labs', 'Labs'], ['/certification', 'Flisk Foundations'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs'], ['/books', 'The handbook books']]) {
+  for (const [path, heading] of [['/', 'Change your trade. Build your first app.'], ['/labs', 'Labs'], ['/certification', 'Certificates'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs'], ['/books', 'The handbook books']]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   }

@@ -59,7 +59,7 @@ The certification gets what the course certificate already has: an A4 sheet to p
 
 The person still sees their own score, with the score for each area, because that tells them what to study. If there is ever a second exam (Builder, in 0003), it is another certification, not a higher score.
 
-The page of the certification also lists the course certificates (added 2026-12-27: people looked for them there). They stand in a section of their own under the exam, in silver, each with how you get it.
+The page of the certification also lists the course certificates (added 2026-12-27: people looked for them there). At the top, the exam in gold and the names of the course certificates in silver stand side by side, because a link to a list further down was not noticed. Under the exam, a section of their own shows each badge and how you get it.
 
 ### 5. One does not become the other
 
