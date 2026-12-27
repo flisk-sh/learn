@@ -14,12 +14,17 @@ docs:
 steps:
   - id: resource
     task: Add a backend called api
-    explain: A resource is one service. Flisk writes its service.json. Each lab has its own folder, so this lab makes its own project first when its folder has none.
+    explain: "A resource is one service. Flisk writes its service.json. Each lab has its own folder, so make a project first. --stack puts the service in a group: pre-alpha is Flisk's name for the group of things you are still trying out. --path says which folder to write, services, then the stack, then the name."
+    show: |-
+      flisk project --yes
+      flisk resource api --type backend --stack pre-alpha --path services/pre-alpha/api --yes
     cmd: "[ -d .flisk ] || flisk project --yes; flisk resource api --type backend --stack pre-alpha --path services/pre-alpha/api --yes"
     expect: Flisk says the api resource was created, and services/pre-alpha/api holds a service.json.
     files: []
   - id: list
     task: Check that Flisk sees it
+    explain: "The output also has a line about a database. Every Flisk project has a place for one, and your api does not use it yet."
     cmd: flisk status
     expect: "Stacks shows pre-alpha: 1 resource. Services stay stopped until you run flisk up pre-alpha."
+    hint: "If Stacks is empty, do step 1 first. It adds the service that this step looks for."
     files: []

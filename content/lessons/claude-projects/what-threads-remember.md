@@ -16,10 +16,10 @@ A thread ends, and the next one starts without its conversation. If you correct 
 | --- | --- |
 | A rule for every thread of this project | **Project instructions** |
 | A decision or a trap found on the way | **Project memory**. Say "remember this" |
-| How to build and test one repository | `CLAUDE.md` in that repository |
-| A procedure with several steps | A **skill** |
-| A mistake that a machine can find | A **test** or a check in CI |
-| Why you chose A and not B | A short **decision record** in the repository |
+| How to build and test one repository | `CLAUDE.md` in that repository, a text file that Claude reads first |
+| A procedure with several steps | A **skill**, a file with instructions that Claude opens when the task fits |
+| A mistake that a machine can find | A **test**, or a check in **CI**, the computer that tests each change on GitHub |
+| Why you chose A and not B | A short **decision record** in the repository: one page with the choice and the reason |
 
 Choose the strongest place that fits. A test catches a mistake every time. A note only helps when somebody reads it.
 
@@ -36,7 +36,11 @@ You can read and delete the notes in **Project settings**, under **Memory**.
 
 ## What does not come along
 
-From a repository, a cloud thread loads `CLAUDE.md` and the skills. It does **not** load that repository's hooks, permission rules or MCP servers from `.mcp.json`. For those services, connect them to your claude.ai account.
+From a repository, a cloud thread loads `CLAUDE.md` and the skills. It does **not** load three other things from it:
+
+- **Hooks**: commands that Claude Code runs by itself at a fixed moment, for example before each commit.
+- **Permission rules**: the list of what Claude may do without asking.
+- **MCP servers** from `.mcp.json`: connections to other services, such as your calendar or your database. Connect those to your claude.ai account instead.
 
 If a hook stops bad commits on your computer, it does not stop them in a cloud thread. Do the same check in CI.
 
@@ -53,3 +57,9 @@ Link them from `CLAUDE.md` and say when to read each one. A file that nothing li
 ## Try it
 
 Think of the last thing you had to tell an AI twice. Find its row in the table, and write it there.
+
+<details><summary>An example</summary>
+
+"Our prices are without tax." It is true for the whole project, so it goes into the project instructions. Better still is a test that fails when a page shows a price without the words "plus tax", because a machine can find that.
+
+</details>

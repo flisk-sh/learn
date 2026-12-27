@@ -21,7 +21,9 @@ steps:
     files: []
   - id: project
     task: Create the project
-    explain: --yes accepts the defaults, so nothing asks you questions.
+    explain: --yes accepts the defaults, so nothing asks you questions. When the folder already has a project, the check leaves it as it is.
+    show: cd my-app && flisk project --yes && ls
     cmd: mkdir -p my-app && cd my-app && { [ -d .flisk ] || flisk project --yes; } && ls
     expect: Flisk says the project was created, and ls shows package.json, AGENTS.md and a services folder.
+    hint: "Read the first line that starts with ✗. If it says that flisk is not found, do Lab 01 first: it installs Flisk."
     files: []

@@ -180,7 +180,7 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
     const product = productOfStep(step);
     if (product && exitCode !== 0 && exitCode !== 3) sendTrace(env, ctx, stepRow(lab, { ...step, product }, `failed, exit ${exitCode}`));
     const kept = exitCode === 0 ? await labStepPassed(env, person, lab.id, step.id, Date.now() - start) : null;
-    return json(200, { ok: exitCode === 0, ...kept, exitCode, command: step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output, seconds: r.seconds }) }) });
+    return json(200, { ok: exitCode === 0, ...kept, exitCode, command: step.show || step.cmd, output, expect: step.expect, ...(exitCode !== 0 && { hints: hintFor(lab, step, { exitCode, output, seconds: r.seconds }) }) });
   }
 
   if (path === '/api/run') {

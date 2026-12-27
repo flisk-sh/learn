@@ -19,7 +19,7 @@ This course is by Flisk. Anthropic did not make it or check it. Projects are in 
 | **Standing context** | Instructions, memory, repositories and files that new threads start with |
 | **Overview** | The list of threads, and which of them wait for you |
 
-A thread normally runs in the cloud, so it goes on when you close your laptop. Each cloud thread has its own copy of the repository and its own branch. Two threads cannot overwrite each other's files, but their pull requests can still conflict, like those of two people.
+A thread normally runs in the cloud, so it goes on when you close your laptop. Each cloud thread has its own copy of the **repository**, the folder with your code and its history. It works on its own **branch**, a side line of that history, and then opens a **pull request**: it asks to put its change into the main line. Two threads cannot overwrite each other's files, but their pull requests can still conflict, like those of two people who changed the same sentence.
 
 The coordinator sees what threads **report**. It does not see every step they take. The full result is in the thread.
 
@@ -50,3 +50,9 @@ In claude.ai you may also have **classic projects**. They group chats and files.
 ## Try it
 
 Write down one goal of your own that has already needed three or more sessions. You will use it in the next lesson.
+
+<details><summary>An example</summary>
+
+"Our booking site answers fast and has no open errors." It needed a session in October for a slow page, one in November for a broken form, and one last week for a wrong price. The goal stays, and new tasks keep coming.
+
+</details>

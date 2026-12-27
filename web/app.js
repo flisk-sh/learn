@@ -16,7 +16,7 @@ void (async () => {
   // Each account has its own progress, files and answers in this browser. The account in use has them under the plain key, the
   // others under `<key>@<name>`. What a visitor did before the first sign-in goes to the account that signs in. After a sign-out
   // the progress of the last account stays on the page, as before.
-  const own = (k) => /^learn:(done|self|read|files|computer|exam|test:[a-z0-9-]+)$/.test(k);
+  const own = (k) => /^learn:(done|self|read|files|computer|exam|certname|test:[a-z0-9-]+)$/.test(k);
   const owner = () => raw.get('learn:owner', '');
   if (who && owner() !== who) {
     const before = owner();
@@ -55,7 +55,7 @@ void (async () => {
     account.append(name, other, out);
     // The "Try it safely" box is for a signed-in learner: Platform needs the sign-in to start a practice session.
     for (const box of $$('[data-safe]')) box.hidden = false;
-    for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab, or a lesson with commands, to start your computer.'));
+    for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), ...('noComputer' in card.dataset ? [] : [el('p', '', 'Open any lab, or a lesson with commands, to start your computer.')]));
   } else {
     const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.append(a);
   }
@@ -83,7 +83,10 @@ void (async () => {
     store.set('learn:self', d);
     history.replaceState(null, '', location.pathname);
   }
-  const finished = (key) => { const [, lab, steps] = key.split(':'); return lab ? marked(lab).size >= Number(steps) : readSet().has(key); };
+  const testPassed = (course) => store.get(`learn:test:${course}`, null)?.passed === true;
+  const finished = (key) => {
+    if (key.startsWith('test:')) return testPassed(key.slice(5)); const [, lab, steps] = key.split(':'); return lab ? marked(lab).size >= Number(steps) : readSet().has(key);
+  };
   const paint = () => {
     for (const a of $$('[data-item]')) {
       a.dataset.done = finished(a.dataset.item) ? '1' : '';
@@ -98,7 +101,9 @@ void (async () => {
     const go = $('[data-continue]'), items = $$('.items [data-item]');
     if (go && items.length && items.some((a) => a.dataset.done)) {
       const next = items.find((a) => !a.dataset.done);
-      go.textContent = next ? 'Continue' : 'Start again';
+      const test = next?.dataset.item.startsWith('test:'), certificate = !next && $('[data-certificate]');
+      go.textContent = test ? 'Take the course test' : next ? 'Continue' : certificate ? 'See your certificate' : 'Start again';
+      if (certificate) go.href = '#learn-code';
       if (go.dataset.fliskEvent) go.dataset.fliskEvent = go.dataset.fliskEvent.replace('.start', '.continue'); // not a new start
       if (next) go.href = next.getAttribute('href');
     }
@@ -270,7 +275,7 @@ void (async () => {
       print(where.textContent, 'at'); print(` $ ${command}\n`, 'cmd');
       const r = await send('/api/run', () => ({ command }));
       if (r.error) print(`${r.error}\n`, 'bad');
-      else { if (r.output) print(`${r.output}\n`); if (r.exitCode) print(`(exit ${r.exitCode})\n`, 'bad'); if (r.folder) where.textContent = r.folder; }
+      else { if (r.output) print(`${r.output}\n`); if (r.exitCode) print(r.exitCode === 124 ? 'The command ran out of time, so the computer stopped it (exit 124). Try it once more: a first run also downloads what it needs.\n' : r.exitCode === 127 ? '(exit 127: there is no such command. Look for a typing mistake)\n' : `(exit ${r.exitCode})\n`, 'bad'); if (r.folder) where.textContent = r.folder; }
       field.disabled = false; panel.dataset.busy = ''; if (!r.waiting) say(''); if (!lost(r) && computer) field.focus({ preventScroll: true });
     };
     $('[data-line]', panel).addEventListener('submit', async (e) => { e.preventDefault(); const command = field.value.trim(); if (field.disabled) return; field.value = ''; await run(command); });
@@ -458,7 +463,8 @@ void (async () => {
     import('/certificate.js').then((m) => {
       const made = m.certificateParts(a, { login: who || a.login, date: (lang) => utcDay(a.started, lang), until: (lang) => utcDay(a.validUntil, lang), url }, {
         lang: store.get('learn:certlang', LANG), chose: (lang) => store.set('learn:certlang', lang),
-        save: (name) => post('/api/certificate/name', { course: a.kind || 'foundations', started: a.started, name }),
+        save: (name) => post('/api/certificate/name', { course: a.kind || 'foundations', started: a.started, name }).then((r) => { if (!r.error) store.set('learn:certname', name || null); return r; }),
+        suggest: store.get('learn:certname', ''),
         saved: () => { names[a.started] = a.name; shown(true); return a.badge.public ? 'Saved. Your public page shows it when it is built again, in a few hours.' : 'Saved.'; },
         tools: { el, button },
       });
@@ -692,13 +698,21 @@ void (async () => {
   const cert = $('[data-certificate]');
   if (cert) {
     const state = $('[data-certificate-state]', cert), kind = cert.dataset.certificate;
-    const earned = (c, checks) => {
+    const lessonList = (slugs) => {
+      const ul = el('ul');
+      for (const slug of slugs) { const li = el('li'); li.append(link(`/courses/${kind}/${slug}`, $(`[data-item="${kind}/${CSS.escape(slug)}"] b`)?.textContent || slug)); ul.append(li); }
+      return ul;
+    };
+    const earned = (c, checks, result) => {
       $('[data-sample]', cert)?.remove(); // the real one takes its place
       const title = el('h3', '', checks?.length ? 'Your app passed every check' : 'You have this certificate'); title.tabIndex = -1;
       const more = el('p', 'm', 'It is also with your results on the '); more.append(link('/exam/foundations', 'exam page'), '. Delete my results there deletes it too.');
-      state.replaceChildren(title, ...(checks?.length ? [list(checks)] : []), badgePanel(c), more);
+      state.replaceChildren(title, ...(checks?.length ? [list(checks)] : []), ...(result ? score(result) : []), badgePanel(c), more);
+      if (c.asked && !testPassed(kind)) { store.set(`learn:test:${kind}`, { passed: true }); paint(); }
       if (checks) title.focus({ preventScroll: true });
     };
+    // How many were right is said here, once. It is not on the certificate, and it is not kept.
+    const score = ({ right, of, lessons }) => [el('p', '', `${right} of ${of} right.`), ...(lessons.length ? [el('p', '', 'What you missed is in these lessons:'), lessonList(lessons)] : [])];
     const MARK = { ok: 'Done', bad: 'To fix', wait: 'Wait', skip: 'Not yet' };
     const list = (checks) => {
       const ul = el('ul', 'checks');
@@ -776,7 +790,7 @@ void (async () => {
           e.preventDefault(); go.disabled = true; say.replaceChildren();
           const r = await post('/api/certificate/send', { course: kind, started: open.started, answers: pick });
           go.disabled = false;
-          if (r.certificate) { store.set(KEY, null); earned(r.certificate, []); return; }
+          if (r.certificate) { store.set(KEY, { passed: true }); earned(r.certificate, [], r.result); paint(); return; }
           if (r.status === 410) { store.set(KEY, null); test = { ...test, open: null, nextAt: null }; begin(r.error); return; }
           if (r.passed !== false) { say.append(alert(`${r.error || 'That did not work. Try again.'} Your answers are kept in this browser.`)); return; }
           store.set(KEY, null); missed(r);
@@ -784,11 +798,11 @@ void (async () => {
         state.replaceChildren(title, form, say); title.focus({ preventScroll: true });
       };
       const missed = (r) => {
-        const title = el('h3', '', 'Not passed yet'), ul = el('ul'); title.tabIndex = -1;
-        for (const slug of r.lessons) { const li = el('li'); li.append(link(`/courses/${kind}/${slug}`, $(`[data-item="${kind}/${CSS.escape(slug)}"] b`)?.textContent || slug)); ul.append(li); }
+        const title = el('h3', '', 'Not passed yet'), ul = lessonList(r.lessons); title.tabIndex = -1;
         state.replaceChildren(title, el('p', '', `${r.right} of ${r.of} right. ${test.pass} are needed to pass.`), el('p', '', 'Read these lessons again. The answers that you missed are there:'), ul, el('p', '', `You can take the test again at ${at(r.nextAt)}.`));
         title.focus({ preventScroll: true }); cert.scrollIntoView();
       };
+      if (testPassed(kind)) { store.set(KEY, null); paint(); } // the results were deleted since
       begin();
     };
     const start = async () => {
@@ -860,7 +874,7 @@ void (async () => {
       const title = el('h1', 'big', `${percent}%`); title.tabIndex = -1; title.style.outline = '0';
       const head = el('p', '', `${n} of ${S.qs.length} right. ${percent >= 70 ? 'That is above the 70% pass mark.' : 'The pass mark is 70%.'}`);
       const out = [title, head, ...scoreCard(areas)];
-      const again = el('div', 'row left'); again.style.margin = '24px 0 40px'; again.append(button('Try again', 'p', () => location.reload())); out.push(again);
+      const again = el('div', 'row left'); again.style.margin = '24px 0 40px'; again.append(button('Try again', 'p', () => location.reload()), ...(new Set(S.qs.map((q) => q.domain)).size === 1 ? [link(`/courses/${S.qs[0].domain}`, 'Back to the course', 'b')] : [])); out.push(again);
       const wrong = S.qs.filter((q) => !right(q));
       if (wrong.length) { out.push(el('h2', '', 'What you missed')); for (const q of wrong) { const c = el('div', 'c'); c.style.marginBottom = '16px'; c.append(el('h3', '', q.q), el('p', '', `Answer: ${q.o.filter((o) => o.ok).map((o) => o.t).join('; ')}`), why(q)); out.push(c); } }
       examBox.replaceChildren(...out); scrollTo(0, 0); title.focus({ preventScroll: true });

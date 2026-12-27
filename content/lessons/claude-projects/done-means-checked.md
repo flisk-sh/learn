@@ -55,3 +55,9 @@ Look yourself at what is hard to undo: the structure, the data, money, access, a
 ## Try it
 
 Write one sentence for your project: "A change is done when ...". Put it into the instructions.
+
+<details><summary>An example</summary>
+
+"A change is done when it is live, you opened the changed page on a phone and a computer width, and you wrote down what you saw."
+
+</details>

@@ -9,7 +9,7 @@ sources:
 ---
 "Nothing is happening" has a cause. Find out what a thread waits for **before** you wake it.
 
-## Ask one question
+## Send one message
 
 ```text
 For every open thread: what did you ask it to do, what did it
@@ -64,4 +64,4 @@ The number of pull requests alone rewards small ones. Then change **one** rule, 
 4. **Day 4.** Give the project one way to check its work.
 5. **Day 5.** Add one weekly chore. Look at the usage and the four numbers.
 
-Then take the [course test](/courses/claude-projects#certificate). It has 10 questions, and you may keep the lessons open.
+Then take the [course test](/courses/claude-projects#learn-code). It has 10 questions, and you may keep the lessons open.

@@ -7,7 +7,7 @@ sources:
   - [Unblock a thread, https://code.claude.com/docs/en/claude-projects#unblock-a-thread-waiting-on-approval]
   - [Auto mode, https://code.claude.com/docs/en/permission-modes#eliminate-prompts-with-auto-mode]
 ---
-Flisk is built with many projects and one owner. The most useful thing we learned: agents usually build faster than the owner can answer. **The time goes on waiting for a yes**, on asking for the same yes twice, and on reports that do not show whether an order was heard. More agents do not fix that. Clear rules do.
+Flisk is built with many projects and one owner. This is our experience, not a measurement: agents often build faster than the owner can answer. **Then the time goes on waiting for a yes**, on asking for the same yes twice, and on reports that do not show whether an order was heard. More agents do not fix that. Clear rules do.
 
 ## Three kinds of change
 
@@ -44,3 +44,11 @@ When you answer, say what your yes covers. "Yes, merge the two text fixes, not t
 ## Try it
 
 Write three lines for your own project: what Claude may decide alone, what has your standing yes, and what always waits for you.
+
+<details><summary>An example</summary>
+
+- Alone: texts, colours, tests, and which of two tools to use, as long as it can be undone.
+- Standing yes: merge fixes when all checks pass and no comment is open.
+- Always me: prices, emails to customers, deleting data, new accounts.
+
+</details>
