@@ -40,6 +40,17 @@ test('the practice exam explains an answer and gives a result', async ({ page })
   await expect(page.getByRole('heading', { level: 1, name: /%$/ })).toBeVisible();
 });
 
+test('the practice exam starts when Start is pressed before the questions are here', async ({ page }) => {
+  let send;
+  const held = new Promise((done) => { send = done; });
+  await page.route('**/exam.json', async (route) => { await held; await route.continue(); });
+  await page.goto('/exam');
+  await page.locator('[data-mode]').first().click();
+  await expect(page.locator('#question')).toHaveCount(0);
+  send();
+  await expect(page.locator('#question')).toBeVisible();
+});
+
 test('the practice exam in Ukrainian: the right answers of the English one give 100%', async ({ page, request }) => {
   const english = (await (await request.get('/exam.json')).json()).questions, uk = (await (await request.get('/uk/exam.json')).json()).questions;
   await page.goto('/uk/exam');
@@ -488,6 +499,7 @@ test('the certificate for labs comes with the last step, and its page says what 
   await steps.nth(3).getByRole('link', { name: 'See your certificate: First Program in JavaScript' }).click();
   await expect(panel.getByRole('img', { name: /^Course certificate: dev-learner, First Program in JavaScript/ })).toBeVisible();
   await expect(panel.locator('.csheet')).toContainText('All 4 lab steps were checked by a command.');
+  await expect.poll(() => panel.evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBeLessThan(120); // the link ends at the certificate, right under the header
   await expect(panel.getByText('how many lab steps we checked, 4 of 4')).toBeVisible();
   await page.goto(`${site}/uk/exam/foundations`);
   await expect(page.getByText(/^Лаби пройдено/)).toBeVisible();
