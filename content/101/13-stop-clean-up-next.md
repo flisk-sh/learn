@@ -37,11 +37,11 @@
 
 ## You should see
 
-After `flisk down`, `flisk networks --stack shop` shows each service as `✗ [stopped]`. `flisk eject --dry-run` lists the generated files under `.flisk/.flisk-out/`, which are git-ignored.
+After `flisk down`, `flisk networks --stack shop` shows each service as `✗ [stopped]`. `flisk status` can say `unknown`, because Tilt no longer answers. That is right after a stop. `flisk eject --dry-run` lists the generated files under `.flisk/.flisk-out/`, which are git-ignored. The list is long. You need only its size.
 
 ## What just happened
 
-`flisk down` stops the containers of this project. Your code, your `service.json` files, and your `.env` stay where they are. Agent checkpoints are kept in Docker volumes, so they survive a `down`.
+`flisk down` stops the containers of this project. Your code, your `service.json` files, and your `.env` stay where they are. Agent checkpoints are kept in Docker volumes, so they survive a `down`. The images that Docker built stay too, so the next start is fast. `docker images` lists them, and `docker rmi <name>` deletes one to free disk space.
 
 `flisk eject` does not turn your project into plain Compose. It documents what Flisk generated. Read [leaving Flisk](https://github.com/flisk-sh/flisk-cli/blob/main/docs/leaving-flisk.md) for what you keep: your code, your own Dockerfiles, and your `service.json` files. It also says plainly what you would have to rebuild.
 

@@ -36,7 +36,7 @@ Found 1 stack:
 
 shop
   2 resources
-  Services:
+  Resources:
     orders-api
     shop-web
 ```
@@ -52,9 +52,11 @@ The framework list names `react` (the default), `vue`, `svelte`, `preact`, `lit`
 
 ## What just happened
 
-Flisk created a React website in `services/shop/shop-web`. Its `service.json` has three extra features turned on: `api-client`, `env-config`, and `api-index`. These let the website call your API without you typing its address. You will see where they come from in [Lab 9](09-generated-files-and-drift.md).
+Flisk created a React website in `services/shop/shop-web`. Its `service.json` has three extra features turned on: `api-client`, `env-config`, and `api-index`. These let the website call your API without you typing its address. You will see where they come from in [What Flisk wrote, and drift](09-generated-files-and-drift.md).
 
 A **stack** is just a name in each `service.json`. Because both services say `"stack": "shop"`, they start together.
+
+Flisk also wrote `"dependsOn": ["orders-api"]` into the website's `service.json`, because the stack already has an API. So the website starts after the API.
 
 ## Ask your AI agent instead
 

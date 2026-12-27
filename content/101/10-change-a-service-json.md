@@ -1,17 +1,17 @@
 # Lab 10: Change a service.json
 
-**Goal:** change how a service runs by editing the one file you own, and watch Flisk update everything else.
+**Goal:** change how a service runs in its `service.json`, and see how Flisk finds what no longer fits.
 **Time:** 10 minutes. **Previous:** [Lab 9](09-generated-files-and-drift.md). **Next:** [Lab 11](11-more-kinds-of-service.md).
 
 ## Steps
 
-1. Open `services/shop/shop-web/service.json` and make the website wait for the API:
+1. Open `services/shop/shop-web/service.json` in your editor and find this line. Flisk wrote it when you added the website, and it makes the website wait for the API:
 
    ```json
    "dependsOn": ["orders-api"],
    ```
 
-   Replace the existing `"dependsOn": [],` line. Keep the JSON valid.
+   You change nothing here. A service with an empty list, `[]`, waits for nobody.
 
 2. Open `services/shop/orders-api/service.json` and change the port from `4000` to `4100`:
 
@@ -19,19 +19,29 @@
    "port": 4100,
    ```
 
-3. Ask Flisk whether anything is out of date:
+   Keep the comma, or the file is no longer valid JSON.
+
+3. Ask Flisk whether everything still fits together:
 
    ```bash
    flisk config verify
    ```
 
-4. Preview the start:
+   It does not. The `Dockerfile` in the same folder still says `4000`.
+
+4. Open `services/shop/orders-api/Dockerfile`, change `4000` to `4100` in its three places (`PORT`, `EXPOSE` and the health check), and verify again:
+
+   ```bash
+   flisk config verify
+   ```
+
+5. Preview the start:
 
    ```bash
    flisk up shop --dry-run
    ```
 
-5. If the stack is running, apply the change:
+6. If the stack is running, apply the change:
 
    ```bash
    flisk up shop --force
@@ -41,7 +51,14 @@
 
 ## You should see
 
-`flisk config verify` tells you your edit is newer than the generated files, and what to do:
+The first `flisk config verify` names the file that disagrees, and the fix:
+
+```text
+❌ 1 port mismatch:
+    services/shop/orders-api/service.json port 4100 disagrees with services/shop/orders-api/Dockerfile: PORT 4000 (expected 4100), EXPOSE 4000 (expected 4100), healthcheck 4000 (expected 4100)
+```
+
+The second one has no `❌`. If you have started the stack before, it also says that your edit is newer than the generated files:
 
 ```text
 ⚠️  Configuration issues found:
@@ -52,26 +69,26 @@ The dry run still lists both services. `flisk resources --ports` now shows `orde
 
 ## What just happened
 
-You edited two sources and Flisk regenerated what depends on them on the next `flisk up`: the Compose entry, the gateway routes, the health check, and the startup order. `dependsOn` makes Flisk start `orders-api` and wait for it to be healthy before it starts `shop-web`.
+You changed a port in one place, and Flisk found the other place that knew the old one. On the next `flisk up` it writes everything it generates again: the Compose entry, the gateway routes and the health check. `dependsOn` makes Flisk start `orders-api` and wait for it to be healthy before it starts `shop-web`.
 
 Compare this with the drift lab. A hand edit to a generated file is blocked. An edit to `service.json` is the supported way to change things, so Flisk accepts it and rebuilds the outputs.
 
 ## Try it yourself
 
-- Put the port back to `4000` and run `flisk config verify` again. It flags the edit each time, until `flisk up` regenerates the outputs.
+- Put the port back to `4000` in `service.json` only, and run `flisk config verify` again. Then repair the `Dockerfile` too.
 - Read the [service.json reference](https://github.com/flisk-sh/flisk-cli/blob/main/docs/service-json.md) for every field you can set.
 
 ## Ask your AI agent instead
 
 ```text
-Change orders-api to use port 4100 and make shop-web depend on orders-api. Edit only service.json files. Then run flisk config verify and flisk up shop --dry-run and tell me what Flisk says.
+Change orders-api to use port 4100, in its service.json and its Dockerfile. Do not edit generated files. Then run flisk config verify and flisk up shop --dry-run and tell me what Flisk says.
 ```
 
 ## Checkpoint
 
-- [ ] `flisk config verify` noticed your `service.json` edit.
+- [ ] `flisk config verify` found the port that did not match, and is clean again.
 - [ ] `flisk resources --ports` shows the new port.
-- [ ] You can say which file you edited and which files Flisk rewrote.
+- [ ] You can say what `dependsOn` in `shop-web` does.
 
 ## Stuck?
 

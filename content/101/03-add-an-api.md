@@ -36,7 +36,9 @@ Resource details:
 ✅ Resource created successfully!
 ```
 
-The folder holds `Dockerfile`, `package.json`, `service.json`, `src/index.ts`, `tests/`, and `tsconfig.json`. Your `service.json` looks like this (shortened):
+The folder holds `Dockerfile`, `biome.json`, `package.json`, `service.json`, `src/`, `tests/`, `tsconfig.json` and `tsconfig.test.json`.
+
+Flisk also prints `Next steps` with `bun install` and `flisk up`. Leave them for now: Lab 5 starts everything. Your `service.json` looks like this (shortened):
 
 ```json
 {
@@ -62,7 +64,7 @@ Flisk wrote a small working API (a Hono server in `src/index.ts`) with `/health`
 | `healthCheckPath` | The address Flisk checks to know the service is healthy. |
 | `stack` | The group this service starts with. |
 
-You have not written a Dockerfile for the stack, a Compose file, or gateway settings. Flisk generates those when you start.
+You have not written a Compose file or gateway settings: Flisk generates those when you start. The `Dockerfile` in the folder is a starting point for use outside Flisk. `flisk up` builds from one that it generates itself.
 
 ## Ask your AI agent instead
 
