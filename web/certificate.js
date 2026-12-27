@@ -103,6 +103,9 @@ export function sampleSheet(kind, { lang, date, url, id, ...steps }) {
     .replace(/<\/svg>$/, `<text transform="translate(1915 1330) rotate(-24)" text-anchor="middle" font-size="430" font-weight="800" letter-spacing="20" fill="#b3261e" fill-opacity=".16" font-family="'Flisk Sans',Arial,sans-serif">${word}</text></svg>`);
 }
 
+/** The badge of one kind, for a page that shows many: each drawing keeps its own ids. */
+export const kindBadge = (kind, lang) => badge((LOOK[kind][lang] || LOOK[kind].en).badge).replace(/ id="/g, ` id="${kind}-`).replace(/url\(#/g, `url(#${kind}-`);
+
 // ---- fonts inside a picture. A picture made from an SVG does not see the fonts of the page, so the picture gets the files it needs as
 // data. The files and their letters are those of flisk.si/assets/fonts/flisk-sans.css, at the same commit. raw.githubusercontent.com lets
 // every site read them.

@@ -59,6 +59,8 @@ The certification gets what the course certificate already has: an A4 sheet to p
 
 The person still sees their own score, with the score for each area, because that tells them what to study. If there is ever a second exam (Builder, in 0003), it is another certification, not a higher score.
 
+The page of the certification also lists the course certificates (added 2026-12-27: people looked for them there). They stand in a section of their own under the exam, in silver, each with how you get it.
+
 ### 5. One does not become the other
 
 Course certificates never add up to a certification, and the exam does not ask for any. A course page may say "Ready for the exam?", because a course prepares for it.

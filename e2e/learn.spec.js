@@ -236,6 +236,18 @@ test('a session that ended is not shown as signed in', async ({ page, baseURL })
   await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
 });
 
+test('the certification page shows a silver badge for each course, and a card leads to its certificate', async ({ page }) => {
+  await page.goto('/certification');
+  await page.getByRole('link', { name: 'See the certificates of the courses' }).click();
+  const cards = page.locator('#course-certificates a.c');
+  const all = await cards.count();
+  expect(all).toBeGreaterThan(15);
+  await expect(page.locator('#course-certificates svg')).toHaveCount(all);
+  await cards.filter({ hasText: 'Working with Claude Projects' }).click();
+  await expect(page).toHaveURL(/\/courses\/claude-projects#certificate$/);
+  await expect(page.locator('#certificate')).toBeVisible();
+});
+
 test('the real exam: a closed page loses nothing, and the result can be deleted', async ({ page }) => {
   test.skip(Boolean(process.env.BASE_URL), 'an exam on the live site belongs to a person');
   test.setTimeout(90_000); // 40 questions, one by one: more than the usual 30 seconds on a busy computer
