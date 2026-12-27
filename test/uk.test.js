@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
 import { build } from '../scripts/build.mjs';
 import { allWords, liveWords, mark, ukQuestions, withCode } from '../scripts/uk.mjs';
+import { WANTS_UK } from '../src/lang-choice.js';
 import { itemPath } from '../src/site.js';
 import { hasLatin, translator } from '../web/translate.js';
 
@@ -145,6 +146,22 @@ describe('two languages, one site', () => {
   });
   test('only the first page chooses a language by itself', () => {
     for (const [path, html] of pages) expect(html.includes('location.replace('), path).toBe(path === '/');
+  });
+  test('one choice for every flisk.si site: the cookie, an older choice here, the browser, English', () => {
+    const wants = ({ cookie = '', old = null, languages = ['en-US'] }) => new Function('document', 'localStorage', 'navigator', `return ${WANTS_UK}`)({ cookie }, { getItem: () => old }, { languages });
+    expect(wants({ cookie: 'a=1; flisk_lang=uk; b=2', old: '"en"' })).toBe(true);
+    expect(wants({ cookie: 'flisk_lang=en', old: '"uk"', languages: ['uk'] })).toBe(false);
+    expect(wants({ cookie: 'flisk_lang=en; flisk_lang=uk' })).toBe(true); // the older one of a single site comes first
+    expect(wants({ cookie: 'flisk_lang=de', old: '"en"', languages: ['uk'] })).toBe(false);
+    expect(wants({ cookie: 'flisk_lang=de', languages: ['de', 'uk-UA', 'en'] })).toBe(true);
+    expect(wants({ languages: ['en', 'uk'] })).toBe(false);
+    expect(wants({ languages: ['de'] })).toBe(false);
+  });
+  test('a click on the other language keeps it for every flisk.si site', () => {
+    const click = /onclick="([^"]*)"/.exec(pages.get('/'))[1];
+    const kept = (hostname) => { const written = []; new Function('document', 'location', 'localStorage', click)({ set cookie(v) { written.push(v); } }, { hostname, protocol: 'https:' }, { removeItem: (k) => written.push(`no ${k}`) }); return written; };
+    expect(kept('learn.flisk.si')).toEqual(['flisk_lang=; Path=/; Max-Age=0', 'flisk_lang=uk; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.flisk.si; Secure', 'no learn:lang']);
+    expect(kept('localhost')).toEqual(['flisk_lang=uk; Path=/; Max-Age=31536000; SameSite=Lax; Secure', 'no learn:lang']);
   });
   test('the note for the build never reaches a page', () => {
     for (const html of [...pages.values(), ...ukrainian.pages.values()]) expect(html).not.toContain('<!--as-is');

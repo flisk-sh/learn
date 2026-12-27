@@ -19,7 +19,7 @@ flisk-sh/chat already works this way: the English sentence is the key, and its U
 1. **Own addresses.** `/uk`, `/uk/courses/node-react` and so on, made from the same templates as the English page. A person can share one, and a search engine can find it (`hreflang`, sitemap). Nothing on the server changes.
 2. **The English text is the key.** `content/uk/pages.yaml` has what stands on finished pages. `content/uk/live.yaml` has what appears later, and only that file goes to the browser. `web/translate.js` has the rules: `{}` for any text, `{n}` for a number, and `{0:урок|уроки|уроків}` for the word that goes with it.
 3. **What the page says later** is translated in the browser by `web/uk.js`, before it is painted. `app.js` and the server stay in English and do not know about it. An English visitor downloads nothing more.
-4. **Who gets which.** The choice is kept in the browser (`learn:lang`). Only the first page acts on it by itself: with a stored choice of Ukrainian, or with no choice and a browser that asks for Ukrainian first. Every other address shows what it says, so a link always opens what was sent.
+4. **Who gets which.** Since 2026-12-27 the choice is the cookie `flisk_lang`, one for every flisk.si site (flisk-sh/.github ADR 0017), and only a click in the header writes it. An older choice in `learn:lang` still counts when there is no such cookie. Only the first page acts on it by itself: with a choice of Ukrainian, or with no choice and a browser that asks for Ukrainian before English. Every other address shows what it says, so a link always opens what was sent.
 5. **"Ти"**, short sentences, and no verb that asks whether you are a man or a woman. Names of buttons in other products stay as those products show them.
 
 ## What stays English

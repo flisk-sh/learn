@@ -68,7 +68,7 @@ test('the practice exam in Ukrainian: the right answers of the English one give 
 test('a sign-in that failed and a wrong address speak the chosen language', async ({ page }) => {
   await page.goto('/auth/done');
   await expect(page.getByRole('heading', { level: 1, name: 'Sign-in did not finish' })).toBeVisible();
-  await page.evaluate(() => localStorage.setItem('learn:lang', '"uk"'));
+  await page.evaluate(() => { document.cookie = 'flisk_lang=uk; Path=/'; });
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Вхід не завершено' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Спробуй ще раз' })).toHaveAttribute('href', '/auth/login');

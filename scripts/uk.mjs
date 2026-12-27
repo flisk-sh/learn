@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { AS_IS, esc, SITE } from '../src/site.js';
 import { ATTRIBUTES, hasLatin, translator } from '../web/translate.js';
+import { WANTS_UK, keepLanguage } from '../src/lang-choice.js';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const text = (path) => readFileSync(at(path), 'utf8');
@@ -111,11 +112,11 @@ export const ukWordsFile = (paths) => `// Made by scripts/build.mjs from content
 
 /** Where "Українська" goes on a page that is only in English: its course, the list of labs, or the first page. */
 const nearest = (path, here) => [path.split('/').slice(0, 3).join('/'), `/${path.split('/')[1]}`].find((p) => here.has(p)) ?? '/';
-// Who chose Ukrainian, or has a browser that asks for it first and chose nothing, gets it on the first page. Any other address stays what it is.
-const FIRST = `<script>try{const l=JSON.parse(localStorage.getItem('learn:lang'));if(l==='uk'||(!l&&/^uk/i.test(navigator.language)))location.replace('/uk'+location.search+location.hash)}catch{}</script>\n`;
+// Who chose Ukrainian on any flisk.si site, or chose nothing and has a browser that asks for it, gets it on the first page. Any other address stays what it is.
+const FIRST = `<script>if(${WANTS_UK})location.replace('/uk'+location.search+location.hash)</script>\n`;
 
 // In the link itself, so that a click counts before the scripts of the page have arrived.
-const choose = (lang) => `onclick="try{localStorage.setItem('learn:lang','&quot;${lang}&quot;')}catch{}"`;
+const choose = (lang) => `onclick="${keepLanguage(lang)}"`;
 
 /** The link to the other language in the header, and the same for search engines. `lang` is the language of this page. */
 export function withLanguages(html, path, lang, here) {

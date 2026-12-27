@@ -8,6 +8,7 @@ import { MODEL_SECONDS, courseId, endedIn, hintFor, inLabDir, inLessonDir, isSel
 import { PROVIDERS } from './site.js';
 import { fliskSession } from './flisk-session.js';
 import { logError } from './log.js';
+import { WANTS_UK } from './lang-choice.js';
 import { nameCookie } from './name-cookie.js';
 import { withSecurityHeaders } from './security-headers.js';
 import { failed, sendTrace, traced } from './trace.js';
@@ -25,13 +26,13 @@ const MAX_OUTPUT = 12_000;
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
 // A page of its own for a sign-in that failed. The Worker does not know the reader's language, so both are in it, and the browser shows the
-// one that was chosen on the site (docs/adr/0023). English without JavaScript.
+// one that was chosen on a flisk.si site, or the browser's (docs/adr/0023). English without JavaScript.
 const message = (en, uk, status) => html(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>${en[0]} | Flisk Learn</title><link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1"><link rel="stylesheet" href="/app.css"><script src="https://flisk.si/assets/bar.js" defer></script><script src="https://flisk.si/assets/footer.js" defer></script></head>
 <body><main class="w slim"><h1>${en[0]}</h1><p>${en[1]}</p><a class="b p" href="/">See all courses</a></main>
 <template><h1>${uk[0]}</h1><p>${uk[1]}</p><a class="b p" href="/uk">Усі курси</a></template>
-<script>{let l;try{l=JSON.parse(localStorage.getItem('learn:lang'))}catch{}if(l==='uk'||(!l&&/^uk/i.test(navigator.language))){document.documentElement.lang='uk';document.title='${uk[0]} | Flisk Learn';document.querySelector('main').replaceChildren(document.querySelector('template').content)}}</script></body></html>`, status);
+<script>if(${WANTS_UK}){document.documentElement.lang='uk';document.title='${uk[0]} | Flisk Learn';document.querySelector('main').replaceChildren(document.querySelector('template').content)}</script></body></html>`, status);
 // Signing in sets the session, and the GitHub name in a cookie the static pages can read to say who is signed in.
 const signedIn = async (site, login, id) => {
   const res = await auth.finish(site, { login, id }, '/labs');
