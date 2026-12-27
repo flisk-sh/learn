@@ -314,5 +314,5 @@ export default {
     logError('[learn]', err);
     failed(request, err);
     return json(500, { error: 'Something broke on our side.' });
-  })), { routes: ROUTES, slowMs: (MODEL_SECONDS + 5) * 1000 }),
+  })), { routes: ROUTES, slowMs: (MODEL_SECONDS + 5) * 1000, browser: true }),
 };

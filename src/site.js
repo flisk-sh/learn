@@ -46,6 +46,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
 <link rel="stylesheet" href="/fonts/fonts-9eff8e87.css" data-flisk-bar-font>
 <link rel="stylesheet" href="/app.css">
+<script src="/api/trace.js" defer></script>
 <script src="/app.js" defer></script>
 <script src="https://flisk.si/assets/bar.js" data-product="Learn" data-icon="learn-ai" data-accent="#22C55E" data-siblings="Cilytics,Ranker" data-text="Learn Flisk with short courses, labs and an exam." defer></script>
 <script defer data-domain="learn.flisk.si" src="https://flisk.sh/a.js"></script>
