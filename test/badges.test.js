@@ -321,6 +321,21 @@ describe('the status route', () => {
     expect((await s.get('/api/badge/ABCDEFGHJKMN/extra')).status).toBe(404);
     expect(calls).toEqual([]);
   });
+  test('the list is read from storage once, and again only after a badge changed', async () => {
+    const s = site(), me = s.person('ada', 7);
+    const { started } = await pass(s, me, 7);
+    const list = async () => (await s.get('/api/badges/public.json')).body.badges.map((b) => b.login);
+    expect(await list()).toEqual([]);
+    const { storage } = s.object('public').record, real = storage.list;
+    let reads = 0;
+    storage.list = (...args) => { reads += 1; return real(...args); };
+    await me('publish', { started });
+    expect([await list(), await list(), await list()]).toEqual([['ada'], ['ada'], ['ada']]);
+    expect(reads).toBe(1);
+    await me('unpublish', { started });
+    expect([await list(), await list()]).toEqual([[], []]);
+    expect(reads).toBe(2);
+  });
   test('storage that does not answer is a 503, never a withdrawn badge or an empty list', async () => {
     const s = site(), me = s.person('ada', 7);
     const r = await pass(s, me, 7);

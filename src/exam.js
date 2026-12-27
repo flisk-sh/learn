@@ -284,8 +284,17 @@ export class ExamRecord {
 
   // The object named "public": one key `b:<code>` for each badge its owner made public.
   async publicBadges(action, { code, codes, row }) {
-    if (action === 'list') return reply(200, { badges: [...(await this.storage.list({ prefix: 'b:' }))].map(([key, v]) => ({ code: key.slice(2), ...onlyPublic(v) })) });
-    if (action === 'remove') { await this.storage.delete((codes || []).filter((c) => BADGE_CODE.test(c)).map((c) => `b:${c}`)); return reply(200, { ok: true }); }
+    // Anyone may ask for the list, and it reads a row for each badge. So it is read once and kept until a badge changes: every Durable
+    // Object of the account shares one daily limit of rows (flisk-sh/gel ADR 0019).
+    if (action === 'list') {
+      this.publicList ??= [...(await this.storage.list({ prefix: 'b:' }))].map(([key, v]) => ({ code: key.slice(2), ...onlyPublic(v) }));
+      return reply(200, { badges: this.publicList });
+    }
+    if (action === 'remove') {
+      await this.storage.delete((codes || []).filter((c) => BADGE_CODE.test(c)).map((c) => `b:${c}`));
+      this.publicList = undefined;
+      return reply(200, { ok: true });
+    }
     if (!BADGE_CODE.test(code)) return reply(400, { error: 'bad code' });
     const had = await this.storage.get(`b:${code}`);
     if (action === 'get') {
@@ -294,6 +303,7 @@ export class ExamRecord {
     }
     if (had && had.id !== row.id) return reply(409, { error: 'That code is taken.' });
     await this.storage.put(`b:${code}`, onlyPublic(row));
+    this.publicList = undefined;
     return reply(200, { ok: true });
   }
 
