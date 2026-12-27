@@ -205,6 +205,10 @@ async function practice(path, request, env, person, fetchImpl, ctx) {
 
 const EXAM_SIGN_IN = { error: 'Sign in with GitHub to take the exam.', signIn: true };
 const CERTIFICATE_SIGN_IN = { error: 'Sign in with GitHub to get your code and check your app.', signIn: true };
+// A page that was opened as one account does nothing after a switch to another one (flisk-sh/connectors ADR 0133). The page sends
+// the name it was opened with. A page without the name is from before this check.
+const OLD_TAB = 'You switched to another account in another tab. Nothing was changed. Reload this page.';
+const isOldTab = async (as, request, env) => { const person = as && await signedInPerson(request, env); return Boolean(person && person.login !== as); };
 const signedInPerson = (request, env) => (env.DEV_LOGIN ? { login: env.DEV_LOGIN, id: 1 } : auth.read(request, env));
 
 export async function handle(request, env, { fetchImpl = fetch, cache = globalThis.caches?.default, ctx } = {}) {
@@ -212,6 +216,8 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
   const path = url.pathname;
   const origin = env.PUBLIC_ORIGIN || url.origin;
   const site = { ...env, PUBLIC_ORIGIN: origin };
+
+  if (path.startsWith('/api/') && await isOldTab(request.headers.get('x-flisk-account'), request, site)) return json(409, { error: OLD_TAB });
 
   if (request.method === 'GET' || request.method === 'HEAD') {
     if (path === '/healthz') return new Response('ok');
@@ -256,6 +262,8 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
   if (request.method !== 'POST') return json(405, { error: 'GET or POST' });
   if (!auth.fromOurPages(request, site)) return json(403, { error: 'This request did not come from the site.' });
   if (path === '/auth/logout') {
+    const as = new URLSearchParams((await request.text()).slice(0, 200)).get('as');
+    if (await isOldTab(as, request, site)) return message(['You are still signed in', 'You switched to another account in another tab. Nothing was changed. <a href="/">Open Flisk Learn</a>.'], ['Ти досі в системі', 'У іншій вкладці вибрано інший акаунт. Нічого не змінилося. <a href="/">Відкрити Flisk Learn</a>.'], 409);
     const headers = new Headers({ location: '/' });
     headers.append('set-cookie', auth.signOut(site));
     headers.append('set-cookie', nameCookie(''));

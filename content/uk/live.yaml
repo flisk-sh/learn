@@ -5,6 +5,8 @@
 # ---- everywhere
 "Sign in": "Увійти"
 "Sign out": "Вийти"
+"Switch account": "Змінити акаунт"
+"You switched to another account in another tab. Nothing was changed. Reload this page.": "У іншій вкладці вибрано інший акаунт. Нічого не змінилося. Онови цю сторінку."
 "Signed in as {}": "Ти в акаунті {0}"
 "Open any lab, or a lesson with commands, to start your computer.": "Відкрий будь-яку лабу або урок із командами, щоб запустити свій комп’ютер."
 "Finished": "Завершено"

@@ -6,28 +6,53 @@ void (async () => {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   // Only an https address or a page of this site becomes a link.
   const link = (href, text, cls) => { const a = el('a', cls, text); if (href.startsWith('https://') || href.startsWith('/')) a.href = href; return a; };
-  const store = {
+  // The site sets a readable cookie with the GitHub name next to the real, unreadable session cookie. It only draws the page;
+  // the server checks the session on every action.
+  const who = /(?:^|;\s*)learn_name=([A-Za-z0-9_-]{1,39})/.exec(document.cookie)?.[1] || '';
+  const raw = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } },
   };
+  // Each account has its own progress, files and answers in this browser. The account in use has them under the plain key, the
+  // others under `<key>@<name>`. What a visitor did before the first sign-in goes to the account that signs in. After a sign-out
+  // the progress of the last account stays on the page, as before.
+  const own = (k) => /^learn:(done|self|read|files|computer|exam|test:[a-z0-9-]+)$/.test(k);
+  const owner = () => raw.get('learn:owner', '');
+  if (who && owner() !== who) {
+    const before = owner();
+    let keys = [];
+    try { keys = Object.keys(localStorage); } catch { /* private window */ }
+    if (before) {
+      // The old key goes first, because a nearly full browser has no room for both. When the new one does not fit, the old one comes back.
+      const move = (from, to) => { const v = localStorage.getItem(from); localStorage.removeItem(from); try { localStorage.setItem(to, v); } catch { localStorage.setItem(from, v); } };
+      for (const k of keys.filter(own)) move(k, `${k}@${before}`);
+      for (const k of keys.filter((x) => x.endsWith(`@${who}`))) move(k, k.slice(0, -who.length - 1));
+    }
+    raw.set('learn:owner', who);
+  }
+  // A tab that was open before a switch keeps to the account it was opened with.
+  const keyOf = (k) => (who && own(k) && ![who, ''].includes(owner()) ? `${k}@${who}` : k);
+  const store = { get: (k, d) => raw.get(keyOf(k), d), set: (k, v) => raw.set(keyOf(k), v) };
   // The language of this page. What this file says in English is translated on the Ukrainian pages by web/uk.js (docs/adr/0023).
   const LANG = document.documentElement.lang || 'en';
   const LIMIT = 'Flisk has used its free requests for today, so computers, answers and sign-in are paused until 00:00 UTC. Courses and the practice exam still work.';
+  // The server refuses an account that is not the one signed in now: this tab is from before a switch.
+  const AS = who ? { 'x-flisk-account': who } : {};
   const post = async (path, body) => {
-    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', ...AS }, body: JSON.stringify(body) }).catch(() => null);
     if (!res) return { error: 'No connection. Try again.' };
     const data = await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Try again.' }));
     return { ...data, status: res.status };
   };
 
-  // ---- who: the site sets a readable cookie with the GitHub name next to the real, unreadable session cookie. It only
-  // draws the page; the server checks the session on every action.
-  const who = /(?:^|;\s*)learn_name=([A-Za-z0-9-]{1,39})/.exec(document.cookie)?.[1] || '';
+  // ---- who is signed in
   const account = $('[data-account]');
   if (who) {
     const name = el('span', '', who); name.dataset.fliskLogin = ''; name.translate = false;
-    const out = el('form'); out.method = 'post'; out.action = '/auth/logout'; out.append(el('button', '', 'Sign out'));
-    account.append(name, out);
+    const out = el('form'); out.method = 'post'; out.action = '/auth/logout';
+    const as = el('input'); as.type = 'hidden'; as.name = 'as'; as.value = who; out.append(as, el('button', '', 'Sign out'));
+    const other = link('/auth/login?switch=1', 'Switch account'); other.dataset.switch = '';
+    account.append(name, other, out);
     // The "Try it safely" box is for a signed-in learner: Platform needs the sign-in to start a practice session.
     for (const box of $$('[data-safe]')) box.hidden = false;
     for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), el('p', '', 'Open any lab, or a lesson with commands, to start your computer.'));
@@ -35,7 +60,7 @@ void (async () => {
     const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.append(a);
   }
   // Sign-in returns to /labs. Go back to the page the learner left.
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#learn-code' : '')); });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-signin],[data-switch]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#learn-code' : '')); });
   const back = store.get('learn:back', '');
   if (who && back) { store.set('learn:back', null); if (location.pathname === '/labs' && /^(\/uk)?\/(labs|courses|guides|exam)\/[a-z0-9/-]+(#learn-code)?$/.test(back)) location.replace(back); }
 
@@ -531,7 +556,7 @@ void (async () => {
     const moment = (t) => new Date(t).toLocaleString(LANG, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
     let open = null, mine = null, tick, sending = false;
     const load = async () => {
-      const res = await fetch('/api/exam').catch(() => null);
+      const res = await fetch('/api/exam', { headers: AS }).catch(() => null);
       if (!res) return { error: 'No connection. Open this page again when you are online.' };
       return res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Try again.' }));
     };
@@ -764,7 +789,7 @@ void (async () => {
     };
     const start = async () => {
       if (!who) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
-      const res = await fetch(`/api/certificate?course=${encodeURIComponent(kind)}`).catch(() => null);
+      const res = await fetch(`/api/certificate?course=${encodeURIComponent(kind)}`, { headers: AS }).catch(() => null);
       const me = res ? await res.json().catch(() => ({ error: res.status === 429 ? LIMIT : 'The site sent an answer we could not read. Open this page again.' })) : { error: 'No connection. Open this page again when you are online.' };
       if (me.signIn) { const a = link(cert.dataset.signinHref, 'Sign in with GitHub to start', 'b p'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; state.replaceChildren(a); return; }
       if (me.error) { state.replaceChildren(el('p', '', me.error)); return; }
