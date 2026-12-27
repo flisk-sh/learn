@@ -4,6 +4,7 @@ track: foundations
 level: beginner
 duration_min: 8
 mode: guide
+after: [01-installed]
 goal: "Create a new Flisk project in an empty folder."
 build: A project folder that Flisk recognises, ready for its first service.
 needs:

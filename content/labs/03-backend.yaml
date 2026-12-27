@@ -4,6 +4,7 @@ track: first-service
 level: beginner
 duration_min: 10
 mode: guide
+after: [01-installed]
 goal: "Add your first backend service to the project and see Flisk pick it up."
 build: An api service in services/pre-alpha/api, counted in flisk status.
 needs:
