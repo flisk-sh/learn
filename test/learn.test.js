@@ -130,6 +130,20 @@ describe('what the Worker still answers', () => {
   test('the readable name cookie signs nobody in', async () => {
     expect((await post('/api/computer', {}, { cookie: 'learn_name=ada' })).status).toBe(401);
   });
+  test('a tab from before a switch to another account changes nothing and shows nothing', async () => {
+    const cookie = await signedIn('ben'), old = { cookie, 'x-flisk-account': 'ada' };
+    const send = (path, headers, body = '{}') => handle(new Request(`${ORIGIN}${path}`, { method: 'POST', headers: { origin: ORIGIN, ...headers }, body }), baseEnv, { fetchImpl: async () => { throw new Error('nothing may be called'); } });
+    for (const path of ['/api/computer', '/api/file', '/api/exam/delete', '/api/certificate/name']) expect((await send(path, old)).status).toBe(409);
+    expect((await get('/api/exam', baseEnv, old)).status).toBe(409);
+    const out = await send('/auth/logout', { cookie }, 'as=ada');
+    expect(out.status).toBe(409);
+    expect(out.headers.getSetCookie()).toEqual([]);
+    expect((await send('/auth/logout', { cookie }, 'as=ben')).status).toBe(303);
+    // The same account, a page from before this check, and an ended session go on as they did.
+    expect((await get('/api/exam/count', baseEnv, { cookie, 'x-flisk-account': 'ben' })).status).not.toBe(409);
+    expect((await get('/api/exam/count', baseEnv, { cookie })).status).not.toBe(409);
+    expect((await send('/api/computer', { 'x-flisk-account': 'ada' })).status).toBe(401);
+  });
   test('signing out clears the session and the name', async () => {
     const res = await handle(new Request(`${ORIGIN}/auth/logout`, { method: 'POST', headers: { origin: ORIGIN } }), baseEnv);
     expect(res.status).toBe(303);

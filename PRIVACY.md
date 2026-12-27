@@ -17,6 +17,7 @@ Your progress stays in this browser (`localStorage`). It is not sent to us, and 
 | `learn:files` | The lab and lesson files that you save in the editor, so that they come back on a new computer. Never a `.env` file. They go to your own Fleet computer and nowhere else |
 | `learn:exam` | Your answers while an exam is open; removed when they are sent |
 | `learn:test` | Your answers while a course test is open, one entry for each course; removed when they are sent |
+| `learn:owner` | The GitHub name whose progress is under the keys above. When you switch to another account, the progress, files and answers of the first one stay in this browser under the same keys with `@` and its name, and come back when you switch back |
 | `learn:back` | The page to return to after you sign in; removed when you are back |
 | `learn:lang` | The language you chose for the site, `en` or `uk` |
 | `learn:certlang` | The language you chose for your certificate, `en` or `uk` |

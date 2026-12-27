@@ -187,6 +187,34 @@ test('a key in .env is not kept in the browser', async ({ page, baseURL }) => {
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('secret');
 });
 
+test('each account has its own progress, and an old tab keeps to its own', async ({ page, baseURL }) => {
+  const as = (value) => page.context().addCookies([{ name: 'learn_name', value, url: baseURL }]);
+  const read = (p) => p.evaluate(() => ({ now: localStorage.getItem('learn:read'), owner: localStorage.getItem('learn:owner'), ada: localStorage.getItem('learn:read@ada'), ben: localStorage.getItem('learn:read@ben') }));
+  const finish = (p) => p.locator('[data-finish]').evaluate((a) => { a.addEventListener('click', (e) => e.preventDefault()); a.click(); });
+  await page.goto('/courses/agents/pick-where-it-runs');
+  await finish(page); // before the sign-in: it goes to the account that signs in
+  await as('ada');
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Switch account' })).toHaveAttribute('href', '/auth/login?switch=1');
+  const first = (await read(page)).now;
+  expect(first).toContain('pick-where-it-runs');
+
+  await as('ben');
+  const other = await page.context().newPage();
+  await other.goto('/courses/agents/a-computer-from-fleet');
+  expect(await read(other)).toEqual({ now: null, owner: '"ben"', ada: first, ben: null });
+  await finish(page); // the old tab of ada
+  expect(await read(other)).toEqual({ now: null, owner: '"ben"', ada: first, ben: null });
+  await finish(other);
+
+  await as('ada');
+  await other.reload();
+  const back = await read(other);
+  expect(back.now).toBe(first);
+  expect(back.ada).toBe(null);
+  expect(back.ben).toContain('a-computer-from-fleet');
+});
+
 test('a session that ended is not shown as signed in', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
   await page.route('**/api/*', (route) => route.fulfill({ status: 401, json: { error: 'Start free with GitHub to open a computer.', signIn: true } }));
