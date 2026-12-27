@@ -487,6 +487,7 @@ test('the test at the end of a course: not passed names the lessons, passed give
   await answer(2);
   await panel.getByRole('button', { name: 'Надіслати відповіді' }).click();
   await expect(panel.locator('.csheet')).toContainText('Основи Tilt для Flisk');
+  await expect(panel.locator('.csheet')).not.toContainText('undefined'); // a course certificate has no end date
   await expect(panel.getByText('прохідний бал, 8 з 10')).toBeVisible();
   await page.goto(`${site}/exam/foundations`);
   await expect(page.getByText(/^Your course test passed on/)).toBeVisible();
