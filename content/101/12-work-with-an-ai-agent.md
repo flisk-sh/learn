@@ -50,7 +50,7 @@ Your agent can then start the stack, check status, restart a service, and read a
 
 ## Rules to give your agent
 
-Put these in your agent's instructions file (`AGENTS.md`, `CLAUDE.md`, or similar):
+`flisk project` already wrote an `AGENTS.md` with rules like these into your project. Open it and read them. If your agent uses another file, or your project is older, put these in:
 
 ```text
 - Create services with `flisk resource <name> --type backend|frontend|worker|mcp|agent --stack <stack> --yes`.

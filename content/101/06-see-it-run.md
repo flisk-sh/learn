@@ -47,7 +47,7 @@ The API answers with its starter health response:
 {"status":"ok","service":"orders-api"}
 ```
 
-`flisk open` opens the website in your browser. It shows the starter page, `shop-web`, "Frontend resource created with Flisk".
+`flisk open` opens the website in your browser. It shows the starter page: the name `shop-web`, the words "Flisk frontend", and a box with the answer of your API.
 
 If Flisk had to move to another port, add it to every URL, for example `http://api.my-shop.localhost:8080/api/orders/health`.
 
@@ -60,7 +60,7 @@ You did not set up any hostnames. Flisk's gateway (Traefik) routes by name:
 | `api.my-shop.localhost/api/orders` | `orders-api` |
 | `app.my-shop.localhost/shop-web` | `shop-web` |
 
-The pattern is `<service type>.<project>.localhost`. The `/api/orders` part comes from the service name, `orders-api`. Names ending in `.localhost` work on your machine only, and the gateway listens on `127.0.0.1`, so nobody else on your network can reach it.
+APIs are at `api.<project>.localhost` and websites at `app.<project>.localhost`. The `/api/orders` part comes from the service name, `orders-api`. Names ending in `.localhost` work on your machine only, and the gateway listens on `127.0.0.1`, so nobody else on your network can reach it.
 
 ## Ask your AI agent instead
 
@@ -76,6 +76,6 @@ Use flisk status and flisk networks --stack shop to tell me which services are r
 
 ## Stuck?
 
-- **`✗ ... [stopped]`:** the stack is not up. Start it with `flisk up shop` and wait for green in the Tilt dashboard.
+- **`✗ ... [stopped]`:** the service is not running. Did you start the stack? Then run `flisk status`: it says why a service failed. If not, start it with `flisk up shop` and wait for green in the Tilt dashboard.
 - **`curl` cannot resolve the name:** use `curl -H "Host: api.my-shop.localhost" http://127.0.0.1/api/orders/health`, adding the port if Flisk chose one.
 - **Machine-readable output:** `flisk status --json` and `flisk networks --json` print JSON. Agents use these.

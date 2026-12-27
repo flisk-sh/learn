@@ -35,13 +35,15 @@ Flisk prints each step. The lines that matter:
 ```text
 ✓ Created: .flisk/project.json
 ✓ Created: .env (the defaults work as-is)
-✓ Added to .gitignore: .env, .env.*, !.env.example, .flisk/.flisk-out/, .flisk/.project-id, .flisk/smoke/, node_modules/
+✓ Added to .gitignore: .env, .env.*, !.env.example, ...
+✓ Added agent skills: .claude/skills, .agents/skills and AGENTS.md (start with flisk-build)
+✓ Added .github/workflows/flisk.yml: it runs on every push and pull request
 
 ✅ Project configuration complete!
 
 Next steps:
-  1. flisk resource api --type backend --stack app   # scaffold a service
-  2. flisk up app                                     # start it
+  1. flisk resource api --type backend --stack main   # scaffold a service
+  2. flisk up main                                    # start it
 ```
 
 ## What just happened
@@ -52,6 +54,9 @@ Next steps:
 | Generated runtime files (the Tiltfile, gateway, base image) | `.flisk/.flisk-out/` | Flisk. Do not edit. |
 | Secrets, with a random database password and a random login secret | `.env` | You can, but the defaults work. It is git-ignored. |
 | Database setup | `services/platform/database-management/docker-compose.yml` | Flisk |
+| Rules and skills for AI coding agents | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/` | You can add to them |
+| A check on GitHub that runs on every push and pull request | `.github/workflows/flisk.yml` | You. Delete it if you do not want it |
+| Files that Docker images are built from | `shared-platform-engineering/` | Flisk. It is git-ignored |
 
 Your secrets are in `.env`, and Flisk added `.env` to `.gitignore` so it is not committed.
 
