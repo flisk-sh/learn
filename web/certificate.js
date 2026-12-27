@@ -84,6 +84,10 @@ export const LOOK = {
     en: { title: 'Cloudflare Workers Basics', skills: 'Workers  ·  Static assets  ·  KV  ·  D1  ·  Durable Objects  ·  Free plan', badge: { lines: ['Workers', 'basics'], ribbon: 'TEST PASSED' } },
     uk: { title: 'Основи Cloudflare Workers', skills: 'Workers  ·  Статичні файли  ·  KV  ·  D1  ·  Durable Objects  ·  Безкоштовний план', badge: { lines: ['Основи', 'Workers'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
   },
+  'claude-projects': {
+    en: { title: 'Working with Claude Projects', skills: 'Goals  ·  Instructions  ·  Threads  ·  Approvals  ·  Checking results  ·  Routines', badge: { lines: ['Claude', 'Projects'], ribbon: 'TEST PASSED' } },
+    uk: { title: 'Робота з Claude Projects', skills: 'Цілі  ·  Інструкції  ·  Треди  ·  Дозволи  ·  Перевірка результатів  ·  Регулярні завдання', badge: { lines: ['Claude', 'Projects'], ribbon: 'ТЕСТ СКЛАДЕНО' } },
+  },
 };
 export const EXAM = { work: 'exam', asked: 40, mark: 70 }; // RULES in src/exam.js; a test compares them
 const LANGUAGES = [['en', 'English'], ['uk', 'Українська']];

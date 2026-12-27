@@ -29,4 +29,5 @@ export const CERTIFICATES = {
   docker: { work: 'test', title: 'Docker Basics for Flisk', version: '1' },
   tilt: { work: 'test', title: 'Tilt Basics for Flisk', version: '1' },
   cloudflare: { work: 'test', title: 'Cloudflare Workers Basics', version: '1' },
+  'claude-projects': { work: 'test', title: 'Working with Claude Projects', version: '1' },
 };

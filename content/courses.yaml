@@ -230,6 +230,21 @@ courses:
     chapters:
       - title: From your address to one repair
         items: [business/add-your-website, business/read-the-answers, business/fix-one-thing, lab:77-one-repair]
+  - id: claude-projects
+    track: tools
+    title: "Claude Projects: direct many threads at once"
+    level: Basic
+    icon: skills
+    text: Give Claude a goal instead of a task. Set up a project in Claude Code, let threads work side by side, keep the decisions that are yours, and get results that were checked.
+    learn: [Say when a project is better than one session, Write instructions that stop threads from guessing, Ask for a result and not for steps, Decide what needs your yes, Find out why a thread is stuck]
+    before: You have used an AI assistant before. To try it, a paid Claude plan with Projects. To read it, nothing.
+    chapters:
+      - title: Start a project
+        items: [claude-projects/what-a-project-is, claude-projects/set-up-a-project, claude-projects/give-it-work]
+      - title: Stay in charge
+        items: [claude-projects/who-decides-what, claude-projects/what-threads-remember, claude-projects/done-means-checked]
+      - title: Keep it running
+        items: [claude-projects/routines-and-cost, claude-projects/when-it-gets-stuck]
   - id: docker
     track: tools
     title: Docker, as far as Flisk needs it
