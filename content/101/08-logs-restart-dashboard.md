@@ -39,7 +39,7 @@
 
 ## What just happened
 
-`flisk logs` prints a snapshot, not a live stream. For a live stream, use the log pane in the Tilt dashboard. `flisk restart` stops and starts a Flisk-generated Compose container directly (no image rebuild), so the rest of the stack keeps serving; local-process resources, imported Tiltfiles, and `--rebuild` run `tilt trigger` instead.
+`flisk logs` prints a snapshot, not a live stream. For a live stream, use the log pane in the Tilt dashboard. `flisk restart` stops and starts a Flisk-generated Compose container directly (no image rebuild), so the rest of the stack keeps serving. With `--rebuild` it builds the image again first.
 
 Both commands talk to Tilt on its default port, 10350. If yours runs on another port, add `--port <n>`.
 
@@ -60,4 +60,5 @@ Agents can also ask for JSON with `flisk logs --json` and `flisk restart orders-
 ## Stuck?
 
 - **`No Tilt` or connection errors:** the stack is not running. Start it with `flisk up shop`.
+- **`flisk logs` prints nothing:** the service has not written a line, usually because it never started. `flisk status` says why.
 - **Too much output:** lower `--tail` or narrow `--since`.

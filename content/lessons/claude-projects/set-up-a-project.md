@@ -46,7 +46,7 @@ The code is in the repository booking-web.
   access or goes live for users.
 ```
 
-The last two lines matter most. Without them a thread asks too much, or too little.
+The last two rules matter most: what a thread may decide, and what it must ask. Without them a thread asks too much, or too little.
 
 ## Tools and access
 
@@ -62,3 +62,9 @@ A change to the instructions reaches **new** threads. A thread that is already r
 ## Try it
 
 Create a project for the goal from the last lesson, or write its instructions in a text file if you have no access yet. Read them as somebody who knows nothing about your work. What would they have to ask?
+
+<details><summary>What is missing most often</summary>
+
+How to check the work (question 3) and what to do when something is missing (question 4). "Test it well" is not an answer to question 3. "Run `npm test`, then open the booking page and book a table" is.
+
+</details>

@@ -60,7 +60,9 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 `;
 }
 
-const signCard = `<div class="sign" data-signcard><h3><a href="${SIGN_IN}" data-signin data-flisk-event="sign_in">Get a computer for the labs</a></h3><a class="b p" href="${SIGN_IN}" data-signin data-flisk-event="sign_in">Start free with GitHub</a><p>No card. Free to start. You can read, and take the practice exam, without signing in.</p></div>`;
+const signCardFor = (computer) => `<div class="sign" data-signcard${computer ? '' : ' data-no-computer'}><h3><a href="${SIGN_IN}" data-signin data-flisk-event="sign_in">Get a computer for the labs</a></h3><a class="b p" href="${SIGN_IN}" data-signin data-flisk-event="sign_in">Start free with GitHub</a><p>No card. Free to start. You can read, and take the practice exam, without signing in.</p></div>`;
+
+const signCard = signCardFor(true);
 
 // ---- one course
 export const itemPath = (course, item) => (item.lab ? `/labs/${item.lab.id}` : `/courses/${course.id}/${item.slug}`);
@@ -69,6 +71,8 @@ const itemKey = (course, item) => (item.lab ? `lab:${item.lab.id}:${item.lab.ste
 const itemsOf = (course) => course.chapters.flatMap((c) => c.items);
 // The steps that Flisk Analytics counts, only for a course that ends in an app of the learner's own. Its list shows ten names, so there are few, and each says which course.
 const stepOf = (course, step) => (step && CERTIFICATES[course.id]?.work === 'app' ? ` data-flisk-event="${course.id}.${step}"` : '');
+// A course that ends in a test (docs/adr/0032): the test is one more line of the outline, or nobody finds it. #learn-code is the place on the course page where it starts.
+const testOf = (course) => (CERTIFICATES[course.id]?.work === 'test' ? { key: `test:${course.id}`, href: `/courses/${course.id}#learn-code`, title: 'Course test', size: count(TEST.asked, 'question') } : null);
 const lastLesson = (chapters) => chapters.flatMap((c) => c.items).findLast((i) => !i.lab);
 const finishOf = ({ chapters }, item) => (item === lastLesson(chapters) ? 'finish' : item === lastLesson(chapters.slice(0, Math.ceil(chapters.length / 2))) ? 'halfway' : '');
 const facts = (course) => {
@@ -76,11 +80,12 @@ const facts = (course) => {
   return [course.level, time(items.reduce((n, i) => n + i.minutes, 0)), lessons ? count(lessons, 'lesson') : '', labs ? count(labs, 'lab') : '', CERTIFICATES[course.id] ? 'course certificate' : ''].filter(Boolean);
 };
 const card = (course) => `<a class="c tone-${course.track}" href="/courses/${course.id}" data-progress="${esc(itemsOf(course).map((i) => itemKey(course, i)).join(' '))}"><span class="cover">${icon(course.icon, 'art')}<span class="lvl">${esc(course.level)}</span></span><h3>${esc(course.title)}</h3><div class="m">${facts(course).slice(1).join(' · ')}</div><p>${esc(course.text)}</p><div class="meter" hidden><i></i></div><span class="m" data-count hidden></span></a>`;
+const testRow = (course, t = testOf(course)) => (t ? `<div class="c"><h3><span class="n">${course.chapters.length + 1}</span>Your certificate</h3><ul class="items"><li><a href="${t.href}" data-item="${esc(t.key)}"><span class="tick"></span><b>${t.title}</b><span class="kind">${t.size}</span></a></li></ul></div>` : '');
 const row = (course, item) => `<li><a href="${itemPath(course, item)}" data-item="${esc(itemKey(course, item))}"><span class="tick"></span><b>${esc(item.title)}</b><span class="kind${item.lab ? ' is-lab' : ''}">${item.lab ? 'Lab · ' : ''}${item.minutes} min</span></a></li>`;
 
 // ---- career paths
 const minutesOf = (courses) => courses.reduce((n, c) => n + itemsOf(c).reduce((m, i) => m + i.minutes, 0), 0);
-const route = (p) => `<ol class="route">${p.courses.map((c) => `<li>${icon(c.icon)}<span>${esc(c.title)}</span></li>`).join('')}</ol>`;
+const route = (p) => `<ol class="route">${p.courses.map((c) => `<li>${icon(c.icon)}<a href="/courses/${c.id}">${esc(c.title)}</a></li>`).join('')}</ol>`;
 const pathCard = (p) => `<article class="pc pc-${p.id}"><p class="pc-time">${count(p.courses.length, 'course')} · about ${count(Math.round(minutesOf(p.courses) / 60), 'hour')}</p><h3>${esc(p.title)}</h3><p>${esc(p.who)}</p>${route(p)}<p class="get"><b>You walk away with:</b> ${esc(p.outcome)}</p><a class="b white" href="/paths/${p.id}">See this path</a></article>`;
 export const pathPage = (p) => layout({
   path: `/paths/${p.id}`, nav: '/', title: `${p.title} | Flisk Learn`, description: `${p.who} ${p.outcome}`,
@@ -145,12 +150,12 @@ export const coursePage = (course, track, note = '', guides = []) => {
   const first = itemsOf(course)[0];
   return layout({
     path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text, ...(CERTIFICATES[course.id]?.picture && { picture: { file: `/og/${course.id}.png`, alt: CERTIFICATES[course.id].picture } }),
-    body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p>${coursePath(course, 'course')}<div class="go"><a class="b p" data-continue${stepOf(course, 'start')} href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCard}</div></div>
+    body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p>${coursePath(course, 'course')}<div class="go"><a class="b p" data-continue${stepOf(course, 'start')} href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCardFor(itemsOf(course).some((i) => (i.lab ? !i.lab.steps.every(isSelfStep) : i.computer === 'fleet')))}</div></div>
 <section class="s"><div class="w two"><div>
 ${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you will learn</h3><ul>${course.learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
 <h2 style="font-size:24px;margin:8px 0 0">Course outline</h2>
 ${noteOf(note)}${course.chapters.map((ch, i) => `<div class="c"><h3><span class="n">${i + 1}</span>${esc(ch.title)}</h3><ul class="items">${ch.items.map((it) => row(course, it)).join('')}</ul></div>`).join('\n')}
-</div><div>
+${testRow(course)}</div><div>
 ${sampleCard(course)}${course.before ? `<div class="c"><h3>Before you start</h3><p style="margin:8px 0 0">${esc(course.before)}</p></div>` : ''}
 ${course.book?.length ? `<div class="c"><h3>Read in the handbook</h3><p style="margin:8px 0 0">${refLinks(course.book).split(' · ').join('<br>')}</p><p class="m" style="margin:8px 0 0">The page number is the one printed on the page. <a href="/books">About the books</a></p></div>` : ''}
 ${guides.length ? `<div class="c"><h3>Short answers</h3><p style="margin:8px 0 0">${guides.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join('<br>')}</p></div>` : ''}
@@ -159,7 +164,8 @@ ${course.area ? `<div class="c"><h3>Check yourself</h3><p style="margin:8px 0 12
   });
 };
 
-const toc = (course, current) => `<aside class="toc"><a href="/courses/${course.id}" class="toc-course">${esc(course.title)}</a><button type="button" class="sm" data-outline aria-expanded="false">Course outline</button><nav aria-label="Course outline">${course.chapters.map((ch) => `<h3>${esc(ch.title)}</h3>${ch.items.map((it) => `<a href="${itemPath(course, it)}" data-item="${esc(itemKey(course, it))}"${it === current ? ' aria-current="page"' : ''}><span class="tick" style="width:16px;height:16px;margin-top:4px"></span><span>${it.lab ? 'Lab: ' : ''}${esc(it.title)}</span></a>`).join('')}`).join('')}</nav></aside>`;
+const testLink = (course, t = testOf(course)) => (t ? `<h3>Your certificate</h3><a href="${t.href}" data-item="${esc(t.key)}"><span class="tick" style="width:16px;height:16px;margin-top:4px"></span><span>${t.title}</span></a>` : '');
+const toc = (course, current) => `<aside class="toc"><a href="/courses/${course.id}" class="toc-course">${esc(course.title)}</a><button type="button" class="sm" data-outline aria-expanded="false">Course outline</button><nav aria-label="Course outline">${course.chapters.map((ch) => `<h3>${esc(ch.title)}</h3>${ch.items.map((it) => `<a href="${itemPath(course, it)}" data-item="${esc(itemKey(course, it))}"${it === current ? ' aria-current="page"' : ''}><span class="tick" style="width:16px;height:16px;margin-top:4px"></span><span>${it.lab ? 'Lab: ' : ''}${esc(it.title)}</span></a>`).join('')}`).join('')}${testLink(course)}</nav></aside>`;
 const nextOf = (course, item) => { const all = itemsOf(course); return all[all.indexOf(item) + 1]; };
 
 // The learner's Fleet computer: the terminal and the editor beside a lab or a lesson. web/app.js makes it work.
@@ -184,16 +190,16 @@ const computerPanel = ({ what, note, folder, hidden = false, files = [] }) => `<
 <details class="about"><summary>About this computer</summary><p>${note} It stops by itself, usually after an hour. Files that you save in the editor stay in this browser and come back on the next computer.</p></details>
 </div></section>`;
 
-const OWN_LESSON = '<p class="own">Run the commands of this lesson on your own computer. They need something that a Fleet computer does not have, such as Docker or your own sign-in.</p>';
+const OWN_LESSON = '<p class="own">Run the commands of this lesson on your own computer. The computer that this site can open for you cannot run them.</p>';
 
 export const lessonPage = (course, item) => {
-  const next = nextOf(course, item), fleet = item.computer === 'fleet';
+  const next = nextOf(course, item), exam = testOf(course), fleet = item.computer === 'fleet';
   return layout({
     path: itemPath(course, item), nav: '/', title: `${item.title} | Flisk Learn`, description: item.description,
     body: `<div class="w read${fleet ? ' with-box" data-lesson="' + esc(course.id) : ''}">${toc(course, item)}<article class="prose">${coursePath(course, 'course')}${item.icons.length ? `<div class="icons">${item.icons.map((n) => icon(n)).join('')}</div>` : ''}<h1>${esc(item.title)}</h1><p class="m">${item.minutes} min</p>${item.computer === 'own' ? OWN_LESSON : ''}${item.html}
 ${readInBook(item.book || [])}
 <p class="src">Source: ${AS_IS[0]}${item.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}${AS_IS[1]}</p>
-<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}"${stepOf(course, finishOf(course, item))} href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', folder: `~/lessons/${course.id}`, files: item.files, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
+<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}"${stepOf(course, finishOf(course, item))} href="${next ? itemPath(course, next) : exam?.href || `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : exam ? 'Done. Take the course test' : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', folder: `~/lessons/${course.id}`, files: item.files, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
   });
 };
 
@@ -217,13 +223,15 @@ export const labsPage = (courses) => layout({
 const VISIT = /^echo (?:Open (https?:\/\/\S+) )?/;
 const stepCommand = (s) => {
   const visit = s.hand && VISIT.exec(s.cmd);
-  if (!visit) return `<div class="codebox"><pre><code>${esc(shownCommand(s.cmd))}</code></pre></div>`;
+  if (!visit) return `<div class="codebox"><pre><code>${esc(shownCommand(s.show || s.cmd))}</code></pre></div>`;
   return visit[1] ? `<p><a class="b sm" href="${esc(visit[1])}" target="_blank" rel="noopener">Open ${esc(visit[1].replace(/^https?:\/\//, ''))}</a></p>` : '';
 };
 
 export const labPage = (course, item) => {
-  const { lab } = item, next = nextOf(course, item);
+  const { lab } = item, next = nextOf(course, item), nextTest = testOf(course);
   const everyStepOwn = lab.steps.every(isSelfStep);
+  // Files of a step on the learner's own computer are named, with no Edit button: that opens a file on the Fleet computer.
+  const ownFiles = (s) => Boolean(lab.project || everyStepOwn || s.runs_on === 'own');
   return layout({
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
     body: `<div class="w read${everyStepOwn ? '' : ' with-box'}" data-lab="${esc(lab.id)}" data-most="${spoken(secondsFor(lab))}"${lab.history?.length ? ` data-history="${esc(lab.history.join(' '))}"` : ''}>
@@ -237,15 +245,15 @@ ${lab.after?.length || lab.continues?.length ? `<p class="before"><b>Do these fi
 ${everyStepOwn ? `<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>${lab.project ? 'Your repository is there, and so is the browser that shows your page.' : `It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that a Fleet computer does not have.`} Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
 ${lab.steps.some((s) => s.product) ? '<p class="m" data-notice>Stuck on a step? Skip it and keep building. When a step that uses a Flisk product does not work, or you skip it, Flisk gets the product, the lab, the step, the exit code or the button you pressed, and the version of Learn. Never your name, your files or the output. <a href="https://flisk.si/privacy/">Privacy</a></p>\n' : ''}<ol class="steps">${lab.steps.map((s, i) => `
 <li class="c" data-step="${esc(s.id)}"${isSelfStep(s) ? ' data-self-step' : ''}><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${isSelfStep(s) && !lab.project ? `<p class="own" data-own>${s.runs_on === 'own' ? 'Runs on your own computer, not on the Fleet computer.' : 'You check this one yourself.'}</p>` : ''}${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
-${lab.project && s.files.length ? `<p class="m">You write: ${s.files.map((f) => `<code>${esc(f)}</code>`).join(', ')}</p>` : ''}
+${ownFiles(s) && s.files.length ? `<p class="m">You write: ${s.files.map((f) => `<code>${esc(f)}</code>`).join(', ')}</p>` : ''}
 ${stepCommand(s)}
 <p><b>You pass when:</b> ${esc(s.expect)}</p>
-<div class="row left">${isSelfStep(s) ? `<button type="button" class="p sm" data-self="${esc(s.id)}" aria-pressed="false">I did this${s.runs_on === 'own' && !s.hand ? ' on my computer' : ''}</button>` : `<button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>`}${lab.project ? '' : s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
+<div class="row left">${isSelfStep(s) ? `<button type="button" class="p sm" data-self="${esc(s.id)}" aria-pressed="false">I did this${s.runs_on === 'own' && !s.hand ? ' on my computer' : ''}</button>` : `<button type="button" class="p sm" data-check="${esc(s.id)}">Check step ${i + 1}</button>`}${ownFiles(s) ? '' : s.files.map((f) => `<button type="button" class="sm" data-file="${esc(f)}">${f.endsWith('/') ? 'Add a file to' : 'Edit'} ${esc(f)}</button>`).join('')}</div>
 <pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p><ul class="next" data-hints hidden></ul>
 ${s.product ? `<div class="prod" data-product><span>This step uses <b>${esc(s.product)}</b>. Stuck?</span><button type="button" class="sm" data-report="failed" data-of="${esc(s.id)}">It did not work</button><button type="button" class="sm" data-report="could-not-try" data-of="${esc(s.id)}">Skip this step</button><span class="m" data-reported role="status"></span></div>` : ''}</li>`).join('')}
 </ol>
 <p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when". A step that only a Fleet computer can check stays unchecked until you open one.</p>
-<div class="pager"><a class="b" href="${next ? itemPath(course, next) : `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : 'Back to the course'}</a></div></div>
+<div class="pager"><a class="b" href="${next ? itemPath(course, next) : nextTest?.href || `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : nextTest ? 'Take the course test' : 'Back to the course'}</a></div></div>
 ${computerPanel({ what: 'lab', folder: `~/labs/${lab.id}`, hidden: everyStepOwn, note: `Commands run in <code>labs/${esc(lab.id)}</code> for up to ${spoken(secondsFor(lab))}. Each one starts a new shell, so put keys in a <code>.env</code> file there.` })}</div>`,
   });
 };

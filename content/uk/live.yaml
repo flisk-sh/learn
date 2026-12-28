@@ -414,3 +414,15 @@
 
 # ---- the course on Claude Projects
 "Working with Claude Projects": "Робота з Claude Projects"
+
+# ---- after two learners tried it: the course test, and what the terminal says
+"Read the output for the first line that says error, fix that, and press Check again. Still stuck? Ask in Ask the docs.": "Знайди у виводі перший рядок зі словом error, виправ це й натисни «Перевірити» ще раз. Не виходить? Запитай на сторінці «Запитай документацію»."
+"The command printed nothing. Compare it with \"You pass when\", fix that, and press Check again. Still stuck? Compare with the solution at the end of the lab, or ask in Ask the docs.": "Команда нічого не вивела. Порівняй це з рядком «Крок пройдено, коли», виправ і натисни «Перевірити» ще раз. Не виходить? Порівняй із розв’язком наприкінці лаби або запитай на сторінці «Запитай документацію»."
+"The command printed nothing. Compare it with \"You pass when\", fix that, and press Check again. Still stuck? Ask in Ask the docs.": "Команда нічого не вивела. Порівняй це з рядком «Крок пройдено, коли», виправ і натисни «Перевірити» ще раз. Не виходить? Запитай на сторінці «Запитай документацію»."
+"(exit 127: there is no such command. Look for a typing mistake)": "(код 127: такої команди немає. Пошукай помилку в написанні)"
+"The command ran out of time, so the computer stopped it (exit 124). Try it once more: a first run also downloads what it needs.": "Команді забракло часу, тож комп’ютер її зупинив (код 124). Спробуй ще раз: під час першого запуску вона ще й завантажує потрібне."
+"Back to the course": "Назад до курсу"
+"See your certificate": "До твого сертифіката"
+"Take the course test": "До тесту курсу"
+"What you missed is in these lessons:": "Те, що не вдалося, є в цих уроках:"
+"{} of {} right.": "Правильно {0} із {1}."

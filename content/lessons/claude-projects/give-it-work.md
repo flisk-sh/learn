@@ -25,6 +25,8 @@ fix the root causes for all our flakies. use the data from ci
 to find flakes. be exhaustive. do it weekly.
 ```
 
+(*Flakies* are tests that sometimes pass and sometimes fail with the same code. *CI* is the computer that runs all tests for each change.)
+
 The second one says what must be true at the end, where the evidence is, how far to go and how often. Claude finds the steps.
 
 ## The four parts of a good order
@@ -37,6 +39,16 @@ The second one says what must be true at the end, where the evidence is, how far
 | **Yes in advance** | You may merge when all checks pass |
 
 Leave the last one out when you want to look first.
+
+His example is short because his team's rules are already written down. When yours are not, put all four parts into the order:
+
+```text
+Fix the root causes of all our flaky tests. Find them in the CI
+results of the last two weeks.
+Done means: 20 runs in a row pass, and you show me the list.
+Limits: do not skip or delete a test. At most three pull requests.
+You may merge when all checks pass.
+```
 
 ## Your first batch
 
@@ -58,3 +70,11 @@ When a result is wrong, he suggests asking what Claude could not see. The answer
 ## Try it
 
 Take the last request you typed to an AI. Write it again with a goal, a "done means" and one limit.
+
+<details><summary>An example</summary>
+
+Before: "Can you look at the contact form?"
+
+After: "Every message from the contact form reaches our inbox. Done means: you sent three test messages from a phone and a computer, and all three arrived. Do not change the look of the form."
+
+</details>

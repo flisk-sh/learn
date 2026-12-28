@@ -226,7 +226,7 @@ export class ExamRecord {
     const certificate = { kind, login, version, started: at, passed: true, asked: TEST.asked, pass: TEST.pass, badge: { code: newCode(), public: false } };
     delete tests[kind];
     await this.storage.put({ tests, certificates: [...certificates, certificate] });
-    return reply(200, { passed, certificate });
+    return reply(200, { passed, certificate, result: { right, of, lessons } }); // said once, to the person, and not kept (ADR 32)
   }
 
   // The name on a certificate: checked by src/certificate.js, and empty to show the GitHub login. Saving the same name again changes

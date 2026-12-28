@@ -18,6 +18,8 @@ const text = (path) => readFileSync(at(path), 'utf8');
 const DOCS = 'https://github.com/flisk-sh/flisk-cli/blob/main/docs';
 
 const markdown = (md) => Bun.markdown.html(md, { tables: true, tasklists: true, headings: true, noHtmlBlocks: true, noHtmlSpans: true })
+  // The one piece of HTML that a lesson may use: an answer that opens on a click. Each tag stands in a paragraph of its own.
+  .replace(/<p>&lt;details&gt;&lt;summary&gt;(.*?)&lt;\/summary&gt;<\/p>/g, '<details class="answer"><summary>$1</summary>').replace(/<p>&lt;\/details&gt;<\/p>/g, '</details>')
   .replace(/<table>/g, '<div class="tbl"><table>').replace(/<\/table>/g, '</table></div>')
   .replace(/<h[23] id="([^"]+)"><a href="#[^"]*">(.*?)<\/a>(<\/h[23]>)/g, (all, id, inner, close) => `<${close.slice(2, 4)} id="${id}">${inner}${close}`);
 

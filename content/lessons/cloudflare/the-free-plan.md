@@ -17,11 +17,11 @@ These are Cloudflare's numbers on 2026-12-23. Open [the limits page](https://dev
 | Limit | Free plan |
 | --- | --- |
 | Requests | **100,000 a day** for the whole account |
-| CPU time for one request | 10 ms |
+| CPU time for one request (your code at work, without waiting) | 10 ms |
 | Memory | 128 MB |
 | Subrequests (calls your Worker makes) | 50 for each request |
 | Workers | 100 |
-| Cron triggers | 5 |
+| Cron triggers (a Worker started by the clock) | 5 |
 | Files in one version of static assets | 20,000 |
 
 The paid plan raises most of these. Cloudflare's pricing page lists its price.
@@ -32,10 +32,10 @@ The request limit is counted **for the account**, not for a Worker. Ten Workers 
 
 ## What happens when it is used up
 
-- A request that would run a Worker gets **error 1027**, an error page from Cloudflare.
-- Whether it fails or skips the Worker depends on the **route**. A route can *fail open*, which bypasses the Worker, or *fail closed*, which returns the 1027 page. Use fail closed for a Worker that guards something.
+- A request that would run a Worker is refused. The visitor sees Cloudflare's page with **error 1027**. A program sees status **429**, "too many requests", from the lesson on files. They are two names for the same event.
+- If your Worker stands in front of another website, you can choose. A **route** is the setting that says for which addresses the Worker runs. It can *fail open*: the visitor goes past the Worker to the site behind it. Or it can *fail closed*: the visitor gets the error. Use fail closed for a Worker that guards something, such as a sign-in.
 - It ends at the next 00:00 UTC. You do not need to do anything, and you are not billed. A free plan has no bill to run up.
-- The stores have limits of their own. When KV, D1 or a Durable Object passes its daily limit, **only that kind of call fails**, with an error you can catch.
+- The stores have limits of their own. When KV, D1 or a Durable Object passes its daily limit, **only that kind of call fails**, with an error that your code can catch (`try` and `catch`).
 
 ## What can use it up
 
@@ -46,7 +46,9 @@ Not only popular pages. These causes have all happened to real accounts:
 3. **Your own automation.** Checks, webhooks and jobs that run often.
 4. **Pages built by a Worker** that could have been files.
 
-## Four habits from a real account
+## For a team: four habits from a real account
+
+This part is for people who run several Workers. For a first Worker you can read it later.
 
 Flisk's own account stayed close to the limit for some days. Its decision record, ADR 0019 in the gel repository, gives these lessons. They apply to any free account.
 
@@ -57,10 +59,18 @@ Flisk's own account stayed close to the limit for some days. Its decision record
 
 ## Check yourself
 
-Before you open the next lab, answer these in your own words:
+Answer these in your own words first, before the lab and the course test. Then open the answers.
 
-- Why can a static page be read a million times and cost nothing?
-- Two Workers share one account. One has a bug and uses 90,000 requests. What happens to the other?
-- Which store would you use for a counter that must never lose a count, and why?
+1. Why can a static page be read a million times and cost nothing?
+2. Two Workers share one account. One has a bug and uses 90,000 requests. What happens to the other?
+3. Which store would you use for a counter that must never lose a count, and why?
+
+<details><summary>Answers</summary>
+
+1. It is a file. A request for a file runs no Worker, and only requests that run a Worker are counted.
+2. It has 10,000 requests left until 00:00 UTC, because the limit belongs to the account. After that both are refused.
+3. A Durable Object. Its requests arrive one after another, so two visits cannot read the same old number.
+
+</details>
 
 You can find your usage in the Cloudflare dashboard, under the Workers section, on your own account. This course does not need one.

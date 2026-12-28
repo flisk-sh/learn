@@ -29,11 +29,12 @@ Would start 2 services from stack "shop"...
   - shop-web
 
 🌍 Frontend URLs:
-  - shop-web: http://app.my-shop.localhost/shop-web/health
+  - shop-web: http://app.my-shop.localhost/shop-web
 
 🔧 Backend API URLs:
   - orders-api: http://api.my-shop.localhost/api/orders/health
 Host ports: HTTP 80, HTTPS 443, Postgres 15432
+...
 Dry run - not starting services
 ```
 
@@ -46,10 +47,10 @@ Your host ports can differ. If port 80 or Postgres's 5432 is busy, Flisk picks a
 Before starting anything, Flisk did these steps:
 
 1. Found both `service.json` files.
-2. Wrote the files that run them: a Dockerfile per service, one Compose file for the stack, gateway routes, a health check for each service, and a database. You will look at these in Lab 9.
+2. Wrote the files that run them: a Dockerfile per service, one Compose file for the stack, gateway routes, a health check for each service, and a database. You will look at these in [What Flisk wrote, and drift](09-generated-files-and-drift.md).
 3. Told Tilt to build and run them.
 
-You did not write any of those files. The first start builds images, so it takes a while. Later starts reuse them and are much faster.
+You did not write any of those files. The first start downloads and builds images, so expect several minutes. Later starts reuse them and are much faster.
 
 ## Ask your AI agent instead
 
@@ -66,4 +67,5 @@ Use Flisk to show me a dry run of the shop stack, then start it with flisk up sh
 
 - **`Environment is already running on port 10350`:** another Tilt is already running. Run `flisk down` in that project, or pass `--force` to replace this project's own run. `--force` never stops another project's Tilt.
 - **Ports in use:** run `flisk doctor`, or set `FLISK_HTTP_PORT` to a free port.
+- **`golden-layers-build failed, so ... services are not ready`:** the golden layers are the base images that all your services share. One failed build there holds back every service, so there is one thing to repair and not many. Read the end of its log: a download that failed is the usual cause. Then press the reload button beside it in the Tilt dashboard.
 - **A service stays red:** open it in the Tilt dashboard and read its log, or run `flisk logs --service <name>`.
