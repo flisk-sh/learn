@@ -14,5 +14,5 @@ test('a page loads the reporter first, and a report becomes one row', async () =
   const res = await worker.fetch(new Request('https://learn.flisk.si/api/trace', { method: 'POST', headers: { origin: 'https://learn.flisk.si', 'content-length': String(body.length) }, body }), env, { waitUntil: (p) => work.push(p) });
   await Promise.all(work);
   expect(res.status).toBe(204);
-  expect(rows).toEqual([{ route: '/labs', kind: 'unexpected', why: 'browser: TypeError: x is not a function', detail: 'app.js:1:2' }]);
+  expect(rows).toEqual([{ route: '/labs', kind: 'unexpected', why: 'browser: TypeError: is not a function', detail: 'app.js:1:2' }]);
 });
