@@ -220,3 +220,11 @@ test('an answer that opens on a click is a real element on the page, open and cl
   }
   expect(seen).toBeGreaterThan(5);
 });
+
+// Courses by other people (docs/adr/0033): a person must be able to find the page, and to reach us from it.
+test('the home page and every footer lead to the page that asks for courses, in both languages', () => {
+  const { pages, ukrainian } = build();
+  for (const [path, html] of pages) expect(html, path).toContain('<a href="/teach">Create your course</a>');
+  expect(pages.get('/teach')).toContain('https://github.com/flisk-sh/learn/issues/new?title=Course%20idea');
+  expect(ukrainian.pages.get('/teach')).toContain('Створи свій курс');
+});

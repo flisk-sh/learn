@@ -33,6 +33,7 @@ bun test test
 | A course, or the order of lessons | `content/courses.yaml` | |
 | A lesson | `content/lessons/<course>/<lesson>.md`. `files: [a.js]` adds Edit buttons, `computer: own` says it is not for a Fleet computer ([ADR 20](docs/adr/0020-a-computer-beside-every-lesson-with-commands.md)) | |
 | A page that answers one question people search for | `content/guides/<slug>.md`, and the same name in `content/uk/guides`. `course` is the course it leads to ([ADR 26](docs/adr/0026-answer-one-question.md)). Run every command on it first | |
+| The page for people who want to make a course | `teachPage` in `src/site.js` ([ADR 33](docs/adr/0033-courses-by-other-people.md)) | |
 | A lab | `content/labs/<lab>.yaml` (the AI Engineering order is in `content/parts.yaml`). `project: <folder>` says that it runs in the learner's own repository ([ADR 21](docs/adr/0021-the-learner-sets-everything-up.md)) | `bun scripts/labs-data.mjs` |
 | A practice question | `content/exam/foundations-practice-1.json`. The right answers come first in `options`; the page shuffles them | |
 | The short handbook | `docs/handbook/handbook.html` | `sh docs/handbook/build.sh` |

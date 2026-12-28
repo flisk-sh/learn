@@ -133,7 +133,7 @@ function pagesOf({ tracks, paths, courses, books, areas }, exam, uk = false) {
   const pages = new Map([
     ['/', site.home({ tracks, paths, courses, lessonCount: items.filter((i) => !i.lab).length, labCount: Object.keys(labsData().labs).length })],
     ['/books', site.booksPage({ books, courses, exam, areas })], ...(uk ? [] : [['/roadmap', site.roadmapPage(roadmapHtml())]]), ['/labs', site.labsPage(courses)], ['/certification', site.certPage(exam, courses)],
-    ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage(uk ? NOTES.exam : '')], ['/ask', site.askPage(uk ? NOTES.ask : '')],
+    ['/teach', site.teachPage()], ['/exam', site.examPage(exam)], ['/exam/foundations', site.realExamPage(uk ? NOTES.exam : '')], ['/ask', site.askPage(uk ? NOTES.ask : '')],
   ]);
   for (const p of paths) pages.set(`/paths/${p.id}`, site.pathPage(p));
   const answers = guides(courses, uk);
