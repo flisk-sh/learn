@@ -37,7 +37,7 @@
 
 ## You should see
 
-After `flisk down`, `flisk networks --stack shop` shows each service as `✗ [stopped]`. `flisk status` can say `unknown`, because Tilt no longer answers. That is right after a stop. `flisk eject --dry-run` lists the generated files under `.flisk/.flisk-out/`, which are git-ignored. The list is long. You need only its size.
+After `flisk down`, `flisk networks --stack shop` shows each service as `✗ [stopped]`. `flisk status` can say `unknown`, because Tilt no longer answers. That is right after a stop. `flisk eject --dry-run` lists the generated files under `.flisk/.flisk-out/`, which are git-ignored. A folder with many files is one line with their number. An older Flisk lists all of them, some 200 lines: you need only the size.
 
 ## What just happened
 

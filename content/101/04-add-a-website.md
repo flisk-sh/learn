@@ -48,7 +48,17 @@ Found 2 resources:
   shop-web [shop]
 ```
 
-The framework list names `react` (the default), `vue`, `svelte`, `preact`, `lit`, `solid`, `qwik`, `vanilla`, `tanstack-router`, and `next` (Next.js, see [the frontend framework guide](https://github.com/flisk-sh/flisk-cli/blob/main/docs/frontend-framework-providers.md#nextjs)).
+The framework list has one line for each choice. The first word is the name you type after `--framework`:
+
+```text
+ID               FRAMEWORK                       TESTED WITH FLISK UP
+react            React + Vite                    yes
+vue              Vue + Vite                      yes
+...
+next             Next.js (App Router)            not yet
+```
+
+`react` is the default. "Not yet" means that Flisk's own tests do not start that framework, so you are the first to check it on your computer. It does not mean that it is broken. An older Flisk prints longer lines with the word `verified` or `unverified` in place of "yes" or "not yet".
 
 ## What just happened
 

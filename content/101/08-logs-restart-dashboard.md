@@ -33,13 +33,26 @@
 
 ## You should see
 
-- The logs include your API's startup banner, a line that says `orders-api running on http://localhost:` followed by its port.
+The API's log ends with what the API printed when it started:
+
+```text
+🚀 orders-api running on http://localhost:4000
+📊 Health check: http://localhost:4000/health
+
+Started development server: http://localhost:4000
+```
+
+Lines about building the image can come before it. That `localhost` address is the API's own view from inside its container. In your browser you still use the address from `flisk networks`.
+
+- With `--since 5m` and no service name, each line starts with the name of the service that printed it.
 - After the restart, `orders-api` stops answering briefly and then answers again. `shop-web` does not change.
 - `flisk ui` lists your stacks and resources with their state.
 
 ## What just happened
 
-`flisk logs` prints a snapshot, not a live stream. For a live stream, use the log pane in the Tilt dashboard. `flisk restart` stops and starts a Flisk-generated Compose container directly (no image rebuild), so the rest of the stack keeps serving. With `--rebuild` it builds the image again first.
+A **log** is everything a program prints while it runs. `flisk logs` shows what was printed up to now and then stops. To watch new lines as they come, use the log pane in the Tilt dashboard.
+
+`flisk restart` stops one service and starts it again, and the rest of the stack keeps answering. It uses the image it already has, which is quick. With `--rebuild` it builds the image again first.
 
 Both commands talk to Tilt on its default port, 10350. If yours runs on another port, add `--port <n>`.
 
