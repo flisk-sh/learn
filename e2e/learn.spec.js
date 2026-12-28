@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
+// The page's error reporter, /api/trace.js, is a script of the site and not a call to mock.
+const API = /\/api\/(?!trace\.js$)[^/]*$/;
+
 const LAB = '10-local-model';
 
 test('the main pages open signed out, with no script errors', async ({ page }) => {
@@ -127,7 +130,7 @@ test('a computer that stopped on its own is let go, and a new one opens and take
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
   await page.addInitScript(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; localStorage.setItem('learn:computer', JSON.stringify('upstash_old')); } });
   const saved = [];
-  await page.route('**/api/*', async (route) => {
+  await page.route(API, async (route) => {
     const path = new URL(route.request().url()).pathname, body = route.request().postDataJSON();
     if (path === '/api/computer') return route.fulfill({ json: { id: 'upstash_new', provider: 'upstash' } });
     if (body.computer === 'upstash_old') return route.fulfill({ status: 410, json: { error: 'That computer is gone. Open a new one.', gone: true } });
@@ -155,7 +158,7 @@ test('a new computer gets the files of the days before, and never a key', async 
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
   await page.addInitScript(() => localStorage.setItem('learn:files', JSON.stringify({ '72-salon-build': { 'index.html': 'old', 'tool.mjs': 'tool' }, '73-salon-ready': { 'index.html': 'new' }, '20-embeddings': { 'x.py': 'other project' } })));
   const saved = [];
-  await page.route('**/api/*', async (route) => {
+  await page.route(API, async (route) => {
     const path = new URL(route.request().url()).pathname, body = route.request().postDataJSON();
     if (path === '/api/computer') return route.fulfill({ json: { id: 'new-1', provider: 'upstash' } });
     if (path === '/api/file' && 'content' in body) saved.push(`${body.lab}/${body.path}=${body.content}`);
@@ -174,7 +177,7 @@ test('a new computer gets the files of the days before, and never a key', async 
 
 test('a slow check shows that it still runs, and how long it may take', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
-  await page.route('**/api/*', async (route) => {
+  await page.route(API, async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/check') { await new Promise((r) => setTimeout(r, 8000)); return route.fulfill({ json: { ok: true, exitCode: 0, command: 'judge', output: 'done', expect: '' } }); }
     return route.fulfill({ json: path === '/api/computer' ? { id: 'new-1', provider: 'e2b' } : { exitCode: 0, output: '' } });
@@ -189,7 +192,7 @@ test('a slow check shows that it still runs, and how long it may take', async ({
 
 test('a key in .env is not kept in the browser', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
-  await page.route('**/api/*', (route) => route.fulfill({ json: route.request().url().endsWith('/api/computer') ? { id: 'new-1' } : { content: '', fresh: true, ok: true } }));
+  await page.route(API, (route) => route.fulfill({ json: route.request().url().endsWith('/api/computer') ? { id: 'new-1' } : { content: '', fresh: true, ok: true } }));
   await page.goto('/labs/11-chat-api');
   await page.getByRole('button', { name: 'Edit .env' }).click();
   await page.getByLabel('File contents').fill('API_KEY=secret');
@@ -228,7 +231,7 @@ test('each account has its own progress, and an old tab keeps to its own', async
 
 test('a session that ended is not shown as signed in', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
-  await page.route('**/api/*', (route) => route.fulfill({ status: 401, json: { error: 'Start free with GitHub to open a computer.', signIn: true } }));
+  await page.route(API, (route) => route.fulfill({ status: 401, json: { error: 'Start free with GitHub to open a computer.', signIn: true } }));
   await page.goto('/labs/72-salon-build');
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   await page.locator('[data-open]').click();
@@ -698,7 +701,7 @@ test('the exam keeps only a number from the server as its start time in this bro
 test('the terminal lesson has a computer, and Run sends its commands there', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
   const sent = [];
-  await page.route('**/api/*', async (route) => {
+  await page.route(API, async (route) => {
     const path = new URL(route.request().url()).pathname, body = route.request().postDataJSON();
     sent.push([path, body]);
     return route.fulfill({ json: path === '/api/computer' ? { id: 'new-1', provider: 'upstash' } : path === '/api/file' ? { content: '', fresh: true, ok: true } : { exitCode: 0, output: '/home/u/lessons/first-code' } });
@@ -734,7 +737,7 @@ test('on a phone, the computer is on the first screen of a lesson and a lab', as
 
 test('text that is not saved survives a look at the terminal, and Run goes back to it', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'learn_name', value: 'ada', url: baseURL }]);
-  await page.route('**/api/*', async (route) => {
+  await page.route(API, async (route) => {
     const path = new URL(route.request().url()).pathname;
     return route.fulfill({ json: path === '/api/computer' ? { id: 'new-1', provider: 'e2b' } : path === '/api/file' ? { content: 'old', ok: true, folder: '/home/u' } : { exitCode: 0, output: 'Total: 10', folder: '~/lessons/first-code/my-first-tool' } });
   });
