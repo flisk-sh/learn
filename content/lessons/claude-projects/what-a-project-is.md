@@ -23,6 +23,25 @@ A thread normally runs in the cloud, so it goes on when you close your laptop. E
 
 The coordinator sees what threads **report**. It does not see every step they take. The full result is in the thread.
 
+## What you see
+
+This is our own sketch, not a picture of the product. Names and places can differ on your screen:
+
+```text
+┌ Threads ─────────────────┬ Project conversation ─────────────────────┐
+│ Overview                 │ You:    The booking page is slow, and     │
+│                          │         the contact form shows an error.  │
+│ Waits for you            │ Claude: Two different things, so I start  │
+│   Fix the contact form   │         two threads.                      │
+│ Working                  │           > Speed up the booking page     │
+│   Speed up booking page  │           > Fix the contact form          │
+│ Done                     │                                           │
+│   Correct the price      │ [ Write to the project...               ] │
+└──────────────────────────┴───────────────────────────────────────────┘
+```
+
+On the left, each line is a thread, sorted by whether it needs you. On the right you talk to the coordinator. Open a thread to read its full result and to answer it.
+
 ## When a project is right
 
 Use one when the goal lasts longer than one session and new tasks keep coming:

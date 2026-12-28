@@ -252,7 +252,7 @@ courses:
     icon: containers
     text: Install Docker, check that it works, run a container, and clean up without harming other work.
     learn: [Install an engine and tell a missing command from an engine that is off, Run a container and open its port, Keep files in a volume and read a log, Write a small Dockerfile and a Compose file, Remove only what you made]
-    before: A Mac, Windows or Linux computer of your own. A Fleet computer has no Docker.
+    before: A Mac, Windows or Linux computer of your own. The computer on this site has no Docker.
     chapters:
       - title: Install and run
         items: [docker/install-and-check, docker/images-containers-ports, docker/volumes-and-logs]
@@ -277,8 +277,8 @@ courses:
     level: Basic
     icon: edge
     text: What a Worker is, why static files cost nothing, where to keep data, and what the free plan allows.
-    learn: [Write and run a Worker on your own computer, Explain why a static page does not use the daily limit, "Pick KV, D1, a Durable Object or R2", Say what happens when the free plan is used up]
-    before: The course "Your first program", or the same knowledge of JavaScript, and Node.js 22.12 or newer on your own computer. You do not need a Cloudflare account.
+    learn: [Write and run a Worker on your own computer, Explain why a static page does not use the daily limit, Choose the right one of four stores for your data, Say what happens when the free plan is used up]
+    before: The course "Your first program", or the same knowledge of JavaScript. Node.js 22.12 or newer on your own computer, for the lab. You do not need a Cloudflare account, or to know any of its products.
     chapters:
       - title: Workers and files
         items: [cloudflare/what-a-worker-is, cloudflare/static-assets]

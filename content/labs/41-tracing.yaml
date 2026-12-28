@@ -8,7 +8,7 @@ goal: Record every model call and tool call of a run so you can see where the ti
 build: A local tracing dashboard showing one run of your harness, step by step, with cost.
 continues: [30-harness]
 needs:
-  - Docker, so use your own computer. A Fleet computer does not have it
+  - Docker, so use your own computer. The computer on this page does not have it
   - Python 3.11 or newer and uv
   - Lab 30 done
 docs:

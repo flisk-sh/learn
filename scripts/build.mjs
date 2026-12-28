@@ -3,8 +3,9 @@
 //   content/parts.yaml + content/labs                      labs, one course for each part
 //   content/exam                                           the practice exam
 //   web/                                                   styles, browser script, icons and the product map
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { labsData } from './labs-data.mjs';
 import { FAVICON_ICO_BASE64, ICON_SVG, TOUCH_PNG_BASE64 } from '../src/icon.js'; // delivered from flisk-sh/flisk-emoji
 import { SECURITY_HEADERS } from '../src/security-headers.js';
@@ -23,6 +24,26 @@ const markdown = (md) => Bun.markdown.html(md, { tables: true, tasklists: true, 
   .replace(/<table>/g, '<div class="tbl"><table>').replace(/<\/table>/g, '</table></div>')
   .replace(/<h[23] id="([^"]+)"><a href="#[^"]*">(.*?)<\/a>(<\/h[23]>)/g, (all, id, inner, close) => `<${close.slice(2, 4)} id="${id}">${inner}${close}`);
 
+// A small solution stands on the page of its lab, so nobody has to leave the course for it. A big one is a link to GitHub.
+const SMALL = 8000;
+// The hooks of our own test, and what a run on this computer leaves behind: a key in .env must never get onto a page.
+const LEFT_OUT = /(^|\/)(\.[^/]*|node_modules|dist)(\/|$)/;
+function solutionOf(id) {
+  const folder = at(`solutions/${id}/`);
+  if (!existsSync(folder)) return null;
+  const names = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.replace(/\/+/g, '/').slice(fileURLToPath(folder).length)).filter((name) => !LEFT_OUT.test(name)).sort((a, b) => a.localeCompare(b));
+  const files = names.map((name) => ({ name, content: text(`solutions/${id}/${name}`) }));
+  return files.reduce((n, f) => n + f.content.length, 0) <= SMALL ? files : null;
+}
+
+// Lesson 10 edits two files of the project that the lessons before it made. They are on the computer beside the lesson only when it is the
+// same one, so the first command brings the project back.
+const EDITS_101 = {
+  '10-change-a-service-json': {
+    files: ['services/shop/orders-api/service.json', 'services/shop/orders-api/Dockerfile', 'services/shop/shop-web/service.json'],
+    before: 'On the computer beside this lesson, run this first. It goes to `my-shop`, and makes the project again when the computer is a new one:\n\n```bash\nmkdir -p ~/lessons/run/my-shop && cd ~/lessons/run/my-shop\n[ -d .flisk ] || flisk project --yes\n[ -d services/shop/orders-api ] || flisk resource orders-api --type backend --stack shop --yes\n[ -d services/shop/shop-web ] || flisk resource shop-web --type frontend --stack shop --yes\n```\n\nA new computer first installs Flisk, which takes about a minute. When the command is finished, the buttons on its window open the files of this lesson.\n',
+  },
+};
 // A Flisk 101 lesson: its title, goal and time are lines at the top; its links are relative to flisk-cli/docs/101.
 function lesson101(file, courseId) {
   const md = text(`content/101/${file}.md`);
@@ -35,7 +56,8 @@ function lesson101(file, courseId) {
     const url = new URL(to, `${DOCS}/101/`).href;
     return `](${url})`;
   });
-  return { slug: file, title, description: goal[0].toUpperCase() + goal.slice(1), minutes, icons: [], sources: [['Flisk 101', `${DOCS}/101/${file}.md`]], ...lessonComputer(`<p>${markdown(goal[0].toUpperCase() + goal.slice(1)).replace(/<\/?p>/g, '').trim()}</p>${markdown(body)}`) };
+  const edits = EDITS_101[file] || {};
+  return { slug: file, title, made: Boolean(edits.files), description: goal[0].toUpperCase() + goal.slice(1), minutes, icons: [], sources: [['Flisk 101', `${DOCS}/101/${file}.md`]], ...lessonComputer(`<p>${markdown(goal[0].toUpperCase() + goal.slice(1)).replace(/<\/?p>/g, '').trim()}</p>${edits.before ? markdown(edits.before) : ''}${markdown(body)}`, { files: edits.files }) };
 }
 function lesson(ref, books, uk = null) {
   const [, front, ...rest] = text(`content/lessons/${ref}.md`).split(/^---\n/m); // --- front --- body
@@ -60,11 +82,11 @@ export function catalog() {
   const books = checkBooks(bookList);
   const areas = Object.fromEntries(areaList.map((a) => [a.id, resolveRefs(a.book, books, `content/courses.yaml exam area ${a.id}`)]));
   const { parts, labs } = labsData();
-  const lab = (id) => { if (!labs[id]) throw new Error(`content/courses.yaml names a lab that does not exist: ${id}`); return { lab: labs[id], title: labs[id].title, minutes: labs[id].minutes }; };
+  const lab = (id) => { if (!labs[id]) throw new Error(`content/courses.yaml names a lab that does not exist: ${id}`); return { lab: labs[id], title: labs[id].title, minutes: labs[id].minutes, solution: solutionOf(id) }; };
   const read = courses.map((c) => ({ ...c, chapters: c.chapters.map((ch) => ({ ...ch, items: ch.items.map((ref) => (ref.startsWith('lab:') ? lab(ref.slice(4)) : ref.startsWith('101/') ? lesson101(ref.slice(4), c.id) : lesson(ref, books))) })), book: resolveRefs(c.book, books, `content/courses.yaml course ${c.id}`) }));
   const LEVEL = { models: 'Basic', knowledge: 'Medium', harness: 'Medium', reliable: 'Advanced', deliver: 'Advanced' };
   const ICON = { models: 'flisk-inference', knowledge: 'search', harness: 'code', reliable: 'traces', deliver: 'host' };
-  const ai = parts.filter((p) => p.course === 'ai').map((p) => ({ id: p.id, track: 'ai', title: p.title, text: p.description, level: LEVEL[p.id], icon: ICON[p.id], before: 'A computer from Fleet, or your own. Each lab names what it needs.', chapters: [{ title: 'Labs', items: p.labs.map(lab) }] }));
+  const ai = parts.filter((p) => p.course === 'ai').map((p) => ({ id: p.id, track: 'ai', title: p.title, text: p.description, level: LEVEL[p.id], icon: ICON[p.id], before: 'The computer beside each lab, or your own. Each lab names what it needs.', chapters: [{ title: 'Labs', items: p.labs.map(lab) }] }));
   for (const a of Object.keys(areas)) if (!courses.some((c) => c.area === a)) throw new Error(`content/courses.yaml: exam area ${a} has no course`);
   const all = [...read, ...ai];
   const paths = pathList.map((p) => ({ ...p, courses: p.courses.map((id) => { const c = all.find((x) => x.id === id); if (!c) throw new Error(`content/courses.yaml path ${p.id} names a course that does not exist: ${id}`); return c; }) }));
@@ -140,7 +162,7 @@ function pagesOf({ tracks, paths, courses, books, areas }, exam, uk = false) {
   for (const g of answers) pages.set(`/guides/${g.slug}`, site.guidePage(g));
   for (const c of courses) {
     const mine = c.chapters.flatMap((ch) => ch.items);
-    pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track), uk && !mine.every((i) => i.isUk) ? NOTES.course : '', answers.filter((g) => g.course === c)));
+    pages.set(`/courses/${c.id}`, site.coursePage(c, tracks.find((t) => t.id === c.track), uk && !mine.every((i) => i.isUk) ? NOTES.course : '', answers.filter((g) => g.course === c), paths));
     for (const item of mine) if (!uk || item.isUk) pages.set(site.itemPath(c, item), item.lab ? site.labPage(c, item) : site.lessonPage(c, item));
   }
   return pages;

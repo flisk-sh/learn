@@ -107,6 +107,8 @@ void (async () => {
       if (go.dataset.fliskEvent) go.dataset.fliskEvent = go.dataset.fliskEvent.replace('.start', '.continue'); // not a new start
       if (next) go.href = next.getAttribute('href');
     }
+    const end = $('[data-finished]');
+    if (end) end.hidden = !items.length || items.some((a) => !a.dataset.done);
   };
   paint();
   // ---- the course outline beside a lesson or a lab. Where there is no room beside the text, a button opens it.
@@ -158,7 +160,9 @@ void (async () => {
     // What the learner saves in the editor also stays in this browser, because a computer stops after an hour and a project takes days.
     // Never a .env file: it holds keys.
     const kept = () => store.get('learn:files', {});
+    // Not the files of a project that a command makes (data-made): put back before that command runs, they would stand in its way.
     const keep = (path, content) => {
+      if (page.dataset.made !== undefined) return;
       if (/(^|\/)\.env[^/]*$/.test(path) || content.length > 100_000) return;
       const all = kept(); all[LAB] = { ...all[LAB], [path]: content }; store.set('learn:files', all);
     };
@@ -322,7 +326,11 @@ void (async () => {
         if (!mayLeave()) return;
         const r = await send('/api/file', () => ({ path }));
         if (r.error) { if (!lost(r) && !r.waiting) say(r.error, true); return; }
+        if (r.fresh && page.dataset.made !== undefined) { say('That file is not there yet. Run the first command of this lesson, and wait until it is finished.', true); return; }
         file = path; folder = r.folder; say('');
+        // On a phone the step is far below the editor, so its task stands over the file.
+        const step = fileBtn.closest('[data-step]'), task = $('[data-editor-task]', editor);
+        task.hidden = !step; task.textContent = step ? $('h3', step).lastChild.textContent : '';
         $('[data-editor-name]', editor).textContent = file + (r.fresh ? ' (new file)' : '');
         text.value = r.content || (r.fresh ? fileBtn.dataset.template || '' : ''); loaded = text.value; show(true);
         text.focus({ preventScroll: true }); panel.scrollIntoView({ block: 'nearest' });
@@ -345,6 +353,7 @@ void (async () => {
         clearInterval(tick); check.disabled = false;
         if (r.error) { out.textContent = r.error; lost(r); return; }
         out.textContent = `$ ${r.command}\n${r.output || '(no output)'}`;
+        out.scrollTop = out.scrollHeight; // what the step asks for stands at the end
         verdict.hidden = false; verdict.dataset.ok = r.ok ? '1' : '0';
         verdict.textContent = r.ok ? 'Step passed.' : `Not yet (exit ${r.exitCode}). You pass when: ${r.expect}`;
         const hints = $('[data-hints]', li);
@@ -712,7 +721,8 @@ void (async () => {
       if (checks) title.focus({ preventScroll: true });
     };
     // How many were right is said here, once. It is not on the certificate, and it is not kept.
-    const score = ({ right, of, lessons }) => [el('p', '', `${right} of ${of} right.`), ...(lessons.length ? [el('p', '', 'What you missed is in these lessons:'), lessonList(lessons)] : [])];
+    const score = ({ right, of, lessons, missed = [] }) => [el('p', '', `${right} of ${of} right.`), ...(missed.length ? [el('p', '', 'These questions were not right:'), missedList(missed)] : []), ...(lessons.length ? [el('p', '', 'What you missed is in these lessons:'), lessonList(lessons)] : [])];
+    const missedList = (questions) => { const ul = el('ul'); for (const q of questions) { const li = el('li', '', q); li.lang = 'en'; ul.append(li); } return ul; };
     const MARK = { ok: 'Done', bad: 'To fix', wait: 'Wait', skip: 'Not yet' };
     const list = (checks) => {
       const ul = el('ul', 'checks');
@@ -785,9 +795,19 @@ void (async () => {
           });
           form.append(set);
         });
+        // The page goes to the first empty question and says there which others are empty: the browser names only one.
+        const left = el('p', 'bad'); left.setAttribute('role', 'alert'); form.noValidate = true;
         form.append(go);
         form.addEventListener('submit', async (e) => {
-          e.preventDefault(); go.disabled = true; say.replaceChildren();
+          e.preventDefault(); say.replaceChildren();
+          const empty = pick.flatMap((k, i) => (k === null ? [i] : []));
+          left.remove();
+          if (empty.length) {
+            const first = $(`input[name=q${empty[0]}]`, form), set = first.closest('fieldset');
+            left.textContent = `Not answered yet: ${empty.map((i) => i + 1).join(', ')}.`; set.append(left);
+            first.focus({ preventScroll: true }); set.scrollIntoView({ block: 'center' }); return;
+          }
+          go.disabled = true;
           const r = await post('/api/certificate/send', { course: kind, started: open.started, answers: pick });
           go.disabled = false;
           if (r.certificate) { store.set(KEY, { passed: true }); earned(r.certificate, [], r.result); paint(); return; }

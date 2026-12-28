@@ -67,7 +67,7 @@ export const hintFor = (lab, step, { exitCode, output = '', seconds = secondsFor
   if (lab.env?.length && (exitCode === 124 || exitCode === 137)) hints.push('A model that runs on the computer itself is slow. A hosted model answers in seconds: put its key and name in .env. Free models are enough.');
   if (exitCode === 127 || /command not found/i.test(text)) hints.push(`A program is missing. Check the steps of this lab in order${earlier.length ? `, and finish lab ${first(earlier)} on this computer first` : ''}.`);
   if (lab.env?.length && /KeyError|API[_ ]?KEY|\b401\b|Unauthorized|MODEL/i.test(`${text}\n${step.cmd}`)) hints.push(`Your key is not set for this lab. Press "Edit .env" at the top of the lab, add ${lab.env.map((n) => `${n}=…`).join(' and ')}, save, then check again. Every lab has its own folder, so each one needs its own .env.`);
-  if (/Cannot connect to the Docker daemon|docker: not found|Docker is not installed/i.test(text) || /\bdocker\b/.test(step.cmd)) hints.push('This needs Docker, which a Fleet computer does not have. Do the step on your own computer, then press "I did this" on the step.');
+  if (/Cannot connect to the Docker daemon|docker: not found|Docker is not installed/i.test(text) || /\bdocker\b/.test(step.cmd)) hints.push('This needs Docker, which the computer on this page does not have. Do the step on your own computer, then press "I did this" on the step.');
   if (/No such file|can't open file|ModuleNotFound/i.test(text)) {
     const file = step.files.find((f) => !f.endsWith('/'));
     hints.push(file ? `A file is missing on this computer. Press "Edit ${file}", write it, press "Save to the computer", then check again.` : 'A file is missing on this computer.');

@@ -16,7 +16,7 @@ export function lessonComputer(html, { computer, files = [] } = {}) {
   const on = computer !== 'own' && (files.length > 0 || commands.some((c) => !needsOwn(c)));
   if (!on) return { html, computer: commands.length ? 'own' : '', files: [] };
   const marked = html.replace(BLOCK, (all, command) => {
-    if (needsOwn(command)) return `<p class="own">Runs on your own computer, not on the Fleet computer.</p>${all}`;
+    if (needsOwn(command)) return `<p class="own">Runs on your own computer, not on the one beside this lesson.</p>${all}`;
     return canRun(command) ? all.replace('<pre>', '<pre data-run>') : all;
   });
   return { html: marked, computer: 'fleet', files };

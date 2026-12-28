@@ -86,14 +86,19 @@ describe('categories', () => {
 });
 
 describe('the path strip', () => {
-  test('marks where the learner is, and has all four steps', () => {
+  test('marks where the learner is, and has all four kinds of page, with no numbers', () => {
     const html = pathStrip('exam');
     expect(html.match(/<li>/g)).toHaveLength(4);
-    expect(html).toContain('aria-current="step"><b>3</b> Exam');
+    expect(html).toContain('aria-current="true">Exam</a>');
+    expect(html).not.toMatch(/\d<\/b>/);
     expect(html.match(/aria-current/g)).toHaveLength(1);
   });
   test('a step with no address is not a link', () => {
     expect(pathStrip('course', { lab: '' })).toContain('<span class="off"');
+  });
+  test('a course that is not in the exam has no Exam', () => {
+    expect(pages.get('/courses/cloudflare')).not.toContain('>Exam</a></li>');
+    expect(pages.get('/courses/run')).toContain('>Exam</a></li>');
   });
   test('is on course, lesson, exam and certification pages, not on a lab', () => {
     const lessonPath = [...pages.keys()].find((p) => /^\/courses\/run\/./.test(p));

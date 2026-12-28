@@ -215,7 +215,7 @@ export class ExamRecord {
     const lost = tests[kind]?.result;
     if (lost && lost.started === started) return reply(200, { passed: false, right: lost.right, of: lost.of, lessons: lost.lessons, nextAt: tests[kind].last + TEST.waitMs });
     if (!open || open.started !== started || this.now() >= started + TEST.sendWithinMs) return reply(410, { error: 'This test is no longer open. Start a new one.' });
-    const { passed, right, of, lessons } = gradeTest(open.questions, answers);
+    const { passed, right, of, lessons, missed } = gradeTest(open.questions, answers);
     if (!passed) {
       tests[kind] = { seen: tests[kind].seen, last: this.now(), result: { started, right, of, lessons } }; // until the next test starts
       await this.storage.put({ tests });
@@ -226,7 +226,7 @@ export class ExamRecord {
     const certificate = { kind, login, version, started: at, passed: true, asked: TEST.asked, pass: TEST.pass, badge: { code: newCode(), public: false } };
     delete tests[kind];
     await this.storage.put({ tests, certificates: [...certificates, certificate] });
-    return reply(200, { passed, certificate, result: { right, of, lessons } }); // said once, to the person, and not kept (ADR 32)
+    return reply(200, { passed, certificate, result: { right, of, lessons, missed } }); // said once, to the person, and not kept (ADR 32)
   }
 
   // The name on a certificate: checked by src/certificate.js, and empty to show the GitHub login. Saving the same name again changes

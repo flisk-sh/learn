@@ -52,7 +52,7 @@ ${robots ? `<meta name="robots" content="${robots}">` : `<link rel="canonical" h
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav"><div class="w"><a class="l" href="/"><img src="/favicon.svg" alt="" width="26" height="26">Flisk Learn</a><nav aria-label="Main" style="display:contents">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
+<header class="nav"><div class="w"><a class="l" href="/"><img src="/favicon.svg" alt="" width="26" height="26">Flisk Learn</a><nav aria-label="Main">${NAV.map(([href, text]) => `<a href="${href}"${href === nav ? ' aria-current="page"' : ''}>${text}</a>`).join('')}</nav><div class="r" data-account></div></div></header>
 <main id="main">${body}</main>
 <footer><div class="w"><a href="/flisk-handbook.pdf">The Flisk Handbook (PDF)</a><a href="/flisk-handbook-extended.pdf">Extended Edition (PDF)</a><a href="/flisk-product-guide.pdf">Product Guide (PDF)</a><a href="https://roadmap.flisk.si/">What to learn next</a><a href="https://discord.gg/qMu5Xn8Kaq">Ask a person</a><a href="https://github.com/flisk-sh/learn">Improve this site</a><a href="/teach">Create your course</a><a href="/roadmap">Roadmap</a><a href="https://flisk.si/privacy/">Privacy</a><a href="https://flisk.si/terms/">Terms</a></div></footer>
 </body>
@@ -111,7 +111,7 @@ ${shown.map((t) => `<section class="s" id="${t.id}"><div class="w"><div class="r
 // The strip on a course or a lesson: this course's first lab, its exam area and its first book page.
 const coursePath = (course, current) => {
   const lab = itemsOf(course).find((i) => i.lab);
-  return pathStrip(current, { course: `/courses/${course.id}`, lab: lab ? itemPath(course, lab) : '', exam: course.area ? `/exam#${course.area}` : '/certification', book: course.book?.[0]?.href || '/books' });
+  return pathStrip(current, { course: `/courses/${course.id}`, lab: lab ? itemPath(course, lab) : '', exam: course.area ? `/exam#${course.area}` : '', book: course.book?.[0]?.href || '/books' });
 };
 // The end of a course that has a certificate (docs/adr/0022 and 0031). web/app.js fills it in.
 const CERTIFICATE_CSS = '<link rel="stylesheet" href="/certificate.css">';
@@ -130,7 +130,7 @@ const APP_TEXT = {
   proves: 'That you, the owner of this GitHub account, control a working app with a Node.js API, a React page, a password, and its own analytics, on the day of the check. Nobody watched you build it, and help from AI was allowed. The certificate says so.',
 };
 const labsText = ({ checked, own }) => ({
-  ask: `Pass the ${checked} lab steps that Flisk Learn checks on your Fleet computer, and you get a certificate for your LinkedIn profile. Free, and private until you share it.${own ? ` ${count(own, 'more step')} of the labs cannot be checked here. You do not need ${own === 1 ? 'it' : 'them'} for the certificate, and it says how many were not checked.` : ''}`,
+  ask: `Pass the ${checked} lab steps that Flisk Learn checks on the computer beside each lab, and you get a certificate for your LinkedIn profile. Free, and private until you share it.${own ? ` ${count(own, 'more step')} of the labs cannot be checked here. You do not need ${own === 1 ? 'it' : 'them'} for the certificate, and it says how many were not checked.` : ''}`,
   proves: `That ${checked} lab steps passed for the owner of this GitHub account, each checked by a command. Nobody watched, and help from AI was allowed. The certificate says that the work was not supervised.`,
 });
 const TEST_TEXT = {
@@ -147,13 +147,18 @@ ${sampleSheet(course)}<noscript><p><b>The check needs JavaScript.</b></p></noscr
 };
 // `note` is for the Ukrainian pages: which part of a page is still in English (docs/adr/0023).
 const noteOf = (note) => (note ? `<p class="own">${esc(note)}</p>` : '');
-export const coursePage = (course, track, note = '', guides = []) => {
+// What comes after a finished course: the next one of each path that it is in. web/app.js shows it when everything is done.
+const finishedBox = (course, paths) => {
+  const next = paths.flatMap((p) => { const i = p.courses.findIndex((c) => c.id === course.id), to = p.courses[i + 1]; return i >= 0 && to ? [{ p, to }] : []; }).filter((n, i, all) => all.findIndex((x) => x.to.id === n.to.id) === i);
+  return `<div class="c finished" data-finished hidden><h2>You finished this course</h2>${next.length ? `<p>Take one of these next:</p><ul>${next.map(({ p, to }) => `<li><a href="/courses/${to.id}">${esc(to.title)}</a> <span class="m">${esc(p.title)}</span></li>`).join('')}</ul>` : '<p>Choose what to learn next.</p>'}<p class="m"><a href="/">See all courses</a></p></div>`;
+};
+export const coursePage = (course, track, note = '', guides = [], paths = []) => {
   const first = itemsOf(course)[0];
   return layout({
     path: `/courses/${course.id}`, nav: '/', title: `${course.title} | Flisk Learn`, description: course.text, ...(CERTIFICATES[course.id]?.picture && { picture: { file: `/og/${course.id}.png`, alt: CERTIFICATES[course.id].picture } }),
     body: `<div class="hero"><div class="w"><div><p class="crumb"><a href="/">Courses</a> › <a href="/#${track.id}">${esc(track.title)}</a></p><div class="k">Course</div><h1>${esc(course.title)}</h1><p>${esc(course.text)}</p>${coursePath(course, 'course')}<div class="go"><a class="b p" data-continue${stepOf(course, 'start')} href="${itemPath(course, first)}">Start course</a></div><div class="tags">${facts(course).map((f) => `<span>${f}</span>`).join('')}</div></div>${signCardFor(itemsOf(course).some((i) => (i.lab ? !i.lab.steps.every(isSelfStep) : i.computer === 'fleet')))}</div></div>
 <section class="s"><div class="w two"><div>
-${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you will learn</h3><ul>${course.learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
+${finishedBox(course, paths)}${course.learn?.length ? `<div class="c"><h3 style="margin-bottom:10px">What you will learn</h3><ul>${course.learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
 <h2 style="font-size:24px;margin:8px 0 0">Course outline</h2>
 ${noteOf(note)}${course.chapters.map((ch, i) => `<div class="c"><h3><span class="n">${i + 1}</span>${esc(ch.title)}</h3><ul class="items">${ch.items.map((it) => row(course, it)).join('')}</ul></div>`).join('\n')}
 ${testRow(course)}</div><div>
@@ -169,14 +174,15 @@ const testLink = (course, t = testOf(course)) => (t ? `<h3>Your certificate</h3>
 const toc = (course, current) => `<aside class="toc"><a href="/courses/${course.id}" class="toc-course">${esc(course.title)}</a><button type="button" class="sm" data-outline aria-expanded="false">Course outline</button><nav aria-label="Course outline">${course.chapters.map((ch) => `<h3>${esc(ch.title)}</h3>${ch.items.map((it) => `<a href="${itemPath(course, it)}" data-item="${esc(itemKey(course, it))}"${it === current ? ' aria-current="page"' : ''}><span class="tick" style="width:16px;height:16px;margin-top:4px"></span><span>${it.lab ? 'Lab: ' : ''}${esc(it.title)}</span></a>`).join('')}`).join('')}${testLink(course)}</nav></aside>`;
 const nextOf = (course, item) => { const all = itemsOf(course); return all[all.indexOf(item) + 1]; };
 
-// The learner's Fleet computer: the terminal and the editor beside a lab or a lesson. web/app.js makes it work.
-const editButtons = (files) => files.map((f) => `<button type="button" class="tab" data-file="${esc(f)}">Edit ${esc(f)}</button>`).join('');
+// The learner's computer from Fleet: the terminal and the editor beside a lab or a lesson. web/app.js makes it work.
+// A long path is cut to the folder and the file; the editor shows it in full.
+const editButtons = (files) => files.map((f) => `<button type="button" class="tab" data-file="${esc(f)}">Edit ${esc(f.split('/').slice(-2).join('/'))}</button>`).join('');
 // One window: a bar with the state, then either the welcome, the key form, or the terminal with its files as tabs.
-const computerPanel = ({ what, note, folder, hidden = false, files = [] }) => `<section class="box" data-computer data-state="off" aria-label="Your computer"${hidden ? ' hidden' : ''}><div class="win">
+const computerPanel = ({ what, note, folder, hidden = false, files = [], made = false }) => `<section class="box" data-computer data-state="off" aria-label="Your computer"${hidden ? ' hidden' : ''}><div class="win">
 <div class="bar-top"><h2>Your computer</h2><span class="st" data-state-text>off</span><button type="button" class="quiet" data-stop aria-label="Stop the computer" hidden>Stop</button></div>
 <div class="hello" data-hello><p class="ps" aria-hidden="true"><i>~</i> <b>$</b> <span class="caret"></span></p>
 <p class="lead">A Linux computer, on this page</p>
-<p>Run this ${what} on it. It is yours, from the provider you connect to Fleet, and it cannot harm your own.</p>
+<p>Run this ${what} on it. It is yours, and it cannot harm your own. Fleet, a service of Flisk, starts it at a provider that you choose.</p>
 <div class="row left"><button type="button" class="p" data-open>Open a computer</button><a class="b p" href="${SIGN_IN}" data-signin data-flisk-event="sign_in" hidden>Start free with GitHub</a></div>${files.length ? `<div class="row left">${editButtons(files)}</div>` : ''}</div>
 <form class="hello" data-connect hidden><p class="lead">One key, and it starts</p><p>Your computer runs at a provider that you choose. Fleet keeps the key; this site does not.</p>
 <label class="field">1. Provider<select name="provider">${PROVIDERS.map((p) => `<option value="${p.id}" data-url="${p.url}">${esc(p.label)} · ${esc(p.note)}</option>`).join('')}</select></label>
@@ -186,21 +192,22 @@ const computerPanel = ({ what, note, folder, hidden = false, files = [] }) => `<
 <div class="shell" data-shell hidden><div class="tabs"><button type="button" class="tab" data-tab-term aria-pressed="true">Terminal</button>${editButtons(files)}<button type="button" class="tab" data-tab-file aria-pressed="false" hidden></button></div>
 <div class="screen" data-screen><pre class="term" data-term tabindex="0" aria-label="Terminal output"></pre>
 <form class="line" data-line><label for="command"><i data-folder>${esc(folder)}</i> <b>$</b></label><input id="command" name="command" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command" placeholder="type a command"></form></div>
-<div class="ed" data-editor hidden><textarea spellcheck="false" aria-label="File contents"></textarea><div class="row"><span data-editor-name></span><span class="row left"><button type="button" class="quiet" data-close>Close</button><button type="button" class="p sm" data-save>Save to the computer</button></span></div></div></div>
+<div class="ed" data-editor hidden><p class="ed-task" data-editor-task hidden></p><textarea spellcheck="false" aria-label="File contents"></textarea><div class="row"><span data-editor-name></span><span class="row left"><button type="button" class="quiet" data-close>Close</button><button type="button" class="p sm" data-save>Save to the computer</button></span></div></div></div>
 <p class="say" data-say role="status"></p>
-<details class="about"><summary>About this computer</summary><p>${note} It stops by itself, usually after an hour. Files that you save in the editor stay in this browser and come back on the next computer.</p></details>
+<details class="about"><summary>About this computer</summary><p>${note} It stops by itself, usually after an hour. ${made ? 'On the next one, run the first command of this lesson again and repeat your changes.' : 'Files that you save in the editor stay in this browser and come back on the next computer.'}</p></details>
 </div></section>`;
 
-const OWN_LESSON = '<p class="own">Run the commands of this lesson on your own computer. The computer that this site can open for you cannot run them.</p>';
+const PHONE = '<p class="own on-phone">On a phone? Read it here, and do it later at a computer: you need a terminal for this one.</p>';
+const OWN_LESSON = `${PHONE}<p class="own">Run the commands of this lesson on your own computer. The computer that this site can open for you cannot run them.</p>`;
 
 export const lessonPage = (course, item) => {
   const next = nextOf(course, item), exam = testOf(course), fleet = item.computer === 'fleet';
   return layout({
     path: itemPath(course, item), nav: '/', title: `${item.title} | Flisk Learn`, description: item.description,
-    body: `<div class="w read${fleet ? ' with-box" data-lesson="' + esc(course.id) : ''}">${toc(course, item)}<article class="prose">${coursePath(course, 'course')}${item.icons.length ? `<div class="icons">${item.icons.map((n) => icon(n)).join('')}</div>` : ''}<h1>${esc(item.title)}</h1><p class="m">${item.minutes} min</p>${item.computer === 'own' ? OWN_LESSON : ''}${item.html}
+    body: `<div class="w read${fleet ? ' with-box"' + (item.made ? ' data-made' : '') + ' data-lesson="' + esc(course.id) : ''}">${toc(course, item)}<article class="prose">${coursePath(course, 'course')}${item.icons.length ? `<div class="icons">${item.icons.map((n) => icon(n)).join('')}</div>` : ''}<h1>${esc(item.title)}</h1><p class="m">${item.minutes} min</p>${item.computer === 'own' ? OWN_LESSON : ''}${item.html}
 ${readInBook(item.book || [])}
 <p class="src">Source: ${AS_IS[0]}${item.sources.map(([t, u]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}${AS_IS[1]}</p>
-<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}"${stepOf(course, finishOf(course, item))} href="${next ? itemPath(course, next) : exam?.href || `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : exam ? 'Done. Take the course test' : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', folder: `~/lessons/${course.id}`, files: item.files, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
+<div class="pager"><a class="b p" data-finish="${esc(itemKey(course, item))}"${stepOf(course, finishOf(course, item))} href="${next ? itemPath(course, next) : exam?.href || `/courses/${course.id}`}">${next ? `Done. Next: ${esc(next.title)}` : exam ? 'Done. Take the course test' : 'Done. Finish the course'}</a></div></article>${fleet ? computerPanel({ what: 'lesson', folder: `~/lessons/${course.id}`, files: item.files, made: item.made, note: 'A Linux computer with Node.js. A command may take up to 60 seconds. The folder you go to with cd is kept, and the next lesson of this course starts there.' }) : ''}</div>`,
   });
 };
 
@@ -231,7 +238,7 @@ const stepCommand = (s) => {
 export const labPage = (course, item) => {
   const { lab } = item, next = nextOf(course, item), nextTest = testOf(course);
   const everyStepOwn = lab.steps.every(isSelfStep);
-  // Files of a step on the learner's own computer are named, with no Edit button: that opens a file on the Fleet computer.
+  // Files of a step on the learner's own computer are named, with no Edit button: that opens a file on the computer beside the lab.
   const ownFiles = (s) => Boolean(lab.project || everyStepOwn || s.runs_on === 'own');
   return layout({
     path: `/labs/${lab.id}`, nav: '/labs', title: `${lab.title} | Flisk Learn`, description: lab.goal,
@@ -243,9 +250,9 @@ ${lab.needs.length ? `<p style="margin-bottom:4px"><b>You need:</b></p><ul>${lab
 ${lab.project ? `<p style="margin-top:12px"><b>Work in the folder</b> <code>${esc(lab.project)}</code>, the repository that you made in the first lesson. Run every command there.</p>` : lab.continues ? `<p><b>Start with your files</b> from ${lab.continues.map((id) => `<a href="/labs/${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(' and ')}:</p><div class="codebox"><pre><code>${esc(lab.continues.map((id) => `cp -r ../${id}/. .`).join(' && '))}</code></pre></div>` : ''}
 ${lab.env?.length ? `<div class="c keys"><b>Keys for this lab</b><p>This lab calls a model with your key. The key lives in a .env file in this lab's folder on the computer, and nowhere else. Each lab has its own folder, so each lab needs its own .env. Use a hosted model: free ones are enough. A model on the computer itself works too, but one step can then take ${spoken(MODEL_SECONDS)}.</p><button type="button" class="sm" data-file=".env" data-template="${esc(lab.env.map((n) => `${n}=`).join('\n'))}\n">Edit .env</button></div>` : ''}
 ${lab.after?.length || lab.continues?.length ? `<p class="before"><b>Do these first:</b> ${[...new Set([...(lab.continues || []), ...(lab.after || [])])].map((id) => `<a href="/labs/${esc(id)}" data-requires="${esc(id)}">lab ${esc(id.split('-')[0])}</a>`).join(', ')}${lab.project ? '. You continue with the same files.' : '. This lab uses their files or what they started on the same computer.'}</p>` : ''}
-${everyStepOwn ? `<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>${lab.project ? 'Your repository is there, and so is the browser that shows your page.' : `It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that a Fleet computer does not have.`} Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
+${everyStepOwn ? `${PHONE}<div class="c own" data-own-lab><b>This lab runs on your own computer</b><p>${lab.project ? 'Your repository is there, and so is the browser that shows your page.' : `It needs ${lab.steps.some((s) => /docker/i.test(s.cmd)) ? 'Docker' : 'tools'} that the computer on this site does not have.`} Copy each command, run it on your own computer, then press "I did this". We do not check these steps, so they show as done by you.</p></div>` : ''}
 ${lab.steps.some((s) => s.product) ? '<p class="m" data-notice>Stuck on a step? Skip it and keep building. When a step that uses a Flisk product does not work, or you skip it, Flisk gets the product, the lab, the step, the exit code or the button you pressed, and the version of Learn. Never your name, your files or the output. <a href="https://flisk.si/privacy/">Privacy</a></p>\n' : ''}<ol class="steps">${lab.steps.map((s, i) => `
-<li class="c" data-step="${esc(s.id)}"${isSelfStep(s) ? ' data-self-step' : ''}><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${isSelfStep(s) && !lab.project ? `<p class="own" data-own>${s.runs_on === 'own' ? 'Runs on your own computer, not on the Fleet computer.' : 'You check this one yourself.'}</p>` : ''}${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
+<li class="c" data-step="${esc(s.id)}"${isSelfStep(s) ? ' data-self-step' : ''}><h3><span class="n">${i + 1}</span>${esc(s.task)}</h3>${isSelfStep(s) && !lab.project ? `<p class="own" data-own>${s.runs_on === 'own' ? 'Runs on your own computer, not on the one beside this lab.' : 'You check this one yourself.'}</p>` : ''}${s.explain ? `<p>${esc(s.explain)}</p>` : ''}
 ${ownFiles(s) && s.files.length ? `<p class="m">You write: ${s.files.map((f) => `<code>${esc(f)}</code>`).join(', ')}</p>` : ''}
 ${stepCommand(s)}
 <p><b>You pass when:</b> ${esc(s.expect)}</p>
@@ -253,7 +260,8 @@ ${stepCommand(s)}
 <pre class="out" data-out hidden></pre><p class="verdict" data-verdict role="status" hidden></p><ul class="next" data-hints hidden></ul>
 ${s.product ? `<div class="prod" data-product><span>This step uses <b>${esc(s.product)}</b>. Stuck?</span><button type="button" class="sm" data-report="failed" data-of="${esc(s.id)}">It did not work</button><button type="button" class="sm" data-report="could-not-try" data-of="${esc(s.id)}">Skip this step</button><span class="m" data-reported role="status"></span></div>` : ''}</li>`).join('')}
 </ol>
-<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when". A step that only a Fleet computer can check stays unchecked until you open one.</p>
+${item.solution ? `<details class="answer"><summary>Stuck, or finished? Compare with our solution</summary>${item.solution.map(({ name, content }) => `<p class="m"><code>${esc(name)}</code></p><div class="codebox"><pre><code>${esc(content)}</code></pre></div>`).join('')}</details>` : ''}
+<p class="src">${lab.docs.length ? `Read more: ${lab.docs.map((d) => `<a href="${esc(d.url)}">${esc(d.label)}</a>`).join(' · ')}<br>` : ''}${lab.solution && !item.solution ? `Stuck, or finished? <a href="https://github.com/flisk-sh/learn/tree/main/solutions/${esc(lab.id)}">Compare with our solution</a>.<br>` : ''}Working on your own computer? Run each command there and compare the result with "You pass when". A step that only the computer beside this lab can check stays unchecked until you open it.</p>
 <div class="pager"><a class="b" href="${next ? itemPath(course, next) : nextTest?.href || `/courses/${course.id}`}">${next ? `Next: ${esc(next.title)}` : nextTest ? 'Take the course test' : 'Back to the course'}</a></div></div>
 ${computerPanel({ what: 'lab', folder: `~/labs/${lab.id}`, hidden: everyStepOwn, note: `Commands run in <code>labs/${esc(lab.id)}</code> for up to ${spoken(secondsFor(lab))}. Each one starts a new shell, so put keys in a <code>.env</code> file there.` })}</div>`,
   });
