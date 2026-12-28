@@ -100,7 +100,7 @@ jobs:
           persist-credentials: false
       - name: Run the Worker and ask it, as lab 70 does
         run: |
-          $dev = Start-Process npx.cmd -ArgumentList '--yes', 'wrangler@4', 'dev', '--port', '8787' -PassThru -RedirectStandardOutput dev.log -RedirectStandardError dev.err
+          $dev = Start-Process npx.cmd -ArgumentList '--yes', '--ignore-scripts', 'wrangler@4', 'dev', '--port', '8787' -PassThru -RedirectStandardOutput dev.log -RedirectStandardError dev.err
           foreach ($i in 1..60) { curl.exe -fs http://localhost:8787/api/hello > $null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep 2 }
           $hello = curl.exe -fs http://localhost:8787/api/hello
           $page = curl.exe -fs http://localhost:8787/ | Out-String
@@ -114,6 +114,6 @@ jobs:
           if ($two.count -ne $one.count + 1) { throw 'the count did not go up by one' }
       - name: Ask what a deploy would upload
         run: |
-          $out = npx --yes wrangler@4 deploy --dry-run --outdir dist 2>&1 | Out-String
+          $out = npx --yes --ignore-scripts wrangler@4 deploy --dry-run --outdir dist 2>&1 | Out-String
           $out
           if ($out -notmatch 'Total Upload' -or $out -notmatch 'COUNTER') { throw 'the dry run did not list the Worker' }
