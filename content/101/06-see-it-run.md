@@ -33,7 +33,7 @@ Open a second terminal in `my-shop`. The stack from Lab 5 keeps running in the f
 
 ## You should see
 
-`flisk networks` lists each service with a status mark. A running service shows `✓`, a stopped one `✗`:
+`flisk networks` lists each service with a status mark. A service that answers shows `✓`, one that does not shows `✗`:
 
 ```text
 📦  SHOP STACK
@@ -76,6 +76,7 @@ Use flisk status and flisk networks --stack shop to tell me which services are r
 
 ## Stuck?
 
-- **`✗ ... [stopped]`:** the service is not running. Did you start the stack? Then run `flisk status`: it says why a service failed. If not, start it with `flisk up shop` and wait for green in the Tilt dashboard.
+- **`✗ ... [stopped]`:** the service is not running. Start it with `flisk up shop` and wait for green in the Tilt dashboard.
+- **`✗ ... [failed]` or `[not started: ... failed]`:** the service, or something it waits for, broke while it started. Run `flisk status`: it says why. An older Flisk shows `[stopped]` here too.
 - **`curl` cannot resolve the name:** use `curl -H "Host: api.my-shop.localhost" http://127.0.0.1/api/orders/health`, adding the port if Flisk chose one.
 - **Machine-readable output:** `flisk status --json` and `flisk networks --json` print JSON. Agents use these.
