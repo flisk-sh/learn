@@ -1,12 +1,12 @@
 // Bring in what other repositories own. Nothing here is edited by hand: change it in its own repository, then run this.
 //   content/101/*.md        the Flisk 101 lessons            flisk-sh/flisk-cli docs/101
 //   src/data/docs.json      the Flisk docs, cut into sections, with a word index for search
-//   web/assets/icons/*.svg  the product icons                flisk-sh/flisk.si assets/icons
+//   web/assets/icons/*.svg  the product icons                flisk-sh/flisk.si assets/icons (flisk-sh/flisk-emoji delivers FROM_EMOJI itself)
 //   web/assets/flisk-map.js the product map of the Flisk bar  flisk-sh/flisk.si assets/bar-map.js
 // Run: bun scripts/sync-content.mjs <flisk-cli checkout> <flisk.si checkout>
 // It reads `git show <ref>:<file>` (FLISK_REF and HOME_REF, default origin/main), so the checkouts' working trees are never used.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { buildIndex } from '../src/search.js';
 import { untag, untrail } from './markdown.mjs';
 
@@ -19,9 +19,9 @@ const show = (dir, path) => git(dir, 'show', `${refs[dir]}:${path}`);
 const commit = (dir) => git(dir, 'rev-parse', '--short', refs[dir]).trim();
 const out = (path) => new URL(`../${path}`, import.meta.url);
 // Replace a generated folder, so a file deleted at its source is deleted here too.
-const mirror = (dir, from, folder, want, change = (s) => s) => {
-  rmSync(out(folder), { recursive: true, force: true });
+const mirror = (dir, from, folder, want, { change = (s) => s, keep = [] } = {}) => {
   mkdirSync(out(folder), { recursive: true });
+  for (const old of readdirSync(out(folder))) if (!keep.includes(old)) rmSync(out(`${folder}${old}`), { recursive: true });
   const names = files(dir, from).filter(want);
   for (const f of names) writeFileSync(out(`${folder}${f.split('/').pop()}`), change(show(dir, f)));
   return names.length;
@@ -29,8 +29,10 @@ const mirror = (dir, from, folder, want, change = (s) => s) => {
 
 // A link out of the 101 folder would point at nothing in this repository, so it gets its full address.
 const fullLinks = (md) => md.replace(/\]\((\.\.\/[^)\s]+)\)/g, (_, to) => `](${new URL(to, 'https://github.com/flisk-sh/flisk-cli/blob/main/docs/101/').href})`);
-const lessons = mirror(flisk, 'docs/101/', 'content/101/', (f) => /\/\d\d-[a-z0-9-]+\.md$/.test(f), fullLinks);
-const icons = mirror(home, 'assets/icons/', 'web/assets/icons/', (f) => f.endsWith('.svg'));
+const lessons = mirror(flisk, 'docs/101/', 'content/101/', (f) => /\/\d\d-[a-z0-9-]+\.md$/.test(f), { change: fullLinks });
+// Icons of courses that are no product, so flisk.si does not have them. flisk-sh/flisk-emoji sends them here by its consumers.json.
+const FROM_EMOJI = ['containers.svg', 'edge.svg', 'first-code.svg', 'sandbox.svg', 'tilt.svg'];
+const icons = mirror(home, 'assets/icons/', 'web/assets/icons/', (f) => f.endsWith('.svg') && !FROM_EMOJI.includes(f.split('/').pop()), { keep: FROM_EMOJI });
 writeFileSync(out('web/assets/flisk-map.js'), show(home, 'assets/bar-map.js'));
 
 // ---- docs: the pages a user of Flisk reads. Translations, the changelog and internal notes stay out.

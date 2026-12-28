@@ -9,7 +9,7 @@ sources:
   - [R2, https://developers.cloudflare.com/r2/]
   - [Workers pricing, https://developers.cloudflare.com/workers/platform/pricing/]
 ---
-A Worker keeps nothing between requests, so anything that must last goes to a store. This lesson shows four of Cloudflare's, and each is good at one job.
+A Worker keeps nothing between requests, so anything that must last goes to a store. This lesson shows four of Cloudflare's, and each is good at one job. You need no database knowledge for it. Three words from the table: a **row** is one line of a table, such as one order. A **cache** is a copy kept close by, so that the next read is fast. **S3** is Amazon's store for files, which many programs know how to use.
 
 | Store | What it is | Pick it when |
 | --- | --- | --- |
@@ -52,11 +52,11 @@ The first request answers `{"old":null}`, and the second `{"old":"Hello again"}`
 
 ## D1: when you want SQL
 
-D1 is a SQLite database. **SQL** is the language for asking a database: `SELECT` reads rows and `INSERT` adds one. It is the right place for a list that you filter and count.
+D1 is a SQLite database. **SQL** is the language for asking a database: `SELECT` reads rows and `INSERT` adds one. A **join** puts rows of two tables together, such as each order with the name of its customer. It is the right place for a list that you filter and count.
 
 ## Durable Objects: one place that orders the writes
 
-A Durable Object is a name that always leads to the **same** instance of your code. Requests for that name arrive one after another, so two quick writes cannot lose each other.
+A Durable Object is a name that always leads to the **same** instance of your code: one running copy, with its own memory. Requests for that name arrive one after another, so two quick writes cannot lose each other.
 
 That is what makes it right for one person's data. This site keeps each person's exam attempts in one Durable Object, found by the person's id.
 

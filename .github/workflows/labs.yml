@@ -85,3 +85,35 @@ jobs:
           # The monthly run, and one started by hand on main: a product that failed becomes a row in Flisk Traces (docs/adr/0018).
           REPORT_FAILURES: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'yes' || 'no' }}
         run: bun scripts/test-labs.mjs $IDS
+
+  # Lab 70 says that its commands are the same on Windows, in PowerShell with curl.exe. This runs them there, on our solution.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: solutions/70-local-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the Worker and ask it, as lab 70 does
+        run: |
+          $dev = Start-Process npx.cmd -ArgumentList '--yes', '--ignore-scripts', 'wrangler@4', 'dev', '--port', '8787' -PassThru -RedirectStandardOutput dev.log -RedirectStandardError dev.err
+          foreach ($i in 1..60) { curl.exe -fs http://localhost:8787/api/hello > $null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep 2 }
+          $hello = curl.exe -fs http://localhost:8787/api/hello
+          $page = curl.exe -fs http://localhost:8787/ | Out-String
+          $one = curl.exe -fs http://localhost:8787/api/count | ConvertFrom-Json
+          $two = curl.exe -fs http://localhost:8787/api/count | ConvertFrom-Json
+          taskkill /PID $dev.Id /T /F | Out-Null
+          Get-Content dev.log, dev.err
+          "$hello / count $($one.count), then $($two.count)"
+          if ($hello -ne 'Hello from a Worker') { throw 'no answer from /api/hello' }
+          if ($page -notmatch '<title>') { throw 'no page at /' }
+          if ($two.count -ne $one.count + 1) { throw 'the count did not go up by one' }
+      - name: Ask what a deploy would upload
+        run: |
+          $out = npx --yes --ignore-scripts wrangler@4 deploy --dry-run --outdir dist 2>&1 | Out-String
+          $out
+          if ($out -notmatch 'Total Upload' -or $out -notmatch 'COUNTER') { throw 'the dry run did not list the Worker' }

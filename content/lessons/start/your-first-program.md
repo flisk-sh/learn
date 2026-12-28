@@ -10,7 +10,7 @@ A program is a list of exact instructions. Yours will work out a total: how many
 
 ## Write the file
 
-On the computer of this page, press **Edit price.js**. On your own computer, open a text editor such as [Visual Studio Code](https://code.visualstudio.com/). Save this as `price.js` in your folder:
+On the computer of this page, press **Edit price.js**, type the lines below, and press **Save to the computer**. On your own computer, open a text editor such as [Visual Studio Code](https://code.visualstudio.com/), and save them as `price.js` in your folder.
 
 ```js
 const amount = Number(process.argv[2]);

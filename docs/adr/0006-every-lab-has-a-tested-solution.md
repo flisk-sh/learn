@@ -26,7 +26,8 @@ So 25 labs have never been checked, and we should expect more of them to be brok
 6. **A lab that continues another says so,** with the command that copies the earlier files.
 7. **A product that is down does not block a change** (2026-12-24). The Platform course calls more than 20 live products. A step that gets a clear "down" or "busy" answer is tried three times; then a pull request gets a warning, and the monthly run fails.
    The monthly run also tells Flisk Traces which product failed, through the same open address as the "It did not work" button. Trace watch then files it with the product. It runs on the 3rd at 04:41 UTC, when the free AI allowance is fresh.
-8. **Learners can see the solution,** as a link at the end of the lab.
+8. **Learners can see the solution** at the end of the lab. A solution of up to 8,000 characters opens on the page itself (since 2026-12-28); a bigger one is a link to GitHub.
+9. **What a lab says about Windows is run on Windows.** Lab 70 says that its commands work in PowerShell, so a Windows runner runs them (since 2026-12-28).
 
 ## Considered options
 
