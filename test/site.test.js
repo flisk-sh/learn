@@ -228,3 +228,13 @@ test('the home page and every footer lead to the page that asks for courses, in 
   expect(pages.get('/teach')).toContain('https://github.com/flisk-sh/learn/issues/new?title=Course%20idea');
   expect(ukrainian.pages.get('/teach')).toContain('Створи свій курс');
 });
+
+test('the page that asks for courses states the terms before anyone sends a sheet, in both languages', () => {
+  const { pages, ukrainian } = build();
+  const page = pages.get('/teach');
+  for (const term of ['You keep the copyright.', 'You can take your course down at any time.', 'you get no money from it', 'is not under the MIT licence']) {
+    expect(page, term).toContain(term);
+  }
+  expect(page.indexOf('The terms')).toBeLessThan(page.indexOf('Send us your sheet'));
+  expect(ukrainian.pages.get('/teach')).toContain('Умови');
+});
