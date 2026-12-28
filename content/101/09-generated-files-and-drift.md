@@ -3,7 +3,7 @@
 **Goal:** see the files Flisk generated for you, and learn why editing them by hand is blocked.
 **Time:** 10 minutes. **Previous:** [Lab 8](08-logs-restart-dashboard.md). **Next:** [Lab 10](10-change-a-service-json.md).
 
-You can do this lab with the stack running or stopped.
+You can do this lab with the stack running or stopped, on the computer where you ran `flisk up shop`: the first start writes these files. Do not use the computer beside this lesson on learn.flisk.si. It cannot start the stack, so the files are not there.
 
 ## Part A: Look at what Flisk wrote
 
@@ -30,7 +30,7 @@ You can do this lab with the stack running or stopped.
 The website folder holds about 18 files: a Dockerfile, an nginx config, Vite and TypeScript settings, `env.ts`, `api-client.ts`, and more. `env.ts` contains the API address:
 
 ```ts
-export const API_URL = import.meta.env.VITE_API_URL || 'http://api.my-shop.localhost/api/shop-management';
+export const API_URL = import.meta.env.VITE_API_URL || 'http://api.my-shop.localhost/api/orders';
 ```
 
 The Compose file has dozens of `traefik.http.routers...` lines. Those are the routes you would otherwise write by hand.
@@ -83,7 +83,7 @@ You should see `✅ All files are in sync!`. If it still lists the file, run `fl
 
 ## What just happened
 
-Flisk keeps a snapshot of every file it generates. If a file no longer matches, `flisk up` stops and names the file, so a forgotten hand edit never silently changes what runs. To change behavior, edit `service.json` (Lab 10), not the generated files.
+Flisk keeps a snapshot of every file it generates. If a file no longer matches, `flisk up` stops and names the file, so a forgotten hand edit never silently changes what runs. To change behavior, edit `service.json` ([the next lab](10-change-a-service-json.md)), not the generated files.
 
 `flisk doctor` checks your machine and running services. `flisk config verify` checks that generated files match their sources. They are different checks.
 

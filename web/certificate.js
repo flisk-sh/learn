@@ -17,12 +17,12 @@ export const LOOK = {
     uk: { title: 'Node.js і React на Flisk', skills: 'Node.js  ·  Express  ·  React  ·  REST API  ·  Тестування  ·  Деплой  ·  Аналітика', badge: { lines: ['Node.js', 'і React'], ribbon: 'ПРОЄКТ ПЕРЕВІРЕНО' } },
   },
   'first-code': {
-    en: { title: 'First Program in JavaScript', skills: 'Terminal  ·  JavaScript  ·  Web page  ·  Checking AI answers', badge: { lines: ['First', 'program'], ribbon: 'LABS PASSED' } },
-    uk: { title: 'Перша програма на JavaScript', skills: 'Термінал  ·  JavaScript  ·  Вебсторінка  ·  Перевірка відповідей AI', badge: { lines: ['Перша', 'програма'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+    en: { title: 'First Program in JavaScript', skills: 'Terminal  ·  JavaScript  ·  Web page', badge: { lines: ['First', 'program'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Перша програма на JavaScript', skills: 'Термінал  ·  JavaScript  ·  Вебсторінка', badge: { lines: ['Перша', 'програма'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
   },
   run: {
-    en: { title: 'Run an App with Flisk', skills: 'Flisk CLI  ·  Project setup  ·  Services  ·  Logs  ·  Restarts', badge: { lines: ['Run an app', 'with Flisk'], ribbon: 'LABS PASSED' } },
-    uk: { title: 'Запуск застосунку з Flisk', skills: 'Flisk CLI  ·  Створення проєкту  ·  Сервіси  ·  Логи  ·  Перезапуск', badge: { lines: ['Запуск', 'з Flisk'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
+    en: { title: 'Run an App with Flisk', skills: 'Flisk CLI  ·  Project setup  ·  Services', badge: { lines: ['Run an app', 'with Flisk'], ribbon: 'LABS PASSED' } },
+    uk: { title: 'Запуск застосунку з Flisk', skills: 'Flisk CLI  ·  Створення проєкту  ·  Сервіси', badge: { lines: ['Запуск', 'з Flisk'], ribbon: 'ЛАБИ ПРОЙДЕНО' } },
   },
   platform: {
     en: { title: 'A Client Website on Flisk', skills: 'Website  ·  Node.js  ·  AI receptionist  ·  Deployment  ·  Launch', badge: { lines: ['Client', 'website'], ribbon: 'LABS PASSED' } },
@@ -192,7 +192,7 @@ export async function printSheet(svg, title) {
  * `a` is the certificate or the passed exam, `about` its login, date(lang), until(lang) for the exam, and address. `save(name)` answers as the server does, and `saved()` is called
  * after it. `lang` is the language it starts in, and `chose(lang)` hears of another one. `tools` are the small helpers of web/app.js.
  */
-export function certificateParts(a, about, { save, saved, lang: first, chose, tools: { el, button } }) {
+export function certificateParts(a, about, { save, saved, suggest = '', lang: first, chose, tools: { el, button } }) {
   const modules = qrModules(about.url);
   const kind = a.kind || 'foundations';
   let lang = LOOK[kind][first] ? first : 'en';
@@ -201,10 +201,12 @@ export function certificateParts(a, about, { save, saved, lang: first, chose, to
   const preview = el('div', 'csheet'), own = `c${a.started}-`; // two certificates on one page must not share an id: the second would get the metal of the first
   const draw = (name) => { preview.innerHTML = sheet(all(name)).replace(/ id="/g, ` id="${own}`).replace(/url\(#/g, `url(#${own}`); };
   preview.translate = false;
-  draw(a.name || '');
+  // The name that this person put on another certificate is typed in already. It counts when they press Save name.
+  const typedFirst = a.name || certificateName(suggest).name || '';
+  draw(typedFirst);
 
   const form = el('form', 'cname'), label = el('label', '', 'Name on the certificate'), input = el('input'), go = el('button', 'sm', 'Save name'), help = el('p', 'm'), say = el('p', 'm');
-  input.id = `name-${a.started}`; input.name = 'name'; label.htmlFor = input.id; input.value = a.name || ''; input.autocomplete = 'name'; input.maxLength = 120; input.spellcheck = false;
+  input.id = `name-${a.started}`; input.name = 'name'; label.htmlFor = input.id; input.value = typedFirst; input.autocomplete = 'name'; input.maxLength = 120; input.spellcheck = false;
   help.id = `${input.id}-help`; say.id = `${input.id}-say`; input.setAttribute('aria-describedby', `${help.id} ${say.id}`);
   help.textContent = `Type your name as on your CV. The certificate also shows github.com/${about.login}. Leave this empty to show only your GitHub name.`;
   say.setAttribute('role', 'status');

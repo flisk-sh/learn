@@ -37,7 +37,7 @@ The list stays at three on purpose: a visitor picks from a short list or not at 
 | 3 Exam | Practice questions; the real exam | The weak areas, each with its course and its book pages |
 | 4 Book | The page that explains the topic | A way back: the books page names the courses and areas that use it |
 
-A small strip of four steps on course, lesson, exam, certification and books pages shows where the learner is (`aria-current="step"`). A step that does not exist for a course (a course with no lab yet) is shown, but not as a link. The lab screen has no strip: it is a separate screen with its own owner and it stays as it is.
+A small strip of four steps on course, lesson, exam, certification and books pages shows where the learner is (`aria-current`). A step that does not exist for a course (a course with no lab yet) is shown, but not as a link. **Since 2026-12-28** the strip has no numbers, because test learners read 1 to 4 as an order that they had to follow, and a course that is not in the exam does not show "Exam". The lab screen has no strip: it is a separate screen with its own owner and it stays as it is.
 
 The header gets one link, **Books** (Courses, Labs, Exam, Books, Ask). At 375 px wide it fits on one row of the existing wrapping header; an end-to-end test checks it.
 

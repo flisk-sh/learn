@@ -1,11 +1,12 @@
 id: 02-scaffold
-title: Scaffold a project
+title: Make a project with a name of your own
 track: foundations
 level: beginner
 duration_min: 8
 mode: guide
-goal: "Create a new Flisk project in an empty folder."
-build: A project folder that Flisk recognises, ready for its first service.
+after: [01-installed]
+goal: "Create a Flisk project with a name that you choose, and find that name in its settings."
+build: A project called corner-shop, ready for its first service.
 needs:
   - The Flisk CLI from Lab 01
   - An empty folder
@@ -20,8 +21,10 @@ steps:
     expect: A path that ends in my-app prints.
     files: []
   - id: project
-    task: Create the project
-    explain: --yes accepts the defaults, so nothing asks you questions.
-    cmd: mkdir -p my-app && cd my-app && { [ -d .flisk ] || flisk project --yes; } && ls
-    expect: Flisk says the project was created, and ls shows package.json, AGENTS.md and a services folder.
+    task: Create the project with the name corner-shop
+    explain: "--yes accepts the defaults, so nothing asks you questions. In the lesson the project took the name of its folder, my-shop. Here --name gives it one of its own, and the folder stays my-app. Flisk keeps the name in .flisk/project.json and puts it in front of each package it makes, as in @corner-shop/api. When the folder already has a project, the check leaves it as it is."
+    show: cd my-app && flisk project --yes --name corner-shop && ls && grep '"name"' .flisk/project.json
+    cmd: mkdir -p my-app && cd my-app && { [ -d .flisk ] || flisk project --yes --name corner-shop; } && ls && grep '"name"' .flisk/project.json
+    expect: "ls shows package.json, AGENTS.md and a services folder, and the last line is the name: corner-shop, or the one that you chose."
+    hint: "Read the first line that starts with ✗. If it says that flisk is not found, do Lab 01 first: it installs Flisk."
     files: []

@@ -42,6 +42,12 @@ describe('the questions', () => {
     for (const no of [undefined, null, [], {}, right.map(String)]) expect(gradeTest(questions, no).right).toBe(0);
     expect(gradeTest(questions, right).lessons).toEqual([]);
   });
+  test('the wrong questions are named after a pass, and never after a fail', () => {
+    const questions = makeTest(bank), right = questions.map((q) => q.right);
+    expect(gradeTest(questions, right.map((n, i) => (i < 2 ? -1 : n))).missed).toEqual(questions.slice(0, 2).map((q) => q.q));
+    expect(gradeTest(questions, right)).toMatchObject({ missed: [] });
+    expect(gradeTest(questions, right.map((n, i) => (i < 3 ? -1 : n)))).not.toHaveProperty('missed');
+  });
 });
 
 describe('taking the test', () => {
@@ -59,13 +65,19 @@ describe('taking the test', () => {
     expect((await send(me, first.open)).status).toBe(410);
     expect((await open(me)).body.open.started).not.toBe(first.open.started);
   });
-  test('8 right give the certificate, with the pass mark and without the result', async () => {
+  test('8 right give the certificate with the pass mark, and say the result once without keeping it', async () => {
     const s = site(), me = s.person('ada', 7), { open: mine } = (await open(me)).body, { status, body } = await send(me, mine, 2);
     expect(status).toBe(200);
     expect(body.certificate).toMatchObject({ kind: 'docker', login: 'ada', asked: 10, pass: 8, passed: true, badge: { public: false } });
-    expect(JSON.stringify(body)).not.toMatch(/"right"|"answers"/);
+    expect(body.result).toMatchObject({ right: 8, of: 10, missed: [expect.any(String), expect.any(String)] });
+    // The two wrong ones, each lesson once: they can belong to the same lesson.
+    const { questions } = madeUpTests().courses.docker, lessons = mine.questions.slice(0, 2).map((q) => questions.find((x) => x.q === q.q).lesson);
+    expect([...body.result.lessons].sort()).toEqual([...new Set(lessons)].sort());
+    expect(JSON.stringify(body.certificate)).not.toMatch(/"right"|"answers"|"lessons"/);
     expect((await send(me, mine, 10)).body.certificate).toEqual(body.certificate); // sent twice
-    expect((await open(me)).body.certificate).toEqual(body.certificate);
+    const later = (await open(me)).body;
+    expect(later.certificate).toEqual(body.certificate);
+    expect(JSON.stringify(later)).not.toMatch(/"right"|"lessons"/); // not kept
     await me('POST', '/api/exam/publish', { started: body.certificate.started });
     expect((await s.person('')('GET', '/api/badges/public.json')).body.certificates).toEqual([{ code: body.certificate.badge.code, id: 7, login: 'ada', badge: 'docker', passed: new Date(body.certificate.started).toISOString(), version: '1', asked: 10, pass: 8 }]);
   });

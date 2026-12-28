@@ -27,8 +27,12 @@ export const NODE = `node -e "const [a, b] = process.versions.node.split('.'); p
 // E2B's basic computer has 473 MB of memory, and even the smallest model is killed there (seen live 2026-12-25). Swap space on its disk
 // takes a tenth of a second to make and lets it run. A computer with more memory, with swap or without sudo is left as it is.
 export const SWAP = `[ "$(awk '/^MemTotal/ { print $2 }' /proc/meminfo)" -gt 2000000 ] || [ -e /swapfile ] || sudo -n sh -c 'fallocate -l 3G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile'`;
-export const SETUP = `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { ${SWAP}; command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; ${NODE}; command -v flisk || npm install -g @flisk-sh/flisk; } >/dev/null 2>&1`;
-export const inLabDir = (lab, command) => `${SETUP}; mkdir -p ${labDir(lab)} && cd ${labDir(lab)} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ${command}\n)`;
+const setup = (flisk) => `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global LAB_MODEL=smollm2:135m; { ${SWAP}; command -v uv || curl -LsSf https://astral.sh/uv/install.sh | sh; ${NODE};${flisk ? ' command -v flisk || npm install -g @flisk-sh/flisk;' : ''} } >/dev/null 2>&1; exec 2>&1`;
+export const SETUP = setup(true);
+// Flisk is a download of its own, so only a lab that uses it waits for it. `exec 2>&1` keeps errors and other lines in the order they were written.
+const namesFlisk = (text) => /(?<![\w.@/-])flisk(?![\w.-])/.test(text);
+export const setupFor = (lab, command = '') => setup(namesFlisk([command, ...lab.steps.map((s) => s.cmd)].join('\n')));
+export const inLabDir = (lab, command) => `${setupFor(lab, command)}; mkdir -p ${labDir(lab)} && cd ${labDir(lab)} && set -a && { [ ! -f .env ] || . ./.env; } && set +a && ( ${command}\n)`;
 // A lesson's commands run in one folder for the whole course, so a file from one lesson is there in the next. A lesson teaches
 // `cd`, so the folder the learner went to is remembered between commands, as in a real terminal. Only the tool that a command
 // names is installed first (the program flisk, not an address such as build.flisk.si): somebody's first `pwd` must not wait for an install. See docs/adr/0020.
@@ -39,7 +43,7 @@ const AT = '::learn-folder:';
 export const lessonFolder = (course) => `cat "$HOME/.learn-${course}" 2>/dev/null || echo "$HOME/lessons/${course}"`;
 export const inLessonDir = (course, command) => {
   const install = Object.entries(TOOLS).filter(([name]) => new RegExp(String.raw`(?<![\w.@/-])${name}(?![\w.-])`).test(command)).map(([name, get]) => `{ ${BEFORE[name] || ''}command -v ${name} || ${get}; } >/dev/null 2>&1; `).join('');
-  return `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global; ${install}mkdir -p "$HOME/lessons/${course}"; cd "$(${lessonFolder(course)})" 2>/dev/null || cd "$HOME/lessons/${course}"; trap 'pwd > "$HOME/.learn-${course}"; printf "\\n${AT}%s" "$(pwd | sed "s|^$HOME|~|")"' EXIT\n${command}\n`;
+  return `export PATH=$HOME/.local/bin:$HOME/.npm-global/bin:$PATH npm_config_prefix=$HOME/.npm-global; ${install}exec 2>&1; mkdir -p "$HOME/lessons/${course}"; cd "$(${lessonFolder(course)})" 2>/dev/null || cd "$HOME/lessons/${course}"; trap 'pwd > "$HOME/.learn-${course}"; printf "\\n${AT}%s" "$(pwd | sed "s|^$HOME|~|")"' EXIT\n${command}\n`;
 };
 // The last line that such a command prints is the folder it ended in, for the prompt. It is taken off the output here.
 export const endedIn = (stdout) => { const text = String(stdout || ''), cut = text.lastIndexOf(`\n${AT}`); return cut < 0 ? { stdout: text } : { stdout: text.slice(0, cut), folder: text.slice(cut + 1 + AT.length).split('\n')[0].slice(0, 200) }; };
@@ -63,12 +67,12 @@ export const hintFor = (lab, step, { exitCode, output = '', seconds = secondsFor
   if (lab.env?.length && (exitCode === 124 || exitCode === 137)) hints.push('A model that runs on the computer itself is slow. A hosted model answers in seconds: put its key and name in .env. Free models are enough.');
   if (exitCode === 127 || /command not found/i.test(text)) hints.push(`A program is missing. Check the steps of this lab in order${earlier.length ? `, and finish lab ${first(earlier)} on this computer first` : ''}.`);
   if (lab.env?.length && /KeyError|API[_ ]?KEY|\b401\b|Unauthorized|MODEL/i.test(`${text}\n${step.cmd}`)) hints.push(`Your key is not set for this lab. Press "Edit .env" at the top of the lab, add ${lab.env.map((n) => `${n}=…`).join(' and ')}, save, then check again. Every lab has its own folder, so each one needs its own .env.`);
-  if (/Cannot connect to the Docker daemon|docker: not found|Docker is not installed/i.test(text) || /\bdocker\b/.test(step.cmd)) hints.push('This needs Docker, which a Fleet computer does not have. Do the step on your own computer, then press "I did this" on the step.');
+  if (/Cannot connect to the Docker daemon|docker: not found|Docker is not installed/i.test(text) || /\bdocker\b/.test(step.cmd)) hints.push('This needs Docker, which the computer on this page does not have. Do the step on your own computer, then press "I did this" on the step.');
   if (/No such file|can't open file|ModuleNotFound/i.test(text)) {
     const file = step.files.find((f) => !f.endsWith('/'));
     hints.push(file ? `A file is missing on this computer. Press "Edit ${file}", write it, press "Save to the computer", then check again.` : 'A file is missing on this computer.');
     if (lab.continues?.length) hints.push(`This lab continues from lab ${first(lab.continues)}. Copy its files with the cp command near the top of the page. A new computer starts empty.`);
   }
-  if (!hints.length) hints.push('Read the output for the first line that says error, fix that, and press Check again. Still stuck? Compare with the solution at the end of the lab, or ask in Ask the docs.');
+  if (!hints.length) hints.push(`${text.trim() ? 'Read the output for the first line that says error' : 'The command printed nothing. Compare it with "You pass when"'}, fix that, and press Check again. Still stuck? ${lab.solution ? 'Compare with the solution at the end of the lab, or ask' : 'Ask'} in Ask the docs.`);
   return [...new Set(hints)];
 };

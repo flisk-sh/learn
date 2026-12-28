@@ -104,6 +104,8 @@ describe('pages', () => {
     for (const html of [pages.get('/certification'), ukPages.get('/uk/certification')]) {
       const [exam, courses] = html.split('id="course-certificates"');
       expect(exam).toContain('data-sample="foundations"');
+      const top = exam.slice(0, exam.indexOf('data-sample="foundations"'));
+      for (const id of Object.keys(CERTIFICATES)) expect(top, id).toContain(`/courses/${id}#certificate"`);
       expect([...courses.matchAll(/data-badge="([^"]+)"/g)].map(([, id]) => id).sort()).toEqual(Object.keys(CERTIFICATES).sort());
       for (const id of Object.keys(CERTIFICATES)) {
         expect(courses, id).toContain(`/courses/${id}#certificate"`);
@@ -201,9 +203,38 @@ describe('sign-in card', () => {
     const cards = [...pages.values()].map(String).filter((html) => html.includes('data-signcard'));
     expect(cards.length).toBeGreaterThan(0);
     for (const html of cards) {
-      const href = html.match(/data-signcard><h3><a href="([^"]+)" data-signin data-flisk-event="sign_in">Get a computer for the labs<\/a><\/h3>/)?.[1];
+      const href = html.match(/data-signcard(?: data-no-computer)?><h3><a href="([^"]+)" data-signin data-flisk-event="sign_in">Get a computer for the labs<\/a><\/h3>/)?.[1];
       expect(href).toBeTruthy();
       expect(html).toContain(`<a class="b p" href="${href}" data-signin data-flisk-event="sign_in">`);
     }
   });
+});
+
+test('an answer that opens on a click is a real element on the page, open and closed as often', () => {
+  let seen = 0;
+  for (const [path, page] of pages) {
+    const html = String(page), count = (re) => (html.match(re) || []).length;
+    expect(html, path).not.toMatch(/&lt;\/?(details|summary)&gt;/);
+    seen += count(/<details class="answer">/g);
+    expect(count(/<details/g), path).toBe(count(/<\/details>/g));
+  }
+  expect(seen).toBeGreaterThan(5);
+});
+
+// Courses by other people (docs/adr/0033): a person must be able to find the page, and to reach us from it.
+test('the home page and every footer lead to the page that asks for courses, in both languages', () => {
+  const { pages, ukrainian } = build();
+  for (const [path, html] of pages) expect(html, path).toContain('<a href="/teach">Create your course</a>');
+  expect(pages.get('/teach')).toContain('https://github.com/flisk-sh/learn/issues/new?title=Course%20idea');
+  expect(ukrainian.pages.get('/teach')).toContain('Створи свій курс');
+});
+
+test('the page that asks for courses states the terms before anyone sends a sheet, in both languages', () => {
+  const { pages, ukrainian } = build();
+  const page = pages.get('/teach');
+  for (const term of ['You keep the copyright.', 'You can take your course down at any time.', 'you get no money from it', 'is not under the MIT licence']) {
+    expect(page, term).toContain(term);
+  }
+  expect(page.indexOf('The terms')).toBeLessThan(page.indexOf('Send us your sheet'));
+  expect(ukrainian.pages.get('/teach')).toContain('Умови');
 });

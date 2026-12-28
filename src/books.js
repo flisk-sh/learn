@@ -33,12 +33,12 @@ export function resolveRefs(refs, books, where) {
 export const refLinks = (refs) => refs.map((r) => `<a href="${esc(r.href)}">${esc(r.label)}, page ${r.page}</a>`).join(' · ');
 export const readInBook = (refs) => (refs.length ? `<p class="readin"><b>Read in the handbook:</b> ${refLinks(refs)}</p>` : '');
 
-// The four steps, with the learner's place marked. A step without an address is shown, but not as a link.
+// Where the learner is among the four kinds of page. They have no numbers, because no order is needed. A course with no lab shows that, not as
+// a link; a course that is not in the exam has no Exam at all.
 export function pathStrip(current, { course = '/#ecosystem', lab = '/labs', exam = '/certification', book = '/books' } = {}) {
-  const steps = [['course', 'Course', course], ['lab', 'Lab', lab], ['exam', 'Exam', exam], ['book', 'Book', book]];
-  return `<ol class="path" aria-label="Your path: course, lab, exam, book">${steps.map(([id, name, href], i) => {
-    const inner = `<b>${i + 1}</b> ${name}`;
-    if (id === current) return `<li><a href="${esc(href)}" aria-current="step">${inner}</a></li>`;
-    return href ? `<li><a href="${esc(href)}">${inner}</a></li>` : `<li><span class="off" title="This course has no lab yet">${inner}</span></li>`;
+  const places = [['course', 'Course', course], ['lab', 'Lab', lab], ['exam', 'Exam', exam], ['book', 'Book', book]].filter(([id, , href]) => href || id === 'lab');
+  return `<ol class="path" aria-label="Pages on this topic">${places.map(([id, name, href]) => {
+    if (id === current) return `<li><a href="${esc(href)}" aria-current="true">${name}</a></li>`;
+    return href ? `<li><a href="${esc(href)}">${name}</a></li>` : `<li><span class="off" title="This course has no lab yet">${name}</span></li>`;
   }).join('')}</ol>`;
 }

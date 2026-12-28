@@ -8,7 +8,7 @@ goal: Let your assistant store facts and find them in a later session, without o
 build: Two tools, remember and recall, backed by a local vector database with one space per customer.
 continues: [30-harness]
 needs:
-  - Docker, so use your own computer. A Fleet computer does not have it
+  - Docker, so use your own computer. The computer on this page does not have it
   - Python 3.11 or newer and uv
   - Ollama
   - Lab 30 done

@@ -9,7 +9,7 @@ goal: Check that Tilt is installed, write a Tiltfile, watch Tilt rebuild when a 
 build: A Tiltfile that runs one command and one small web server, and starts again by itself when you change a file.
 needs:
   - A Mac or Linux terminal. On Windows, a WSL 2 terminal with Tilt installed inside it
-  - Tilt installed on your own computer. A Fleet computer does not have it
+  - Tilt installed on your own computer. The computer on this page does not have it
   - Python 3, only to run a tiny web server for the lab
   - Port 8090 and port 10360 free on your computer. The lab does not need Docker
 docs:

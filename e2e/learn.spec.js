@@ -6,7 +6,7 @@ const LAB = '10-local-model';
 test('the main pages open signed out, with no script errors', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  for (const [path, heading] of [['/', 'Change your trade. Build your first app.'], ['/labs', 'Labs'], ['/certification', 'Flisk Foundations'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs'], ['/books', 'The handbook books']]) {
+  for (const [path, heading] of [['/', 'Change your trade. Build your first app.'], ['/labs', 'Labs'], ['/certification', 'Certificates'], ['/exam', 'Practice exam 1'], ['/ask', 'Ask the docs'], ['/books', 'The handbook books']]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   }
@@ -654,7 +654,7 @@ test('a step for your own computer is marked by the learner and shown as not che
   await page.addInitScript(() => { if (!localStorage.getItem('learn:done')) localStorage.setItem('learn:done', JSON.stringify({ '20-embeddings': ['embed', 'search'] })); });
   await page.goto('/labs/20-embeddings');
   const step = page.locator('[data-step="db"]');
-  await expect(step.getByText('Runs on your own computer, not on the Fleet computer.')).toBeVisible();
+  await expect(step.getByText('Runs on your own computer, not on the one beside this lab.')).toBeVisible();
   await expect(step.locator('[data-check]')).toHaveCount(0);
   await expect(page.locator('[data-step="embed"]')).toHaveAttribute('data-done', '1');
   await step.getByRole('button', { name: 'I did this on my computer' }).click();
@@ -672,7 +672,7 @@ test('a course names the handbook page, and the link opens the PDF at that page'
   const link = page.getByRole('link', { name: 'Extended Edition, page 5' }).first();
   await expect(link).toHaveAttribute('href', '/flisk-handbook-extended.pdf#page=6');
   await expect(page.getByRole('navigation', { name: 'Course categories' })).toHaveCount(0);
-  await expect(page.locator('.path a[aria-current="step"]')).toHaveText(/Course/);
+  await expect(page.locator('.path a[aria-current]')).toHaveText(/Course/);
   await page.goto('/');
   await page.getByRole('link', { name: /AI Engineering/ }).first().click();
   expect(new URL(page.url()).hash).toBe('#ai');

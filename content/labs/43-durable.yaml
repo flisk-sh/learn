@@ -9,7 +9,7 @@ build: "claim_flow.py: intake, decide, approve, pay, with its state in Postgres.
 after: [20-embeddings]
 needs:
   - Python 3.11 or newer and uv
-  - Docker, so use your own computer. A Fleet computer does not have it
+  - Docker, so use your own computer. The computer on this page does not have it
   - The learn-pg container from lab 20
 docs:
   - label: LangGraph docs

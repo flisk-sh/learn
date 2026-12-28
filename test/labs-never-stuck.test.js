@@ -35,7 +35,7 @@ describe('runs_on', () => {
   test('an own step says so, can be copied, and has no Check button', () => {
     const html = pages.get('/labs/20-embeddings');
     const own = /<li class="c" data-step="db"[\s\S]*?<\/li>/.exec(html)[0];
-    expect(own).toContain('Runs on your own computer, not on the Fleet computer.');
+    expect(own).toContain('Runs on your own computer, not on the one beside this lab.');
     expect(own).toContain('data-self="db"');
     expect(own).not.toContain('data-check');
     expect(own).toContain('class="codebox"');
@@ -149,7 +149,7 @@ describe('lab 01 and lab 02 no longer dead-end', () => {
     expect(bash(dir, cmd('02-scaffold', 'folder'), { PATH }).stdout.toString().trim().endsWith('my-app')).toBe(true);
   });
   test('the project step works in my-app, and a second run changes nothing', () => {
-    fake('flisk', 'mkdir -p .flisk; echo created > package.json');
+    fake('flisk', 'mkdir -p .flisk; echo created > package.json; echo "\\"name\\": \\"$4\\"" > .flisk/project.json');
     for (let i = 0; i < 2; i += 1) expect(bash(dir, cmd('02-scaffold', 'project'), { PATH }).exitCode).toBe(0);
     expect(bash(dir, 'ls my-app/.flisk >/dev/null').exitCode).toBe(0);
     rmSync(dir, { recursive: true }); rmSync(bin, { recursive: true });

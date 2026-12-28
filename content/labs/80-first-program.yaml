@@ -7,7 +7,7 @@ mode: guide
 goal: Run your first command, write a calculator, and put it on a web page.
 build: A program that works out a total, and a page that does the same in a browser.
 needs:
-  - Nothing. The computer for this lab has Node.js
+  - The computer beside this lab. It has Node.js. The first lesson says how to open it
 docs:
   - label: JavaScript first steps
     url: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting
@@ -20,19 +20,25 @@ steps:
   - id: program
     task: Write price.js, which multiplies the two numbers you type after its name
     explain: "Press Edit price.js and write the three lines from the lesson. It must print the word Total, a colon, a space and the result."
-    cmd: "node price.js 4 2.5 | grep -x 'Total: 10'"
+    show: node price.js 4 2.5
+    cmd: |-
+      out=$(node price.js 4 2.5); echo "$out"; echo "$out" | grep -qx "Total: 10" || { echo "Not yet. This line must be, letter for letter:"; echo "Total: 10"; false; }
     expect: "Total: 10"
     files:
       - price.js
   - id: again
     task: Run it with other numbers, and see that it still works
-    cmd: "node price.js 12 3 | grep -x 'Total: 36'"
+    show: node price.js 12 3
+    cmd: |-
+      out=$(node price.js 12 3); echo "$out"; echo "$out" | grep -qx "Total: 36" || { echo "Not yet. This line must be, letter for letter:"; echo "Total: 36"; false; }
     expect: "Total: 36"
     files: []
   - id: page
     task: Write index.html, the same calculator as a web page
-    explain: "Copy the page from the lesson and change the heading to your own trade."
-    cmd: grep -E '<h1>|<input|<script' index.html
-    expect: Your heading, the two boxes and the script line.
+    explain: "Copy the page from the lesson and change the heading to your own trade. The check reads the file. It does not open the page, so look at it in your own browser too."
+    show: cat index.html
+    cmd: |-
+      cat index.html && node -e 'const h = require("fs").readFileSync("index.html", "utf8"); const missing = [["a heading, <h1>", /<h1[^>]*>\s*[^<\s]/i.test(h)], ["two boxes, <input>", (h.match(/<input\b/gi) || []).length >= 2], ["a script, <script> to </script>", /<script\b[^>]*>[\s\S]*\S[\s\S]*<\/script>/i.test(h)]].filter((x) => !x[1]); if (missing.length) { console.log("\nNot yet. The page still needs: " + missing.map((x) => x[0]).join("; ")); process.exit(1); }'
+    expect: "Your page prints, with a heading, two boxes and a script."
     files:
       - index.html

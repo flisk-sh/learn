@@ -9,7 +9,7 @@ build: A container image of your assistant with a health check, and a cost per r
 continues: [30-harness]
 after: [22-rag-evals, 42-memory, 43-durable]
 needs:
-  - Docker, so use your own computer. A Fleet computer does not have it
+  - Docker, so use your own computer. The computer on this page does not have it
   - Python 3.11 or newer and uv
   - Lab 30 done
 docs:

@@ -66,9 +66,9 @@ Each type gets a different starter:
 | --- | --- |
 | `backend` | An HTTP API with health checks. |
 | `frontend` | A website, wired to your API. |
-| `worker` | A background process for jobs. |
+| `worker` | A background process for jobs. It has no address: visitors cannot open it. The starter hands itself one demo job, until you connect a queue. |
 | `mcp` | A server of tools that agents such as Claude Code, Codex, and Cursor can call. |
-| `agent` | A server that keeps conversation state, so a restart does not lose it. |
+| `agent` | A server that keeps conversation state, so a restart does not lose it. It calls no AI model until you add your own in `src/index.ts`, so it needs no key yet. |
 
 An `agent` resource also gets saved checkpoints that survive `flisk down`, session routing by an `x-session-id` header, a `/health` check, and a `/ready` check. The [AI agents guide](https://github.com/flisk-sh/flisk-cli/blob/main/docs/agents/ai-agents.md) covers all of it.
 

@@ -99,7 +99,7 @@ courses:
     icon: first-code
     text: Type your first command, write a small calculator for your own work, put it on a web page, and learn to check what an AI wrote.
     learn: [Use a terminal without fear, Write and run a program in JavaScript, Show it on a web page, Ask an AI for help and check its answer]
-    before: Nothing. A computer and one free hour.
+    before: "No knowledge. A computer and about one hour. The lab checks your work on a small computer that you open here: for that you sign in with GitHub and copy one key from a provider with free credit."
     chapters:
       - title: From a blank screen to a working tool
         items: [start/the-terminal, start/your-first-program, start/put-it-on-a-page, start/work-with-an-ai, lab:80-first-program]
@@ -138,7 +138,7 @@ courses:
     icon: flisk-cli
     text: Start a whole app on your own computer with one command, then find and fix what breaks.
     learn: [Preview a stack before you start it, Tell which files are yours and which Flisk writes, Read logs and restart one service]
-    before: Node.js 22.12 or newer, and Bun. Docker and Tilt for the lessons that start containers.
+    before: "Node.js 22.12 or newer, and Bun. The first lesson installs Flisk itself. To start the whole app you need Docker and Tilt on your own computer: the courses Docker and Tilt show how. The lessons on running without Docker need neither."
     chapters:
       - title: Get ready
         items: [101/01-check-your-machine, 101/02-create-a-project, lab:01-installed, lab:02-scaffold]
@@ -252,7 +252,7 @@ courses:
     icon: containers
     text: Install Docker, check that it works, run a container, and clean up without harming other work.
     learn: [Install an engine and tell a missing command from an engine that is off, Run a container and open its port, Keep files in a volume and read a log, Write a small Dockerfile and a Compose file, Remove only what you made]
-    before: A Mac, Windows or Linux computer of your own. A Fleet computer has no Docker.
+    before: A Mac, Windows or Linux computer of your own. The computer on this site has no Docker.
     chapters:
       - title: Install and run
         items: [docker/install-and-check, docker/images-containers-ports, docker/volumes-and-logs]
@@ -277,13 +277,13 @@ courses:
     level: Basic
     icon: edge
     text: What a Worker is, why static files cost nothing, where to keep data, and what the free plan allows.
-    learn: [Write and run a Worker on your own computer, Explain why a static page does not use the daily limit, Pick KV, D1, a Durable Object or R2, Say what happens when the free plan is used up]
-    before: Node.js 22.12 or newer for the lab. You do not need a Cloudflare account.
+    learn: [Write and run a Worker on your own computer, Explain why a static page does not use the daily limit, Choose the right one of four stores for your data, Say what happens when the free plan is used up]
+    before: The course "Your first program", or the same knowledge of JavaScript. Node.js 22.12 or newer on your own computer, for the lab. You do not need a Cloudflare account, or to know any of its products.
     chapters:
       - title: Workers and files
-        items: [cloudflare/what-a-worker-is, cloudflare/static-assets, lab:70-local-worker]
+        items: [cloudflare/what-a-worker-is, cloudflare/static-assets]
       - title: Data and limits
-        items: [cloudflare/where-to-keep-data, cloudflare/the-free-plan]
+        items: [cloudflare/where-to-keep-data, cloudflare/the-free-plan, lab:70-local-worker]
   - id: sandboxes
     track: tools
     title: Sandboxes for agents
