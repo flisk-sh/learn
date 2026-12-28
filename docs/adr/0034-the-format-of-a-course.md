@@ -1,6 +1,6 @@
 # 0034. The format of a course
 
-Status: Proposed (2026-12-27). The owner asked if Learn should use a common open format, named Open edX and SCORM, asked to try all of them, and does not want one that stops growing. Goes with [0033](0033-courses-by-other-people.md).
+Status: Accepted (2026-12-28). The owner said yes. Proposed 2026-12-27. The owner asked if Learn should use a common open format, named Open edX and SCORM, asked to try all of them, and does not want one that stops growing. Goes with [0033](0033-courses-by-other-people.md).
 
 ## In short
 

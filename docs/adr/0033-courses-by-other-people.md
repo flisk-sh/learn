@@ -1,6 +1,6 @@
 # 0033. Courses by other people
 
-Status: Proposed (2026-12-27). The owner asked for courses made by content creators, "more like a marketplace", starting with people who make IT cheat sheets on Pinterest. Nothing is built and nobody has been contacted. The format of a course is [0034](0034-the-format-of-a-course.md).
+Status: Accepted (2026-12-28). The owner said yes. Proposed 2026-12-27. The owner asked for courses made by content creators, "more like a marketplace", starting with people who make IT cheat sheets on Pinterest. Nobody has been contacted. The format of a course is [0034](0034-the-format-of-a-course.md).
 
 ## In short
 
@@ -76,6 +76,10 @@ ICE as in [0015](0015-one-scored-roadmap.md): Impact x Confidence x Ease. The sc
 | 6 | Open uploads, payments, ratings | 8 | 2 | 2 | 32 | Decided only after the test below |
 
 **Go on to step 6 only if**, within 60 days of the first message, 3 of 10 people say yes, 2 courses are live, and 30 people outside Flisk finish a guest course. The numbers are our choice, not a measurement. If fewer than 2 of 10 say yes, we ask why before we build more.
+
+## Where the link goes
+
+Added 2026-12-28. The owner asked on which Flisk sites people should find "Create your course". It starts on Learn: the page at `/teach`, linked from the home page and every footer. Other sites follow when the owner picks them; `roadmap.flisk.si` and `flisk.sh` score highest after Learn.
 
 ## Considered options
 
