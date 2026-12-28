@@ -1,7 +1,7 @@
 # Lab 11: More kinds of service
 
-**Goal:** add a background worker, an MCP tools server, and an AI agent to the same stack.
-**Time:** 10 minutes. **Previous:** [Lab 10](10-change-a-service-json.md). **Next:** [Lab 12](12-work-with-an-ai-agent.md).
+**Goal:** add a background worker, an MCP tools server, and an AI agent to the same stack, start them, and get an answer from each.
+**Time:** 15 minutes. **Previous:** [Lab 10](10-change-a-service-json.md). **Next:** [Lab 12](12-work-with-an-ai-agent.md).
 
 ## Steps
 
@@ -35,6 +35,36 @@
    cat services/shop/helper-bot/service.json
    ```
 
+6. Start the stack with the three new services in it. If it already runs, this replaces it:
+
+   ```bash
+   flisk up shop --force
+   ```
+
+   Wait until everything is green in the Tilt dashboard. Then open a second terminal in `my-shop` for the next steps.
+
+7. See the worker do its first job:
+
+   ```bash
+   flisk logs --service jobs-worker --tail 20
+   ```
+
+8. Ask the MCP server if it is well:
+
+   ```bash
+   curl http://api.my-shop.localhost/api/orders-mcp/health
+   ```
+
+9. Say hello to the agent:
+
+   ```bash
+   curl -X POST http://api.my-shop.localhost/api/helper-bot/turn \
+     -H "x-session-id: me" -H "content-type: application/json" \
+     -d '{"input": "hello"}'
+   ```
+
+   Run it a second time. The agent counts your turns, because it remembers the conversation called `me`.
+
 ## You should see
 
 ```text
@@ -57,6 +87,24 @@ The agent's `service.json` ends with:
 ```json
 "agent": { "runtime": "custom", "durability": "files" }
 ```
+
+The worker's log shows its one demo job:
+
+```text
+🚀 jobs-worker worker started
+[Worker] Fetched 1 jobs
+[Worker] Processing job: demo-1 type: demo
+[Worker] Job completed: demo-1
+```
+
+The MCP server and the agent answer:
+
+```json
+{"status":"ok","service":"orders-mcp"}
+{"sessionId":"me","reply":"received hello (turn 1)","turns":1}
+```
+
+If Flisk had to move to another port, add it to both addresses, as in Lab 6.
 
 ## What just happened
 
@@ -81,11 +129,12 @@ Use Flisk to add a worker called jobs-worker, an MCP tools server called orders-
 ## Checkpoint
 
 - [ ] `flisk resources` shows five resources.
+- [ ] The worker finished its demo job, and the MCP server and the agent answered you.
 - [ ] You can say what an `mcp` resource is for.
 
 ## Stuck?
 
 - **Two services share a port:** open each `service.json` and give them different ports, then run `flisk config verify`.
-- **Other languages for a backend:** `--language python`, `go`, `rust`, `node` or `rattle`.
-- **To start the new services:** run `flisk up shop` again. Flisk picks them up automatically.
+- **Other languages for a backend:** `--language python`, `go`, `rust`, `node`, `rattle` or `java`.
+- **The agent says `input_required`:** the text goes in a field called `input`, as in step 9.
 - **Know the tool, not the flag?** `flisk tool add react`, `flisk tool add postgresql` or `flisk tool add rag` picks the resource type for you. See [Add a tool by name](https://github.com/flisk-sh/flisk-cli/blob/main/docs/add-a-tool.md).
