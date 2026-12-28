@@ -51,7 +51,7 @@ describe('pages', () => {
     for (const [path, html] of [...everyPage, ['/404', text('404.html')]]) {
       for (const [, to] of html.replace(/<pre>[\s\S]*?<\/pre>/g, '').matchAll(/(?:href|src)="(\/[^"/][^"]*|\/)"/g)) {
         const [clean, id] = to.split('?')[0].split('#');
-        if (clean.startsWith('/auth/')) continue;
+        if (clean.startsWith('/auth/') || clean === '/api/trace.js') continue; // the Worker answers these
         expect(everyPage.has(clean || '/') || files.has(clean.slice(1)) || redirects.includes(clean), `${path} links to ${to}`).toBe(true);
         if (id && !/^(\/uk)?\/exam$/.test(clean) && !id.startsWith('page=')) expect(everyPage.get(clean || path), `${path} links to ${to}`).toContain(`id="${id}"`);
       }
