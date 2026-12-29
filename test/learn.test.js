@@ -123,7 +123,7 @@ describe('what the Worker still answers', () => {
     }
   });
   test('the sign-in route ignores the utm tags', async () => {
-    const res = await get('/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key', live);
+    const res = await get('/auth/start?utm_source=learn&utm_medium=cta&utm_campaign=free-key', live);
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).not.toContain('utm_');
   });
@@ -135,17 +135,17 @@ describe('what the Worker still answers', () => {
     const send = (path, headers, body = '{}') => handle(new Request(`${ORIGIN}${path}`, { method: 'POST', headers: { origin: ORIGIN, ...headers }, body }), baseEnv, { fetchImpl: async () => { throw new Error('nothing may be called'); } });
     for (const path of ['/api/computer', '/api/file', '/api/exam/delete', '/api/certificate/name']) expect((await send(path, old)).status).toBe(409);
     expect((await get('/api/exam', baseEnv, old)).status).toBe(409);
-    const out = await send('/auth/logout', { cookie }, 'as=ada');
+    const out = await send('/auth/signout', { cookie }, 'as=ada');
     expect(out.status).toBe(409);
     expect(out.headers.getSetCookie()).toEqual([]);
-    expect((await send('/auth/logout', { cookie }, 'as=ben')).status).toBe(303);
+    expect((await send('/auth/signout', { cookie }, 'as=ben')).status).toBe(303);
     // The same account, a page from before this check, and an ended session go on as they did.
     expect((await get('/api/exam/count', baseEnv, { cookie, 'x-flisk-account': 'ben' })).status).not.toBe(409);
     expect((await get('/api/exam/count', baseEnv, { cookie })).status).not.toBe(409);
     expect((await send('/api/computer', { 'x-flisk-account': 'ada' })).status).toBe(401);
   });
   test('signing out clears the session and the name', async () => {
-    const res = await handle(new Request(`${ORIGIN}/auth/logout`, { method: 'POST', headers: { origin: ORIGIN } }), baseEnv);
+    const res = await handle(new Request(`${ORIGIN}/auth/signout`, { method: 'POST', headers: { origin: ORIGIN } }), baseEnv);
     expect(res.status).toBe(303);
     const cookies = res.headers.getSetCookie();
     expect(cookies.some((c) => c.startsWith('__Host-flisk_learn=;') && c.includes('Max-Age=0'))).toBe(true);
@@ -159,7 +159,7 @@ describe('sign-in', () => {
     expect((await post('/api/computer', {}, { cookie })).status).toBe(401);
   });
   test('login without the sign-in key says so', async () => {
-    expect((await get('/auth/login')).status).toBe(503);
+    expect((await get('/auth/start')).status).toBe(503);
   });
   test('a session of another site is not a session here', async () => {
     const other = (await fliskSession({ slug: 'learn', days: 7 }).cookie({ ...baseEnv, PUBLIC_ORIGIN: 'https://other.flisk.si' }, { login: 'ada', id: 7 })).split(';')[0];
@@ -368,7 +368,7 @@ describe('sign-in through login.flisk.si', async () => {
   const env = { ...baseEnv, LOGIN_PUBLIC_KEY: keys.publicKey };
   const done = (s, token, cookie = `__Host-flisk_learn_state=${s}.%2Flabs`) => handle(new Request(`${ORIGIN}/auth/done?s=${s}&flisk_token=${encodeURIComponent(token)}`, { headers: { cookie } }), env, {});
   test('login sends the visitor to login.flisk.si with a state cookie, no GitHub app needed', async () => {
-    const res = await get('/auth/login', env);
+    const res = await get('/auth/start', env);
     const to = new URL(res.headers.get('location'));
     expect(to.origin + to.pathname).toBe('https://login.flisk.si/start');
     const s = new URL(to.searchParams.get('return')).searchParams.get('s');

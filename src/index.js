@@ -236,7 +236,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 
   if (request.method === 'GET' || request.method === 'HEAD') {
     if (path === '/healthz') return new Response('ok');
-    if (path === '/auth/login') {
+    if (path === '/auth/start' || path === '/auth/login') { // /auth/login is the old address
       // One Flisk sign-in for every site (login.flisk.si): no GitHub app or secret of our own, only its public key.
       if (!auth.ready(env)) return message(['Sign-in is not set up', 'You can still read the courses and take the practice exam.'], ['Вхід ще не налаштовано', 'Читати курси й складати пробний іспит можна й без нього.'], 503);
       return auth.start(request, site, { next: '/labs' });
@@ -244,7 +244,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     if (path === '/auth/done') {
       const { user } = await auth.done(request, site);
       if (!user) {
-        const failed = message(['Sign-in did not finish', 'Nothing was changed. <a href="/auth/login">Try again</a>.'], ['Вхід не завершено', 'Нічого не змінилося. <a href="/auth/login">Спробуй ще раз</a>.'], 400);
+        const failed = message(['Sign-in did not finish', 'Nothing was changed. <a href="/auth/start">Try again</a>.'], ['Вхід не завершено', 'Нічого не змінилося. <a href="/auth/start">Спробуй ще раз</a>.'], 400);
         failed.headers.append('set-cookie', auth.clearState(site));
         return failed;
       }
@@ -276,7 +276,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 
   if (request.method !== 'POST') return json(405, { error: 'GET or POST' });
   if (!auth.fromOurPages(request, site)) return json(403, { error: 'This request did not come from the site.' });
-  if (path === '/auth/logout') {
+  if (path === '/auth/signout' || path === '/auth/logout') { // /auth/logout is the old address
     const as = new URLSearchParams((await request.text()).slice(0, 200)).get('as');
     if (await isOldTab(as, request, site)) return message(['You are still signed in', 'You switched to another account in another tab. Nothing was changed. <a href="/">Open Flisk Learn</a>.'], ['Ти досі в системі', 'У іншій вкладці вибрано інший акаунт. Нічого не змінилося. <a href="/">Відкрити Flisk Learn</a>.'], 409);
     const headers = new Headers({ location: '/' });
@@ -307,7 +307,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 }
 
 // The paths a problem is reported under in full. Any other is cut to its first part.
-const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/api/certificate/test', '/api/certificate/send', '/api/certificate/name', '/auth/login', '/auth/logout'];
+const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/api/certificate/test', '/api/certificate/send', '/api/certificate/name', '/auth/start', '/auth/login', '/auth/signout', '/auth/logout'];
 export default {
   // A command of a lab with a model may run for four minutes, so only a longer answer is slow.
   fetch: traced(async (request, env, ctx) => withSecurityHeaders(await handle(request, env, { ctx }).catch((err) => {

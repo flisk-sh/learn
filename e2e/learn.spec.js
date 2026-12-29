@@ -74,7 +74,7 @@ test('a sign-in that failed and a wrong address speak the chosen language', asyn
   await page.evaluate(() => { document.cookie = 'flisk_lang=uk; Path=/'; });
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Вхід не завершено' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Спробуй ще раз' })).toHaveAttribute('href', '/auth/login');
+  await expect(page.getByRole('link', { name: 'Спробуй ще раз' })).toHaveAttribute('href', '/auth/start');
   await expect(page).toHaveTitle('Вхід не завершено | Flisk Learn');
   expect((await page.goto('/uk/no-such-page')).status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1, name: 'Сторінку не знайдено' })).toBeVisible();
@@ -119,9 +119,9 @@ test('no page is wider than a phone', async ({ page }) => {
   }
 });
 
-test('/auth/login sends the learner to the Flisk sign-in', async ({ request }) => {
+test('/auth/start sends the learner to the Flisk sign-in', async ({ request }) => {
   test.skip(process.env.BASE_URL !== 'https://learn.flisk.si', 'needs the live sign-in key');
-  const res = await request.get('/auth/login', { maxRedirects: 0 });
+  const res = await request.get('/auth/start', { maxRedirects: 0 });
   expect(res.status()).toBe(302);
   expect(res.headers().location).toMatch(/^https:\/\/login\.flisk\.si\/start\?return=https%3A%2F%2Flearn\.flisk\.si%2Fauth%2Fdone/);
 });
@@ -209,7 +209,7 @@ test('each account has its own progress, and an old tab keeps to its own', async
   await finish(page); // before the sign-in: it goes to the account that signs in
   await as('ada');
   await page.reload();
-  await expect(page.getByRole('link', { name: 'Switch account' })).toHaveAttribute('href', '/auth/login?switch=1');
+  await expect(page.getByRole('link', { name: 'Switch account' })).toHaveAttribute('href', '/auth/start?switch=1');
   const first = (await read(page)).now;
   expect(first).toContain('pick-where-it-runs');
 
