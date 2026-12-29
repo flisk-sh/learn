@@ -17,7 +17,7 @@ export const PROVIDERS = [
 import { pathStrip, readInBook, refLinks } from './books.js';
 // Practice on Platform is started there, by the person (flisk-sh/connectors ADR 0151). Learn only points to it.
 export const PRACTICE_URL = 'https://platform.flisk.si/practice';
-const SIGN_IN = '/auth/login?utm_source=learn&utm_medium=cta&utm_campaign=free-key';
+const SIGN_IN = '/auth/start?utm_source=learn&utm_medium=cta&utm_campaign=free-key';
 const NAV = [['/', 'Courses'], ['/labs', 'Labs'], ['/certification', 'Exam'], ['/books', 'Books'], ['/ask', 'Ask']];
 const icon = (name, cls = 'ic') => `<img class="${cls}" src="/assets/icons/${name}.svg" alt="" width="36" height="36">`;
 const level = (l) => ({ beginner: 'Basic', intermediate: 'Medium', advanced: 'Advanced' })[l] || l;

@@ -49,15 +49,15 @@ void (async () => {
   const account = $('[data-account]');
   if (who) {
     const name = el('span', '', who); name.dataset.fliskLogin = ''; name.translate = false;
-    const out = el('form'); out.method = 'post'; out.action = '/auth/logout';
+    const out = el('form'); out.method = 'post'; out.action = '/auth/signout';
     const as = el('input'); as.type = 'hidden'; as.name = 'as'; as.value = who; out.append(as, el('button', '', 'Sign out'));
-    const other = link('/auth/login?switch=1', 'Switch account'); other.dataset.switch = '';
+    const other = link('/auth/start?switch=1', 'Switch account'); other.dataset.switch = '';
     account.append(name, other, out);
     // The "Try it safely" box is for a signed-in learner: Platform needs the sign-in to start a practice session.
     for (const box of $$('[data-safe]')) box.hidden = false;
     for (const card of $$('[data-signcard]')) card.replaceChildren(el('h3', '', `Signed in as ${who}`), ...('noComputer' in card.dataset ? [] : [el('p', '', 'Open any lab, or a lesson with commands, to start your computer.')]));
   } else {
-    const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.append(a);
+    const a = link('/auth/start', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.append(a);
   }
   // Sign-in returns to /labs. Go back to the page the learner left.
   document.addEventListener('click', (e) => { if (e.target.closest('[data-signin],[data-switch]')) store.set('learn:back', location.pathname + (e.target.closest('#certificate') ? '#learn-code' : '')); });
@@ -217,7 +217,7 @@ void (async () => {
       if (r.signIn) {
         // The name in the header comes from a cookie of its own, which can outlive the session. Without this the page says both.
         document.cookie = 'learn_name=; Path=/; Secure; SameSite=Lax; Max-Age=0';
-        const a = link('/auth/login', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.replaceChildren(a);
+        const a = link('/auth/start', 'Sign in'); a.dataset.signin = ''; a.dataset.fliskEvent = 'sign_in'; account.replaceChildren(a);
         state('off'); $('[data-signin]', panel).hidden = false; $('[data-open]', panel).hidden = true; say('Your sign-in has ended. Sign in again to use the computer.', true); return true; }
       return false;
     };
