@@ -106,7 +106,8 @@ pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
 .opt input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--gd);flex:none}
 .opt.ok{border-color:var(--gd);background:#e9f9ef}.opt.no{border-color:var(--bad);background:#fdeeed}
 .why{background:#e9efeb;border-radius:4px;padding:16px;margin:16px 0}
-.big{font-size:72px;font-weight:800;line-height:1}
+.big{font-size:72px;font-weight:800;line-height:1} 
+.ask .mic{display:inline-grid;place-items:center;width:44px;height:44px;vertical-align:middle;border:2px solid var(--line);border-radius:50%;background:transparent;color:inherit;cursor:pointer}.ask .mic[hidden]{display:none}.ask .mic[aria-pressed=true]{background:var(--ink);color:#fff}
 .ask textarea{width:100%;min-height:88px;font:17px/1.5 'Flisk Sans',system-ui,sans-serif;border:2px solid var(--line);border-radius:4px;padding:12px 14px;resize:vertical}
 .thread{display:grid;gap:16px;margin:0 0 24px}.q{font-weight:700;font-size:18px}
 .passage{border-left:4px solid var(--line);padding-left:14px;margin:0 0 14px;white-space:pre-wrap;font-size:15px}

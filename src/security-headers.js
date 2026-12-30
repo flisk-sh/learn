@@ -10,7 +10,8 @@ const DEFAULTS = {
   'x-frame-options': 'SAMEORIGIN',
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
   'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  // The microphone is for the voice frame of Flisk Inference only (the box of /ask).
+  'permissions-policy': 'camera=(), microphone=(self "https://inference.flisk.si"), geolocation=()',
 };
 
 // The same headers for the static pages, written to dist/_headers.
