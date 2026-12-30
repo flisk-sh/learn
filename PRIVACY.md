@@ -27,6 +27,10 @@ Practice exam answers are graded in the page. They are not saved or sent, and th
 
 If you come from an old practice.flisk.si link, your finished steps travel in the part of the address after `#done=`. Browsers do not send that part to a server. The page saves the steps in `learn:done` and removes them from the address.
 
+## The microphone
+
+Press the microphone and talk, and your words are typed into the box. Nothing is sent by itself. A small frame of inference.flisk.si listens, only after you press it. It writes the words in your browser where it can, and then your voice stays on your device; the mic says so. Where it cannot, or while the model still loads, the sound goes to Flisk, which writes it down and does not keep it. Learn never gets the sound.
+
 ## Cookies
 
 | Cookie | What it holds | How long |
