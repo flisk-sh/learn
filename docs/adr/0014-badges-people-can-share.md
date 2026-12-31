@@ -1,6 +1,6 @@
 # 0014. Badges people can share on LinkedIn
 
-Status: Accepted (2026-12-23). The owner accepted the design as written, with "Flisk" as plain text for the LinkedIn issuer and no LinkedIn Page. Nothing here is built yet. It builds on [0003](0003-flisk-certification.md), [0007](0007-exam-without-the-invitation.md) and [0009](0009-exam-storage-without-a-database.md), and changes one line of [0001](0001-one-learning-site.md): the arrow "who passed" from Learn to badges.flisk.si is **not** a service call.
+Status: Accepted (2026-12-23). The owner accepted the design as written. Since 2026-12-31 the LinkedIn issuer is the Page flisk.si (section 5), in place of "Flisk" as plain text. Nothing here is built yet. It builds on [0003](0003-flisk-certification.md), [0007](0007-exam-without-the-invitation.md) and [0009](0009-exam-storage-without-a-database.md), and changes one line of [0001](0001-one-learning-site.md): the arrow "who passed" from Learn to badges.flisk.si is **not** a service call.
 
 ## In short
 
@@ -141,14 +141,14 @@ Learn's share panel on the exam result shows, after "Make public":
 The link, with one example filled in (fictional person `ada-example`, passed 2026-12-23):
 
 ```
-https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=Flisk%20Foundations&organizationName=Flisk&issueYear=2026&issueMonth=12&expirationYear=2027&expirationMonth=12&certUrl=https%3A%2F%2Fbadges.flisk.si%2Flearn%2FK7QF3M9XH2TD%2F&certId=K7QF3M9XH2TD
+https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=Flisk%20Foundations&organizationId=147050572&issueYear=2026&issueMonth=12&expirationYear=2027&expirationMonth=12&certUrl=https%3A%2F%2Fbadges.flisk.si%2Flearn%2FK7QF3M9XH2TD%2F&certId=K7QF3M9XH2TD
 ```
 
 | Parameter | Value |
 | --- | --- |
 | `startTask` | `CERTIFICATION_NAME` |
 | `name` | `Flisk Foundations` |
-| `organizationName` | `Flisk`. Not `organizationId`, because Flisk has no LinkedIn Page we know of (below) |
+| `organizationId` | `147050572`, the LinkedIn Page [flisk.si](https://www.linkedin.com/company/flisk-si/) (below) |
 | `issueYear`, `issueMonth` | pass date |
 | `expirationYear`, `expirationMonth` | `validUntil`, 12 months later |
 | `certUrl` | the page address, URL-encoded |
@@ -156,11 +156,7 @@ https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=Flisk%20F
 
 Status of this link: the parameter names come from LinkedIn's Add to Profile documentation as search found it; not tested while signed in to LinkedIn; per LinkedIn's help it probably opens an empty form. The step "test it once with a real account" is in the plan.
 
-**Which organization name.** The official button needs a LinkedIn Page, and "Flisk" is an open-source GitHub organization, not a company (and the owner does not want to name an entity). A search on 2026-12-23 found no Flisk LinkedIn Page; I could not tell whether one exists that the search missed.
-- **Without a Page:** the person types or pastes "Flisk" as the issuing organization. LinkedIn accepts text, with no logo and no link to a Page. That works today.
-- **With a Page:** LinkedIn can show a logo, and `organizationId` can be used. A Page for an organization that is not a company is the owner's decision, and says something to the world about what Flisk is.
-
-Recommendation: write **Flisk** as plain text now, and let the owner decide on a Page separately (decision 4). Say "Flisk", not "Flisk Learn" and not a legal name.
+**Which organization name.** `flisk.si`, the Flisk Page on LinkedIn (id 147050572). Changed on 2026-12-31 at the owner's request. Until then the link and the copy button said "Flisk" as plain text, because no Page was known, and LinkedIn can take that word for [another company called Flisk](https://www.linkedin.com/company/flisk). The link now sends `organizationId`, so the entry shows the Page and its logo, and the copy button says `flisk.si`. An entry that a person added before stays as it is until they edit it.
 
 ### 6. Storage and the free limit
 

@@ -421,6 +421,9 @@ void (async () => {
     agents: 'Agents, Computers and Models', publish: 'Publish and Get Found', change: 'Change Things Safely', identity: 'Sign-in and Connections', business: 'Flisk Business for Owners', docker: 'Docker Basics for Flisk', tilt: 'Tilt Basics for Flisk', cloudflare: 'Cloudflare Workers Basics', 'claude-projects': 'Working with Claude Projects',
   };
   const COURSE = 'https://learn.flisk.si/courses/';
+  // The LinkedIn page that issues every certificate (docs/adr/0014). The id links the entry in a profile to that page, with its logo;
+  // the name alone can be taken for another company called Flisk.
+  const LINKEDIN_PAGE = { id: '147050572', name: 'flisk.si' };
   const aboutExam = (a) => ({
     word: 'certification', name: 'Flisk Foundations', entry: 'Flisk Foundations Certification',
     shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', 'the certification name, Flisk Foundations', `the date you passed, ${utcDay(a.started)}`, `the date it is valid until, ${utcDay(a.validUntil)}`, 'the certification code, a random 12-character code', 'the pass mark, 70%, and the words "open book, not supervised"'],
@@ -437,8 +440,8 @@ void (async () => {
       shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', `the certificate name, ${PROJECTS[a.kind]}`, `the date your app passed, ${utcDay(a.started)}`, `your repository, ${a.repo}, and the address of your app, ${a.host}`, 'the certificate code, a random 12-character code', 'what we checked, and the words "not supervised"'],
       never: 'Never your password, your keys or the other settings of your app.',
       posts: (url) => [
-        ['Post in English', `I built and deployed a job application tracker with Node.js and React. It has an API that takes changes only with a password, a React page, and analytics that I set up myself.\n\nThe code: ${code}\n\nI made it in a free course by Flisk, an open-source project: ${COURSE}${a.kind}\nMy course certificate (Flisk Learn checked the live app): ${url}`, { rows: 10, edit: true }],
-        ['Post in Ukrainian', `Мій новий проєкт: трекер відгуків на вакансії на Node.js і React. У ньому є API, який приймає зміни лише з паролем, сторінка на React і аналітика відвідувань, налаштована власноруч. Застосунок працює в інтернеті.\n\nКод: ${code}\n\nПроєкт зроблено в безкоштовному курсі Flisk, це проєкт з відкритим кодом: ${COURSE}${a.kind}\nСертифікат курсу (Flisk Learn перевірив живий застосунок): ${url}`, { rows: 10, edit: true }],
+        ['Post in English', `I built and deployed a job application tracker with Node.js and React. It has an API that takes changes only with a password, a React page, and analytics that I set up myself.\n\nThe code: ${code}\n\nI made it in a free course by flisk.si, an open-source project: ${COURSE}${a.kind}\nMy course certificate (Flisk Learn checked the live app): ${url}`, { rows: 10, edit: true }],
+        ['Post in Ukrainian', `Мій новий проєкт: трекер відгуків на вакансії на Node.js і React. У ньому є API, який приймає зміни лише з паролем, сторінка на React і аналітика відвідувань, налаштована власноруч. Застосунок працює в інтернеті.\n\nКод: ${code}\n\nПроєкт зроблено в безкоштовному курсі flisk.si, це проєкт з відкритим кодом: ${COURSE}${a.kind}\nСертифікат курсу (Flisk Learn перевірив живий застосунок): ${url}`, { rows: 10, edit: true }],
       ],
     };
   };
@@ -450,8 +453,8 @@ void (async () => {
       shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', `the certificate name, ${PROJECTS[a.kind]}`, `the date your last lab step passed, ${utcDay(a.started)}`, `how many lab steps we checked, ${a.checked} of ${all}`, 'the certificate code, a random 12-character code', 'what we checked, and the words "not supervised"'],
       never: 'Never your files, your commands or your keys.',
       posts: (url) => [
-        ['Post in English', `I passed the labs of a free course by Flisk, an open-source project: ${PROJECTS[a.kind]}. A command checked ${a.checked} of the ${all} lab steps.\n\nThe course: ${COURSE}${a.kind}\nMy course certificate: ${url}`, { rows: 7, edit: true }],
-        ['Post in Ukrainian', `Лаби безкоштовного курсу Flisk пройдено: ${PROJECTS[a.kind]}. Flisk це проєкт з відкритим кодом. Кроків лаб, перевірених командою: ${a.checked} з ${all}.\n\nКурс: ${COURSE}${a.kind}\nСертифікат курсу: ${url}`, { rows: 7, edit: true }],
+        ['Post in English', `I passed the labs of a free course by flisk.si, an open-source project: ${PROJECTS[a.kind]}. A command checked ${a.checked} of the ${all} lab steps.\n\nThe course: ${COURSE}${a.kind}\nMy course certificate: ${url}`, { rows: 7, edit: true }],
+        ['Post in Ukrainian', `Лаби безкоштовного курсу flisk.si пройдено: ${PROJECTS[a.kind]}. flisk.si це проєкт з відкритим кодом. Кроків лаб, перевірених командою: ${a.checked} з ${all}.\n\nКурс: ${COURSE}${a.kind}\nСертифікат курсу: ${url}`, { rows: 7, edit: true }],
       ],
     };
   };
@@ -461,8 +464,8 @@ void (async () => {
     shows: () => [...(a.name ? [`the name on the certificate, ${a.name}`] : []), 'your GitHub name and number', `the certificate name, ${PROJECTS[a.kind]}`, `the date you passed the course test, ${utcDay(a.started)}`, `the pass mark, ${a.pass} of ${a.asked}`, 'the certificate code'],
     never: 'Never your answers, or how many were right.',
     posts: (url) => [
-      ['Post in English', `I passed the test at the end of a free course by Flisk, an open-source project: ${PROJECTS[a.kind]}.\n\nThe course: ${COURSE}${a.kind}\nMy course certificate: ${url}`, { rows: 6, edit: true, lang: 'en' }],
-      ['Post in Ukrainian', `Тест безкоштовного курсу Flisk складено: ${PROJECTS[a.kind]}. Flisk це проєкт з відкритим кодом.\n\nКурс: ${COURSE}${a.kind}\nСертифікат курсу: ${url}`, { rows: 6, edit: true, lang: 'uk' }],
+      ['Post in English', `I passed the test at the end of a free course by flisk.si, an open-source project: ${PROJECTS[a.kind]}.\n\nThe course: ${COURSE}${a.kind}\nMy course certificate: ${url}`, { rows: 6, edit: true, lang: 'en' }],
+      ['Post in Ukrainian', `Тест безкоштовного курсу flisk.si складено: ${PROJECTS[a.kind]}. flisk.si це проєкт з відкритим кодом.\n\nКурс: ${COURSE}${a.kind}\nСертифікат курсу: ${url}`, { rows: 6, edit: true, lang: 'uk' }],
     ],
   });
   // The certificate itself: the sheet, the name on it, the print and the pictures are in web/certificate.js.
@@ -538,11 +541,11 @@ void (async () => {
         }
         kids.push(wait, ...(pic ? [pic.files] : []));
         const share = el('div', 'bshare'), on = new Date(a.started), end = a.validUntil && new Date(a.validUntil);
-        const add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(about.entry)}&organizationName=Flisk&issueYear=${on.getUTCFullYear()}&issueMonth=${on.getUTCMonth() + 1}${end ? `&expirationYear=${end.getUTCFullYear()}&expirationMonth=${end.getUTCMonth() + 1}` : ''}&certUrl=${encodeURIComponent(url)}&certId=${code}`;
+        const add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(about.entry)}&organizationId=${LINKEDIN_PAGE.id}&issueYear=${on.getUTCFullYear()}&issueMonth=${on.getUTCMonth() + 1}${end ? `&expirationYear=${end.getUTCFullYear()}&expirationMonth=${end.getUTCMonth() + 1}` : ''}&certUrl=${encodeURIComponent(url)}&certId=${code}`;
         const addLink = outside(add, 'Add to LinkedIn profile'); addLink.className = 'b p'; addLink.id = `add-${a.started}`;
         share.append(el('h4', '', 'Add it to your LinkedIn profile'), addLink,
-          el('p', 'm', `LinkedIn may open an empty form and ignore what we send. If it does, copy each field below into the form. Dates are in UTC, as on the public page, and LinkedIn asks for month and year.${end ? '' : ' This certificate has no expiration date, so leave that field empty.'}`));
-        for (const [l, v] of [['Name', about.entry], ['Issuing organization', 'Flisk'], ['Issue date', utcMonth(a.started)], ...(end ? [['Expiration date', utcMonth(a.validUntil)]] : []), ['Credential ID', code], ['Credential URL', url]]) share.append(copyRow(l, v, say));
+          el('p', 'm', `LinkedIn may open an empty form and ignore what we send. If it does, copy each field below into the form. For the issuing organization, pick flisk.si in the list that LinkedIn shows. Dates are in UTC, as on the public page, and LinkedIn asks for month and year.${end ? '' : ' This certificate has no expiration date, so leave that field empty.'}`));
+        for (const [l, v] of [['Name', about.entry], ['Issuing organization', LINKEDIN_PAGE.name], ['Issue date', utcMonth(a.started)], ...(end ? [['Expiration date', utcMonth(a.validUntil)]] : []), ['Credential ID', code], ['Credential URL', url]]) share.append(copyRow(l, v, say));
         const postLink = outside(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, 'Post on LinkedIn'); postLink.className = 'b';
         share.append(el('h4', '', 'Post about it on LinkedIn'), postLink,
           el('p', 'm', pic ? `${live === 'live' ? 'The button shows a preview without your name.' : 'The button needs your page to be live.'} To show your own certificate${live === 'live' ? '' : ' now'}, start a post on LinkedIn, add the picture above and paste one of these texts, in your own words.${live === 'live' ? '' : ' The link in it opens when your page is live.'}`
