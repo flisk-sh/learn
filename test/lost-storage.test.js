@@ -1,5 +1,6 @@
 // A 503 from the exam's storage says in Flisk Traces which call failed, not only "a request failed with 503".
 import { expect, test } from 'bun:test';
+import { exam } from '../src/exam.js';
 import worker from '../src/index.js';
 
 const OVER = 'Exceeded allowed volume of requests in Durable Objects free tier.';
@@ -25,6 +26,18 @@ test.each([
     expect(res.status).toBe(503);
     expect(await res.text()).not.toContain('Durable');
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ route, status: 503, why: `Error: ${call} failed: ${OVER}` });
+    expect(rows[0]).toMatchObject({ route, status: 503, why: expect.stringContaining(`Error: ${call} failed: storage call `) });
+    expect(rows[0].why).toEndWith(OVER);
+  } finally { console.error = error; }
+});
+
+test('of the several calls of one action, the one that failed is named', async () => {
+  const prepared = { code: 'AAAAAAAAAAAA', row: {}, mark: false };
+  const second = { idFromName: (n) => n, get: (name) => ({ fetch: async () => { if (name === 'public') throw new Error(OVER); return Response.json(prepared); } }) };
+  const { error } = console;
+  console.error = () => {};
+  try {
+    const [status, , cause] = await exam('publish', { EXAM: second }, { id: 1, login: 'ada' }, { started: 1 });
+    expect([status, cause.message]).toEqual([503, `badge publish failed: storage call put: ${OVER}`]);
   } finally { console.error = error; }
 });

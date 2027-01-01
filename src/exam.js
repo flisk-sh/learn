@@ -327,13 +327,18 @@ export class ExamRecord {
 export const callRecord = (env, person, action, body) => call(env, `github:${person.id}`, action, body);
 const CLOSED = { error: 'The exam is closed at the moment. The practice exam still works.', closed: true };
 const call = async (env, name, action, body) => {
-  const res = await env.EXAM.get(env.EXAM.idFromName(name)).fetch(`https://exam/${action}`, body && { method: 'POST', body: JSON.stringify(body) });
-  return { status: res.status, data: await res.json() };
+  try {
+    const res = await env.EXAM.get(env.EXAM.idFromName(name)).fetch(`https://exam/${action}`, body && { method: 'POST', body: JSON.stringify(body) });
+    return { status: res.status, data: await res.json(), action };
+  } catch (err) {
+    // One action of a person makes several calls, so the error says which of them it was.
+    throw Object.assign(new Error(`storage call ${action}: ${err?.message ?? err}`), { stack: err?.stack });
+  }
 };
 
 const BADGE_FAILED = { error: 'That did not work just now. Try again in a minute. To be sure that a badge is not public, press Make private.' };
 const DELETE_FAILED = { error: 'We could not take your badge page down, so nothing was deleted. Try again in a minute.', badgeFailed: true };
-const ok = (r) => { if (r.status !== 200) throw new Error(`storage answered ${r.status}`); return r.data; };
+const ok = (r) => { if (r.status !== 200) throw new Error(`storage answered ${r.status} to ${r.action}`); return r.data; };
 
 /** What Traces is told with a 503: which call failed and why. src/trace.js takes out what a person may have typed. */
 export const lost = (call, err) => Object.assign(new Error(`${call} failed: ${err?.message ?? err}`), { stack: err?.stack });
