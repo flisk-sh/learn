@@ -231,6 +231,8 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
   const path = url.pathname;
   const origin = env.PUBLIC_ORIGIN || url.origin;
   const site = { ...env, PUBLIC_ORIGIN: origin };
+  // An answer of the exam or a certificate. A 503 there brings its cause, for Flisk Traces only.
+  const answer = ([status, body, cause]) => { if (cause) failed(request, cause); return json(status, body); };
 
   if (path.startsWith('/api/') && await isOldTab(request.headers.get('x-flisk-account'), request, site)) return json(409, { error: OLD_TAB });
 
@@ -252,23 +254,23 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
     }
 
     // What a person made public. No sign-in; the status call is read by the page on badges.flisk.si, in the visitor's browser.
-    if (path === '/api/badges/public.json') return json(...await publicBadges(env));
+    if (path === '/api/badges/public.json') return answer(await publicBadges(env));
     const code = /^\/api\/badge\/([^/]+)$/.exec(path)?.[1];
     if (code) {
-      const res = json(...await badgeStatus(env, code));
+      const res = answer(await badgeStatus(env, code));
       res.headers.set('access-control-allow-origin', BADGES_ORIGIN);
       res.headers.set('vary', 'origin');
       return res;
     }
-    if (path === '/api/exam/count') return json(...await exam('count', env));
+    if (path === '/api/exam/count') return answer(await exam('count', env));
     if (path === '/api/exam') {
       const person = await signedInPerson(request, site);
-      return person ? json(...await exam('status', env, person)) : json(401, EXAM_SIGN_IN);
+      return person ? answer(await exam('status', env, person)) : json(401, EXAM_SIGN_IN);
     }
 
     if (path === '/api/certificate') {
       const person = await signedInPerson(request, site);
-      return person ? json(...await certificate('status', env, person, url.searchParams.get('course'), null, { fetchImpl, cache })) : json(401, CERTIFICATE_SIGN_IN);
+      return person ? answer(await certificate('status', env, person, url.searchParams.get('course'), null, { fetchImpl, cache })) : json(401, CERTIFICATE_SIGN_IN);
     }
 
     return message(['Page not found', 'The address may be old, or mistyped.'], ['Сторінку не знайдено', 'Адреса могла застаріти, або в ній помилка.'], 404);
@@ -289,14 +291,14 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
   const step = /^\/api\/exam\/(start|finish|delete|publish|unpublish)$/.exec(path)?.[1];
   if (step) {
     const person = await signedInPerson(request, site);
-    return person ? json(...await exam(step, env, person, await readJson(request))) : json(401, EXAM_SIGN_IN);
+    return person ? answer(await exam(step, env, person, await readJson(request))) : json(401, EXAM_SIGN_IN);
   }
   const wish = /^\/api\/certificate\/(check|name|test|send)$/.exec(path)?.[1];
   if (wish) {
     const person = await signedInPerson(request, site);
     if (!person) return json(401, CERTIFICATE_SIGN_IN);
     const body = await readJson(request);
-    return json(...await certificate(wish, env, person, body?.course, body, { fetchImpl, cache }));
+    return answer(await certificate(wish, env, person, body?.course, body, { fetchImpl, cache }));
   }
   if (['/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop'].includes(path)) {
     const session = await signedInPerson(request, site);
@@ -307,7 +309,7 @@ export async function handle(request, env, { fetchImpl = fetch, cache = globalTh
 }
 
 // The paths a problem is reported under in full. Any other is cut to its first part.
-const ROUTES = ['/api/ask', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/api/certificate/test', '/api/certificate/send', '/api/certificate/name', '/auth/start', '/auth/login', '/auth/signout', '/auth/logout'];
+const ROUTES = ['/api/ask', '/api/badges/public.json', '/api/connect', '/api/computer', '/api/check', '/api/run', '/api/file', '/api/stop', '/api/report', '/api/exam', '/api/exam/count', '/api/exam/start', '/api/exam/finish', '/api/exam/delete', '/api/exam/publish', '/api/exam/unpublish', '/api/certificate', '/api/certificate/check', '/api/certificate/test', '/api/certificate/send', '/api/certificate/name', '/auth/start', '/auth/login', '/auth/signout', '/auth/logout'];
 export default {
   // A command of a lab with a model may run for four minutes, so only a longer answer is slow.
   fetch: traced(async (request, env, ctx) => withSecurityHeaders(await handle(request, env, { ctx }).catch((err) => {
