@@ -327,13 +327,21 @@ export class ExamRecord {
 export const callRecord = (env, person, action, body) => call(env, `github:${person.id}`, action, body);
 const CLOSED = { error: 'The exam is closed at the moment. The practice exam still works.', closed: true };
 const call = async (env, name, action, body) => {
-  const res = await env.EXAM.get(env.EXAM.idFromName(name)).fetch(`https://exam/${action}`, body && { method: 'POST', body: JSON.stringify(body) });
-  return { status: res.status, data: await res.json() };
+  try {
+    const res = await env.EXAM.get(env.EXAM.idFromName(name)).fetch(`https://exam/${action}`, body && { method: 'POST', body: JSON.stringify(body) });
+    return { status: res.status, data: await res.json(), action };
+  } catch (err) {
+    // One action of a person makes several calls, so the error says which of them it was.
+    throw Object.assign(new Error(`storage call ${action}: ${err?.message ?? err}`), { stack: err?.stack });
+  }
 };
 
 const BADGE_FAILED = { error: 'That did not work just now. Try again in a minute. To be sure that a badge is not public, press Make private.' };
 const DELETE_FAILED = { error: 'We could not take your badge page down, so nothing was deleted. Try again in a minute.', badgeFailed: true };
-const ok = (r) => { if (r.status !== 200) throw new Error(`storage answered ${r.status}`); return r.data; };
+const ok = (r) => { if (r.status !== 200) throw new Error(`storage answered ${r.status} to ${r.action}`); return r.data; };
+
+/** What Traces is told with a 503: which call failed and why. src/trace.js takes out what a person may have typed. */
+export const lost = (call, err) => Object.assign(new Error(`${call} failed: ${err?.message ?? err}`), { stack: err?.stack });
 
 /** Public reads, no sign-in. A storage that does not answer is a 503, never an empty list and never "withdrawn". */
 export async function publicBadges(env) {
@@ -343,7 +351,7 @@ export async function publicBadges(env) {
     // a list of their own, which that build does not read.
     const rows = ok(await call(env, 'public', 'list')).badges, certificates = rows.filter((r) => !r.validUntil);
     return [200, { badges: rows.filter((r) => r.validUntil), ...(certificates.length && { certificates }) }];
-  } catch (err) { logError('[badges] list:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
+  } catch (err) { logError('[badges] list:', err); return [503, { error: 'Badges are not available at the moment.' }, lost('badges list', err)]; }
 }
 export async function badgeStatus(env, code) {
   if (!BADGE_CODE.test(code)) return [404, { status: 'withdrawn' }]; // no storage for a code that cannot exist
@@ -352,7 +360,7 @@ export async function badgeStatus(env, code) {
     const r = await call(env, 'public', 'get', { code });
     if (r.status === 404) return [404, { status: 'withdrawn' }];
     return [200, ok(r)];
-  } catch (err) { logError('[badges] status:', err); return [503, { error: 'Badges are not available at the moment.' }]; }
+  } catch (err) { logError('[badges] status:', err); return [503, { error: 'Badges are not available at the moment.' }, lost('badge status', err)]; }
 }
 
 // The public list follows the GitHub name of the person's last visit, and the name they typed for a certificate. Only when one differs.
@@ -404,7 +412,7 @@ export async function exam(action, env, person, body) {
       return await (action === 'publish' ? publish(env, me, person, body.started) : unpublish(env, me, body.started));
     } catch (err) {
       logError('[badge]', err);
-      return [503, BADGE_FAILED];
+      return [503, BADGE_FAILED, lost(`badge ${action}`, err)];
     }
   }
   if (action === 'delete') {
@@ -417,7 +425,7 @@ export async function exam(action, env, person, body) {
       if (codes.length) ok(await call(env, 'public', 'remove', { codes }));
     } catch (err) {
       logError('[exam] delete, badges:', err);
-      return [503, DELETE_FAILED];
+      return [503, DELETE_FAILED, lost('exam delete, badges', err)];
     }
   }
   if (!env.EXAM || !env.EXAM_QUESTIONS) return [503, CLOSED];
@@ -441,6 +449,6 @@ export async function exam(action, env, person, body) {
     return [status, data];
   } catch (err) {
     logError('[exam]', err);
-    return [503, CLOSED];
+    return [503, CLOSED, lost(`exam ${action}`, err)];
   }
 }

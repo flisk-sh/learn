@@ -5,7 +5,7 @@ import { takeToday } from './answer.js';
 import { checkApp, repoName } from './app-check.js';
 import { CERTIFICATES } from './certificate-kinds.js';
 import { TEST, testReady } from './course-test.js';
-import { callRecord, followName, RULES } from './exam.js';
+import { callRecord, followName, lost, RULES } from './exam.js';
 import { labProgress, labRule, rulesFor } from './lab-certificates.js';
 import { logError } from './log.js';
 
@@ -27,7 +27,7 @@ export async function learnCode(env, kind, id) {
 /** GET /api/certificate, and POST /api/certificate/{check,name,test,send}. Returns [status, body]. `person` is who is signed in; no login is ever read from the request. */
 export async function certificate(action, env, person, kind, body, { fetchImpl, cache }) {
   // The certification has the same name field (docs/adr/0030). Everything else about the exam is in src/exam.js.
-  if (action === 'name' && kind === 'foundations' && env.EXAM) return saveName(env, person, kind, body?.name, body?.started).catch((err) => { logError('[certificate]', err); return [503, OFF]; });
+  if (action === 'name' && kind === 'foundations' && env.EXAM) return saveName(env, person, kind, body?.name, body?.started).catch((err) => { logError('[certificate]', err); return [503, OFF, lost('certificate name', err)]; });
   if (!Object.hasOwn(CERTIFICATES, String(kind))) return [404, { error: 'There is no such certificate.' }];
   if (!env.EXAM || !env.SESSION_SECRET) return [503, OFF];
   const rule = labRule(kind), isTest = CERTIFICATES[kind].work === 'test';
@@ -67,7 +67,7 @@ export async function certificate(action, env, person, kind, body, { fetchImpl, 
     return [200, { ...result, certificate: earned.data.certificate }];
   } catch (err) {
     logError('[certificate]', err);
-    return [503, OFF];
+    return [503, OFF, lost(`certificate ${action}`, err)];
   }
 }
 
@@ -113,7 +113,7 @@ async function saveName(env, person, kind, text, started) {
     await followName(env, person, { certificates: [data.certificate] });
   } catch (err) {
     logError('[certificate] name:', err);
-    return [503, { error: 'Your name is saved, but the public list did not get it. Press Save name again.' }];
+    return [503, { error: 'Your name is saved, but the public list did not get it. Press Save name again.' }, lost('certificate name, public list', err)];
   }
   return [200, { certificate: data.certificate }];
 }
