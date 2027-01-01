@@ -26,7 +26,8 @@ test.each([
     expect(res.status).toBe(503);
     expect(await res.text()).not.toContain('Durable');
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ route, status: 503, why: expect.stringContaining(`Error: ${call} failed: storage call `) });
+    expect(rows[0]).toMatchObject({ route, status: 503, });
+    expect(rows[0].why).toStartWith(`Error: ${call} failed: storage call `);
     expect(rows[0].why).toEndWith(OVER);
   } finally { console.error = error; }
 });
